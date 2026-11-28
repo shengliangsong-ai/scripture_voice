@@ -1,1 +1,118 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Patmos Sea & Seven Golden Lampstands (Revelation 1)"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#151D2C"/><stop offset="55%" stop-color="#28364E"/><stop offset="100%" stop-color="#415A77"/></linearGradient><radialGradient id="glow" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#E2BE6F" stop-opacity="0.24"/><stop offset="100%" stop-color="#151D2C" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><rect width="1280" height="720" fill="url(#glow)"/><circle cx="368" cy="258" r="1.2" fill="#F4EDE1" opacity="0.18"/><circle cx="519" cy="347" r="2.0" fill="#F4EDE1" opacity="0.30"/><circle cx="670" cy="156" r="2.8" fill="#F4EDE1" opacity="0.42"/><circle cx="821" cy="245" r="1.2" fill="#F4EDE1" opacity="0.54"/><circle cx="972" cy="334" r="2.0" fill="#F4EDE1" opacity="0.18"/><circle cx="1123" cy="143" r="2.8" fill="#F4EDE1" opacity="0.30"/><circle cx="294" cy="232" r="1.2" fill="#F4EDE1" opacity="0.42"/><circle cx="445" cy="321" r="2.0" fill="#F4EDE1" opacity="0.54"/><circle cx="596" cy="130" r="2.8" fill="#F4EDE1" opacity="0.18"/><circle cx="747" cy="219" r="1.2" fill="#F4EDE1" opacity="0.30"/><circle cx="898" cy="308" r="2.0" fill="#F4EDE1" opacity="0.42"/><circle cx="1049" cy="117" r="2.8" fill="#F4EDE1" opacity="0.54"/><circle cx="220" cy="206" r="1.2" fill="#F4EDE1" opacity="0.18"/><circle cx="371" cy="295" r="2.0" fill="#F4EDE1" opacity="0.30"/><circle cx="522" cy="104" r="2.8" fill="#F4EDE1" opacity="0.42"/><circle cx="673" cy="193" r="1.2" fill="#F4EDE1" opacity="0.54"/><circle cx="824" cy="282" r="2.0" fill="#F4EDE1" opacity="0.18"/><circle cx="975" cy="371" r="2.8" fill="#F4EDE1" opacity="0.30"/><path d="M0 470 Q240 409 510 445 T980 420 T1280 455 L1280 720 L0 720 Z" fill="#28364E" opacity="0.65"/><path d="M0 530 Q330 484 660 515 T1280 500 L1280 720 L0 720 Z" fill="#151D2C" opacity="0.88"/><line x1="400" y1="315" x2="400" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="400" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="400" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="480" y1="315" x2="480" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="480" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="480" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="560" y1="315" x2="560" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="560" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="560" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="640" y1="315" x2="640" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="640" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="640" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="720" y1="315" x2="720" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="720" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="720" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="800" y1="315" x2="800" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="800" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="800" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><line x1="880" y1="315" x2="880" y2="475" stroke="#E2BE6F" stroke-width="4.5"/><ellipse cx="880" cy="292" rx="9" ry="16" fill="#E2BE6F"/><circle cx="880" cy="292" r="26" fill="#E2BE6F" opacity="0.16"/><circle cx="520" cy="185" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="560" cy="209" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="600" cy="185" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="640" cy="209" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="680" cy="185" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="720" cy="209" r="4.5" fill="#F4EDE1" opacity="0.9"/><circle cx="760" cy="185" r="4.5" fill="#F4EDE1" opacity="0.9"/><rect x="30" y="30" width="1220" height="660" fill="none" stroke="#C59F52" stroke-width="1.5" opacity="0.62"/><rect x="42" y="42" width="1196" height="636" fill="none" stroke="#C59F52" stroke-width="0.8" opacity="0.38"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Patmos Sea &amp; Seven Golden Lampstands (Revelation 1)">
+  <defs>
+    <linearGradient id="aegeanSky" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0%" stop-color="#11192B"/>
+      <stop offset="52%" stop-color="#22304C"/>
+      <stop offset="100%" stop-color="#6B4F43"/>
+    </linearGradient>
+    <radialGradient id="sanctuaryAura" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#FFE6A3" stop-opacity="0.56"/>
+      <stop offset="35%" stop-color="#DBA754" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#11192B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aegeanSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3D4C64"/>
+      <stop offset="45%" stop-color="#1E2C42"/>
+      <stop offset="100%" stop-color="#0E1726"/>
+    </linearGradient>
+    <linearGradient id="goldStand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7DA8C"/>
+      <stop offset="50%" stop-color="#D4A64A"/>
+      <stop offset="100%" stop-color="#8C6520"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#aegeanSky)"/>
+  <rect width="1280" height="720" fill="url(#sanctuaryAura)"/>
+
+  <!-- Horizon glow behind Patmos headlands -->
+  <ellipse cx="640" cy="465" rx="520" ry="70" fill="#F0B96B" opacity="0.28"/>
+
+  <!-- Distant rocky Aegean islands (Patmos horizon) -->
+  <path d="M0 465 L140 422 L285 450 L410 438 L480 465 Z" fill="#1F293B" opacity="0.88"/>
+  <path d="M830 465 L960 435 L1120 412 L1280 458 L1280 465 Z" fill="#1F293B" opacity="0.88"/>
+
+  <!-- Calm Patmos Sea with golden reflections -->
+  <rect x="0" y="465" width="1280" height="255" fill="url(#aegeanSea)"/>
+  <g stroke="#EAC275" stroke-linecap="round" opacity="0.34">
+    <line x1="420" y1="485" x2="860" y2="485" stroke-width="2"/>
+    <line x1="465" y1="504" x2="815" y2="504" stroke-width="2"/>
+    <line x1="510" y1="525" x2="770" y2="525" stroke-width="1.8"/>
+    <line x1="445" y1="548" x2="835" y2="548" stroke-width="1.5"/>
+  </g>
+
+  <!-- Stone sanctuary terrace overlooking the sea -->
+  <path d="M180 568 L1100 568 L1190 720 L90 720 Z" fill="#2A221B" stroke="#4D3D2D" stroke-width="2"/>
+  <rect x="195" y="556" width="890" height="16" rx="2" fill="#4E3F30"/>
+
+  <!-- Seven Golden Lampstands arranged in sacred arc -->
+  <g>
+    <!-- 1 (x=310) -->
+    <ellipse cx="310" cy="312" rx="34" ry="34" fill="#F8D27A" opacity="0.22"/>
+    <path d="M292 556 L328 556 L318 538 L302 538 Z" fill="url(#goldStand)"/>
+    <rect x="306" y="346" width="8" height="192" fill="url(#goldStand)"/>
+    <path d="M294 346 L326 346 L320 330 L300 330 Z" fill="url(#goldStand)"/>
+    <path d="M310 288 Q322 310 310 328 Q298 310 310 288 Z" fill="#FFF3C8"/>
+
+    <!-- 2 (x=420) -->
+    <ellipse cx="420" cy="304" rx="36" ry="36" fill="#F8D27A" opacity="0.24"/>
+    <path d="M402 556 L438 556 L428 538 L412 538 Z" fill="url(#goldStand)"/>
+    <rect x="416" y="338" width="8" height="200" fill="url(#goldStand)"/>
+    <path d="M404 338 L436 338 L430 322 L410 322 Z" fill="url(#goldStand)"/>
+    <path d="M420 278 Q432 301 420 320 Q408 301 420 278 Z" fill="#FFF3C8"/>
+
+    <!-- 3 (x=530) -->
+    <ellipse cx="530" cy="296" rx="38" ry="38" fill="#F8D27A" opacity="0.26"/>
+    <path d="M512 556 L548 556 L538 538 L522 538 Z" fill="url(#goldStand)"/>
+    <rect x="526" y="330" width="8" height="208" fill="url(#goldStand)"/>
+    <path d="M514 330 L546 330 L540 314 L520 314 Z" fill="url(#goldStand)"/>
+    <path d="M530 270 Q542 293 530 312 Q518 293 530 270 Z" fill="#FFF3C8"/>
+
+    <!-- 4 Center (x=640) -->
+    <ellipse cx="640" cy="286" rx="44" ry="44" fill="#FFE194" opacity="0.3"/>
+    <path d="M620 556 L660 556 L649 536 L631 536 Z" fill="url(#goldStand)"/>
+    <rect x="635" y="322" width="10" height="214" fill="url(#goldStand)"/>
+    <path d="M622 322 L658 322 L651 304 L629 304 Z" fill="url(#goldStand)"/>
+    <path d="M640 258 Q654 283 640 303 Q626 283 640 258 Z" fill="#FFF8DC"/>
+
+    <!-- 5 (x=750) -->
+    <ellipse cx="750" cy="296" rx="38" ry="38" fill="#F8D27A" opacity="0.26"/>
+    <path d="M732 556 L768 556 L758 538 L742 538 Z" fill="url(#goldStand)"/>
+    <rect x="746" y="330" width="8" height="208" fill="url(#goldStand)"/>
+    <path d="M734 330 L766 330 L760 314 L740 314 Z" fill="url(#goldStand)"/>
+    <path d="M750 270 Q762 293 750 312 Q738 293 750 270 Z" fill="#FFF3C8"/>
+
+    <!-- 6 (x=860) -->
+    <ellipse cx="860" cy="304" rx="36" ry="36" fill="#F8D27A" opacity="0.24"/>
+    <path d="M842 556 L878 556 L868 538 L852 538 Z" fill="url(#goldStand)"/>
+    <rect x="856" y="338" width="8" height="200" fill="url(#goldStand)"/>
+    <path d="M844 338 L876 338 L870 322 L850 322 Z" fill="url(#goldStand)"/>
+    <path d="M860 278 Q872 301 860 320 Q848 301 860 278 Z" fill="#FFF3C8"/>
+
+    <!-- 7 (x=970) -->
+    <ellipse cx="970" cy="312" rx="34" ry="34" fill="#F8D27A" opacity="0.22"/>
+    <path d="M952 556 L988 556 L978 538 L962 538 Z" fill="url(#goldStand)"/>
+    <rect x="966" y="346" width="8" height="192" fill="url(#goldStand)"/>
+    <path d="M954 346 L986 346 L980 330 L960 330 Z" fill="url(#goldStand)"/>
+    <path d="M970 288 Q982 310 970 328 Q958 310 970 288 Z" fill="#FFF3C8"/>
+  </g>
+
+  <!-- Seven luminous stars in celestial arc above -->
+  <g fill="#FFF6DC">
+    <path d="M460 175 L463 185 L473 188 L463 191 L460 201 L457 191 L447 188 L457 185 Z"/>
+    <path d="M520 142 L523 152 L533 155 L523 158 L520 168 L517 158 L507 155 L517 152 Z"/>
+    <path d="M580 120 L583 130 L593 133 L583 136 L580 146 L577 136 L567 133 L577 130 Z"/>
+    <path d="M640 108 L644 120 L656 124 L644 128 L640 140 L636 128 L624 124 L636 120 Z"/>
+    <path d="M700 120 L703 130 L713 133 L703 136 L700 146 L697 136 L687 133 L697 130 Z"/>
+    <path d="M760 142 L763 152 L773 155 L763 158 L760 168 L757 158 L747 155 L757 152 Z"/>
+    <path d="M820 175 L823 185 L833 188 L823 191 L820 201 L817 191 L807 188 L817 185 Z"/>
+  </g>
+
+  <!-- Foreground rocky Patmos boulders left &amp; right -->
+  <path d="M0 570 L175 610 L215 720 L0 720 Z" fill="#171310"/>
+  <path d="M1280 570 L1105 610 L1065 720 L1280 720 Z" fill="#171310"/>
+
+  <!-- Classical gold inner gallery frame -->
+  <rect x="26" y="26" width="1228" height="668" fill="none" stroke="#C9A25B" stroke-width="2" opacity="0.72"/>
+  <rect x="38" y="38" width="1204" height="644" fill="none" stroke="#C9A25B" stroke-width="0.9" opacity="0.42"/>
+</svg>

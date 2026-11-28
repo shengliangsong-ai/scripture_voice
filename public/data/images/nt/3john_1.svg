@@ -1,1 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Warm Threshold Lantern & Pilgrim Scroll (3 John 1)"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#2D231A"/><stop offset="55%" stop-color="#594433"/><stop offset="100%" stop-color="#9E7E5F"/></linearGradient><radialGradient id="glow" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#EAC588" stop-opacity="0.24"/><stop offset="100%" stop-color="#2D231A" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><rect width="1280" height="720" fill="url(#glow)"/><circle cx="302" cy="372" r="1.2" fill="#FAF4E9" opacity="0.18"/><circle cx="453" cy="181" r="2.0" fill="#FAF4E9" opacity="0.30"/><circle cx="604" cy="270" r="2.8" fill="#FAF4E9" opacity="0.42"/><circle cx="755" cy="359" r="1.2" fill="#FAF4E9" opacity="0.54"/><circle cx="906" cy="168" r="2.0" fill="#FAF4E9" opacity="0.18"/><circle cx="1057" cy="257" r="2.8" fill="#FAF4E9" opacity="0.30"/><circle cx="228" cy="346" r="1.2" fill="#FAF4E9" opacity="0.42"/><circle cx="379" cy="155" r="2.0" fill="#FAF4E9" opacity="0.54"/><circle cx="530" cy="244" r="2.8" fill="#FAF4E9" opacity="0.18"/><circle cx="681" cy="333" r="1.2" fill="#FAF4E9" opacity="0.30"/><circle cx="832" cy="142" r="2.0" fill="#FAF4E9" opacity="0.42"/><circle cx="983" cy="231" r="2.8" fill="#FAF4E9" opacity="0.54"/><circle cx="154" cy="320" r="1.2" fill="#FAF4E9" opacity="0.18"/><circle cx="305" cy="129" r="2.0" fill="#FAF4E9" opacity="0.30"/><circle cx="456" cy="218" r="2.8" fill="#FAF4E9" opacity="0.42"/><circle cx="607" cy="307" r="1.2" fill="#FAF4E9" opacity="0.54"/><circle cx="758" cy="116" r="2.0" fill="#FAF4E9" opacity="0.18"/><circle cx="909" cy="205" r="2.8" fill="#FAF4E9" opacity="0.30"/><path d="M0 470 Q240 421 510 445 T980 420 T1280 455 L1280 720 L0 720 Z" fill="#594433" opacity="0.65"/><path d="M0 530 Q330 496 660 515 T1280 500 L1280 720 L0 720 Z" fill="#2D231A" opacity="0.88"/><circle cx="640" cy="340" r="190" fill="#EAC588" opacity="0.15"/><circle cx="640" cy="340" r="105" fill="#EAC588" opacity="0.24"/><path d="M575 495 L705 495 L685 462 L595 462 Z" fill="#EAC588" opacity="0.88"/><rect x="590" y="295" width="100" height="167" rx="8" fill="none" stroke="#EAC588" stroke-width="3.8"/><path d="M640 330 Q672 378 640 418 Q608 378 640 330 Z" fill="#EAC588"/><path d="M572 295 L708 295 L686 258 L594 258 Z" fill="#EAC588" opacity="0.85"/><circle cx="640" cy="236" r="16" fill="none" stroke="#EAC588" stroke-width="3"/><rect x="30" y="30" width="1220" height="660" fill="none" stroke="#C19D64" stroke-width="1.5" opacity="0.62"/><rect x="42" y="42" width="1196" height="636" fill="none" stroke="#C19D64" stroke-width="0.8" opacity="0.38"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Warm Threshold Lantern &amp; Pilgrim Scroll (3 John 1)">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0%" stop-color="#171E2E"/>
+      <stop offset="55%" stop-color="#2B3246"/>
+      <stop offset="100%" stop-color="#4A3F3A"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3E3024"/>
+      <stop offset="60%" stop-color="#2D2218"/>
+      <stop offset="100%" stop-color="#1E1610"/>
+    </linearGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#FFE4A3" stop-opacity="0.92"/>
+      <stop offset="22%" stop-color="#F2B857" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#B87333" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#1E1610" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="doorWood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4B3120"/>
+      <stop offset="50%" stop-color="#62402A"/>
+      <stop offset="100%" stop-color="#382214"/>
+    </linearGradient>
+    <linearGradient id="stoneFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#362A20"/>
+      <stop offset="100%" stop-color="#1A140F"/>
+    </linearGradient>
+    <linearGradient id="parchment" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6E8CA"/>
+      <stop offset="100%" stop-color="#D7BC8D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Twilight courtyard sky visible to left -->
+  <rect width="1280" height="720" fill="url(#sky)"/>
+  <circle cx="145" cy="115" r="1.8" fill="#FAF0DA" opacity="0.65"/>
+  <circle cx="235" cy="82" r="2.3" fill="#FAF0DA" opacity="0.5"/>
+  <circle cx="290" cy="175" r="1.4" fill="#FAF0DA" opacity="0.55"/>
+  <circle cx="95" cy="210" r="1.6" fill="#FAF0DA" opacity="0.45"/>
+
+  <!-- Distant Mediterranean cypress and hills -->
+  <path d="M0 440 Q150 385 320 420 T520 440 L520 560 L0 560 Z" fill="#232836" opacity="0.85"/>
+  <path d="M90 430 Q105 320 120 430 Z" fill="#181D27"/>
+  <path d="M132 435 Q143 350 154 435 Z" fill="#181D27"/>
+
+  <!-- Stone courtyard facade -->
+  <path d="M290 0 L1280 0 L1280 570 L290 570 Z" fill="url(#wall)"/>
+  <!-- Subtle masonry courses -->
+  <g stroke="#221911" stroke-width="1.5" opacity="0.45">
+    <line x1="290" y1="90" x2="1280" y2="90"/>
+    <line x1="290" y1="180" x2="1280" y2="180"/>
+    <line x1="290" y1="270" x2="1280" y2="270"/>
+    <line x1="290" y1="360" x2="1280" y2="360"/>
+    <line x1="290" y1="450" x2="1280" y2="450"/>
+  </g>
+
+  <!-- Stone paved courtyard floor -->
+  <rect x="0" y="555" width="1280" height="165" fill="url(#stoneFloor)"/>
+  <g stroke="#261D15" stroke-width="2" opacity="0.7">
+    <line x1="0" y1="595" x2="1280" y2="595"/>
+    <line x1="0" y1="648" x2="1280" y2="648"/>
+    <line x1="220" y1="555" x2="140" y2="720"/>
+    <line x1="480" y1="555" x2="430" y2="720"/>
+    <line x1="760" y1="555" x2="780" y2="720"/>
+    <line x1="1020" y1="555" x2="1110" y2="720"/>
+  </g>
+
+  <!-- Warm ambient lantern glow wash -->
+  <rect x="240" y="30" width="840" height="630" fill="url(#lanternGlow)"/>
+
+  <!-- Arched stone doorway -->
+  <path d="M445 555 L445 270 A195 195 0 0 1 835 270 L835 555 Z" fill="#5A4533" stroke="#2A1F16" stroke-width="4"/>
+  <path d="M475 555 L475 276 A165 165 0 0 1 805 276 L805 555 Z" fill="#21160E"/>
+
+  <!-- Partially ajar welcoming wooden door revealing warm interior -->
+  <path d="M478 555 L478 278 A162 162 0 0 1 650 116 L650 555 Z" fill="url(#doorWood)"/>
+  <rect x="502" y="295" width="120" height="95" rx="4" fill="#3E2718" stroke="#7A5236" stroke-width="2" opacity="0.8"/>
+  <rect x="502" y="415" width="120" height="112" rx="4" fill="#3E2718" stroke="#7A5236" stroke-width="2" opacity="0.8"/>
+  <!-- Warm interior glow strip -->
+  <path d="M650 116 A162 162 0 0 1 802 278 L802 555 L650 555 Z" fill="#D99442" opacity="0.34"/>
+  <path d="M650 165 L775 290 L775 555 L650 555 Z" fill="#F9CE7B" opacity="0.22"/>
+
+  <!-- Stone threshold steps -->
+  <rect x="430" y="548" width="420" height="22" rx="3" fill="#6F5640" stroke="#2D2218" stroke-width="2"/>
+  <rect x="405" y="570" width="470" height="24" rx="3" fill="#5B4533" stroke="#2D2218" stroke-width="2"/>
+
+  <!-- Hanging brass lantern on wrought-iron bracket -->
+  <path d="M835 215 L930 215 Q948 215 948 235 L948 258" fill="none" stroke="#1E1712" stroke-width="6" stroke-linecap="round"/>
+  <path d="M835 245 Q885 245 905 215" fill="none" stroke="#1E1712" stroke-width="4"/>
+  <circle cx="948" cy="316" r="115" fill="#F7C76E" opacity="0.18"/>
+  <path d="M922 275 L974 275 L964 258 L932 258 Z" fill="#C49A45"/>
+  <path d="M926 275 L970 275 L965 352 L931 352 Z" fill="#FFE6A8" opacity="0.88" stroke="#9C752B" stroke-width="3"/>
+  <path d="M948 292 Q960 315 948 336 Q936 315 948 292 Z" fill="#FFF7DF"/>
+  <path d="M925 352 L971 352 L960 368 L936 368 Z" fill="#B58A38"/>
+
+  <!-- Olivewood bench &amp; pilgrim scroll + pitcher on right -->
+  <rect x="875" y="488" width="290" height="20" rx="4" fill="#6E492F" stroke="#2E1D11" stroke-width="2"/>
+  <rect x="898" y="508" width="22" height="58" fill="#4E331F"/>
+  <rect x="1118" y="508" width="22" height="58" fill="#4E331F"/>
+  <!-- Parchment scroll with crimson wax seal -->
+  <rect x="915" y="468" width="128" height="20" rx="8" fill="url(#parchment)" stroke="#8F6E42" stroke-width="1.5"/>
+  <circle cx="979" cy="478" r="9" fill="#9E2B25" stroke="#D9A84E" stroke-width="1.5"/>
+  <!-- Earthenware hospitality pitcher -->
+  <ellipse cx="1095" cy="462" rx="22" ry="28" fill="#A65E38" stroke="#5E3119" stroke-width="2"/>
+  <rect x="1084" y="424" width="22" height="16" rx="3" fill="#B56A42"/>
+  <path d="M1115 436 Q1132 448 1115 470" fill="none" stroke="#8C4B29" stroke-width="5"/>
+
+  <!-- Olive branches framing upper left corner -->
+  <g fill="#5C6E42" opacity="0.9">
+    <path d="M290 60 Q365 85 430 65" fill="none" stroke="#473A27" stroke-width="4"/>
+    <ellipse cx="335" cy="64" rx="14" ry="5" transform="rotate(-18 335 64)"/>
+    <ellipse cx="372" cy="82" rx="15" ry="5" transform="rotate(20 372 82)"/>
+    <ellipse cx="408" cy="68" rx="14" ry="5" transform="rotate(-12 408 68)"/>
+  </g>
+
+  <!-- Classical gold inner gallery frame -->
+  <rect x="26" y="26" width="1228" height="668" fill="none" stroke="#C9A25B" stroke-width="2" opacity="0.72"/>
+  <rect x="38" y="38" width="1204" height="644" fill="none" stroke="#C9A25B" stroke-width="0.9" opacity="0.42"/>
+</svg>

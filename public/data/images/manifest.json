@@ -400,72 +400,72 @@
     "caption": "Classical Study — Ephesian Parchment Scroll & Brass Oil Lamp (1 Timothy 1)"
   },
   "1timothy_6": {
-    "url": "/data/images/nt/1timothy_6.svg",
-    "caption": "Classical Study — Radiant Horizon of Eternal Light (1 Timothy 6)"
+    "url": "/src/assets/images/timothy_radiant_horizon_1795890808082.jpg",
+    "caption": "Classical Study — Radiant Horizon of Unapproachable Light (1 Timothy 6)"
   },
   "2timothy_1": {
-    "url": "/data/images/nt/2timothy_1.svg",
-    "caption": "Classical Study — Reignited Hearth Flame in Stone Chamber (2 Timothy 1)"
+    "url": "/src/assets/images/timothy_hearth_embers_1795890809814.jpg",
+    "caption": "Classical Study — Rekindled Hearth Embers in Quiet Stone Study (2 Timothy 1)"
   },
   "2timothy_4": {
-    "url": "/data/images/nt/2timothy_4.svg",
-    "caption": "Classical Study — Golden Crown & Sunset Journey's End (2 Timothy 4)"
+    "url": "/src/assets/images/timothy_sunset_crown_1795890809963.jpg",
+    "caption": "Classical Study — Sunset Roman Road & Golden Olive Crown (2 Timothy 4)"
   },
   "titus_1": {
-    "url": "/data/images/nt/titus_1.svg",
-    "caption": "Classical Study — Rocky Cretan Coastline in Morning Haze (Titus 1)"
+    "url": "/src/assets/images/titus_cretan_coast_1795890810605.jpg",
+    "caption": "Classical Study — Rocky Cretan Coastline in Morning Mist (Titus 1)"
   },
   "titus_3": {
-    "url": "/data/images/nt/titus_3.svg",
+    "url": "/src/assets/images/titus_olive_spring_1795890811114.jpg",
     "caption": "Classical Study — Clear Spring Flowing Through Olive Groves (Titus 3)"
   },
   "philemon_1": {
-    "url": "/data/images/nt/philemon_1.svg",
-    "caption": "Classical Study — Wax-Sealed Epistle on Carved Cedar (Philemon 1)"
+    "url": "/src/assets/images/philemon_cedar_letter_1795890812020.jpg",
+    "caption": "Classical Study — Wax-Sealed Epistle on Carved Cedar Desk (Philemon 1)"
   },
   "hebrews_1": {
-    "url": "/data/images/nt/hebrews_1.svg",
-    "caption": "Classical Study — Golden Rays Ascending Through Temple Vaults (Hebrews 1)"
+    "url": "/src/assets/images/hebrews_sanctuary_sunbeams_1795890880736.jpg",
+    "caption": "Classical Study — Golden Sunbeams Descending Through Sanctuary Vaults (Hebrews 1)"
   },
   "hebrews_13": {
-    "url": "/data/images/nt/hebrews_13.svg",
-    "caption": "Classical Study — Warm Dawn Above the Lasting City (Hebrews 13)"
+    "url": "/src/assets/images/hebrews_lasting_city_1795890881093.jpg",
+    "caption": "Classical Study — Warm Sunrise Above Distant City on a Hill (Hebrews 13)"
   },
   "james_1": {
-    "url": "/data/images/nt/james_1.svg",
-    "caption": "Classical Study — Unshifting Light Above Terraced Olive Hills (James 1)"
+    "url": "/src/assets/images/james_judean_hills_1795890881659.jpg",
+    "caption": "Classical Study — Clear Morning Light Over Terraced Judean Hills (James 1)"
   },
   "james_5": {
-    "url": "/data/images/nt/james_5.svg",
-    "caption": "Classical Study — Early Rain Over Terraced Vineyards (James 5)"
+    "url": "/src/assets/images/james_vineyard_rain_1795890882222.jpg",
+    "caption": "Classical Study — Early Rain Mist Over Hillside Vineyards (James 5)"
   },
   "1peter_1": {
-    "url": "/data/images/nt/1peter_1.svg",
-    "caption": "Classical Study — Stone Sanctuary & Living Hope Dawn (1 Peter 1)"
+    "url": "/src/assets/images/peter_sanctuary_dawn_1795890883229.jpg",
+    "caption": "Classical Study — Stone Sanctuary Arch & Living Hope Dawn (1 Peter 1)"
   },
   "1peter_5": {
-    "url": "/data/images/nt/1peter_5.svg",
-    "caption": "Classical Study — Shepherd Hills at Quiet Twilight (1 Peter 5)"
+    "url": "/src/assets/images/peter_shepherd_twilight_1795890883717.jpg",
+    "caption": "Classical Study — Quiet Shepherd Pastures at Golden Twilight (1 Peter 5)"
   },
   "2peter_1": {
-    "url": "/data/images/nt/2peter_1.svg",
-    "caption": "Classical Study — Morning Star Rising Over Still Sea (2 Peter 1)"
+    "url": "/src/assets/images/peter_morning_star_1795890959535.jpg",
+    "caption": "Classical Study — Bright Morning Star Rising Over Calm Sea (2 Peter 1)"
   },
   "2peter_3": {
-    "url": "/data/images/nt/2peter_3.svg",
-    "caption": "Classical Study — Luminous Horizon of New Heavens & Earth (2 Peter 3)"
+    "url": "/src/assets/images/peter_new_heavens_1795890960318.jpg",
+    "caption": "Classical Study — Luminous Horizon of New Heavens & New Earth (2 Peter 3)"
   },
   "1john_1": {
-    "url": "/data/images/nt/1john_1.svg",
-    "caption": "Classical Study — Warm Light Banishing Shadows at Dusk (1 John 1)"
+    "url": "/src/assets/images/john_courtyard_light_1795890960700.jpg",
+    "caption": "Classical Study — Warm Amber Light Shining Into Stone Courtyard (1 John 1)"
   },
   "1john_5": {
-    "url": "/data/images/nt/1john_5.svg",
-    "caption": "Classical Study — Clear Waters & Steadfast Rock (1 John 5)"
+    "url": "/src/assets/images/john_coastal_rock_1795890960987.jpg",
+    "caption": "Classical Study — Clear Spring Waters & Steadfast Coastal Rock (1 John 5)"
   },
   "2john_1": {
-    "url": "/data/images/nt/2john_1.svg",
-    "caption": "Classical Study — Sunlit Courtyard Arch & Twin Olive Stems (2 John 1)"
+    "url": "/src/assets/images/john_olive_arch_1795890962172.jpg",
+    "caption": "Classical Study — Sunlit Courtyard Arch & Twin Olive Branches (2 John 1)"
   },
   "3john_1": {
     "url": "/data/images/nt/3john_1.svg",

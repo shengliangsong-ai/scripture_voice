@@ -1,1 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Starlit Heights Above Eternal Mountains (Jude 1)"><defs><linearGradient id="bg" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0%" stop-color="#1E182B"/><stop offset="55%" stop-color="#392C4F"/><stop offset="100%" stop-color="#634E82"/></linearGradient><radialGradient id="glow" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#EAC674" stop-opacity="0.24"/><stop offset="100%" stop-color="#1E182B" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="url(#bg)"/><rect width="1280" height="720" fill="url(#glow)"/><circle cx="541" cy="341" r="1.2" fill="#F7F0EA" opacity="0.18"/><circle cx="692" cy="150" r="2.0" fill="#F7F0EA" opacity="0.30"/><circle cx="843" cy="239" r="2.8" fill="#F7F0EA" opacity="0.42"/><circle cx="994" cy="328" r="1.2" fill="#F7F0EA" opacity="0.54"/><circle cx="165" cy="137" r="2.0" fill="#F7F0EA" opacity="0.18"/><circle cx="316" cy="226" r="2.8" fill="#F7F0EA" opacity="0.30"/><circle cx="467" cy="315" r="1.2" fill="#F7F0EA" opacity="0.42"/><circle cx="618" cy="124" r="2.0" fill="#F7F0EA" opacity="0.54"/><circle cx="769" cy="213" r="2.8" fill="#F7F0EA" opacity="0.18"/><circle cx="920" cy="302" r="1.2" fill="#F7F0EA" opacity="0.30"/><circle cx="1071" cy="111" r="2.0" fill="#F7F0EA" opacity="0.42"/><circle cx="242" cy="200" r="2.8" fill="#F7F0EA" opacity="0.54"/><circle cx="393" cy="289" r="1.2" fill="#F7F0EA" opacity="0.18"/><circle cx="544" cy="378" r="2.0" fill="#F7F0EA" opacity="0.30"/><circle cx="695" cy="187" r="2.8" fill="#F7F0EA" opacity="0.42"/><circle cx="846" cy="276" r="1.2" fill="#F7F0EA" opacity="0.54"/><circle cx="997" cy="365" r="2.0" fill="#F7F0EA" opacity="0.18"/><circle cx="168" cy="174" r="2.8" fill="#F7F0EA" opacity="0.30"/><path d="M0 470 Q240 398 510 445 T980 420 T1280 455 L1280 720 L0 720 Z" fill="#392C4F" opacity="0.65"/><path d="M0 530 Q330 478 660 515 T1280 500 L1280 720 L0 720 Z" fill="#1E182B" opacity="0.88"/><line x1="640" y1="275" x2="640" y2="105" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="640" y2="445" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="470" y2="275" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="810" y2="275" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="520" y2="155" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="760" y2="155" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="520" y2="395" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><line x1="640" y1="275" x2="760" y2="395" stroke="#EAC674" stroke-width="1.6" opacity="0.45"/><circle cx="640" cy="275" r="215" fill="none" stroke="#EAC674" stroke-width="1.5" opacity="0.35"/><circle cx="640" cy="275" r="145" fill="none" stroke="#B29DCE" stroke-width="1.2" stroke-dasharray="7 7" opacity="0.55"/><circle cx="640" cy="275" r="78" fill="#EAC674" opacity="0.22"/><circle cx="640" cy="275" r="44" fill="#EAC674" opacity="0.86"/><rect x="30" y="30" width="1220" height="660" fill="none" stroke="#C6A155" stroke-width="1.5" opacity="0.62"/><rect x="42" y="42" width="1196" height="636" fill="none" stroke="#C6A155" stroke-width="0.8" opacity="0.38"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Starlit Sky Above Eternal Mountain Peaks (Jude 1)">
+  <defs>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#0E1324"/>
+      <stop offset="50%" stop-color="#1E2542"/>
+      <stop offset="100%" stop-color="#4B3E5E"/>
+    </linearGradient>
+    <radialGradient id="doxologyGlow" cx="50%" cy="34%" r="48%">
+      <stop offset="0%" stop-color="#FCE4A6" stop-opacity="0.88"/>
+      <stop offset="22%" stop-color="#E5B762" stop-opacity="0.42"/>
+      <stop offset="56%" stop-color="#8A648C" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#1E2542" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="distantRange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4A4266"/>
+      <stop offset="100%" stop-color="#28233C"/>
+    </linearGradient>
+    <linearGradient id="midRange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2D2744"/>
+      <stop offset="100%" stop-color="#181526"/>
+    </linearGradient>
+    <linearGradient id="foreRange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1F1B2E"/>
+      <stop offset="100%" stop-color="#0E0C17"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="720" fill="url(#nightSky)"/>
+  <rect width="1280" height="720" fill="url(#doxologyGlow)"/>
+
+  <!-- Starry firmament -->
+  <g fill="#FFF5DF">
+    <circle cx="135" cy="95" r="2.2" opacity="0.75"/>
+    <circle cx="215" cy="170" r="1.4" opacity="0.55"/>
+    <circle cx="310" cy="112" r="2.0" opacity="0.7"/>
+    <circle cx="395" cy="215" r="1.3" opacity="0.5"/>
+    <circle cx="485" cy="86" r="2.5" opacity="0.85"/>
+    <circle cx="795" cy="92" r="2.4" opacity="0.82"/>
+    <circle cx="885" cy="188" r="1.6" opacity="0.6"/>
+    <circle cx="975" cy="108" r="2.2" opacity="0.78"/>
+    <circle cx="1075" cy="195" r="1.5" opacity="0.55"/>
+    <circle cx="1165" cy="88" r="2.1" opacity="0.7"/>
+    <circle cx="170" cy="285" r="1.6" opacity="0.45"/>
+    <circle cx="1120" cy="285" r="1.8" opacity="0.48"/>
+  </g>
+
+  <!-- Majestic luminous rays from eternal height -->
+  <g opacity="0.22" fill="#FFE8AD">
+    <polygon points="640,225 460,0 530,0"/>
+    <polygon points="640,225 750,0 820,0"/>
+    <polygon points="640,225 220,380 310,415"/>
+    <polygon points="640,225 970,415 1060,380"/>
+    <polygon points="640,225 560,480 720,480"/>
+  </g>
+
+  <!-- Celestial golden rings &amp; bright star -->
+  <circle cx="640" cy="225" r="165" fill="none" stroke="#EAC87A" stroke-width="1.3" opacity="0.35"/>
+  <circle cx="640" cy="225" r="108" fill="none" stroke="#F6DFA4" stroke-width="1.2" stroke-dasharray="6 7" opacity="0.5"/>
+  <circle cx="640" cy="225" r="32" fill="#FFF3CF" opacity="0.88"/>
+  <path d="M640 162 L650 215 L702 225 L650 235 L640 288 L630 235 L578 225 L630 215 Z" fill="#FFF9E6" opacity="0.92"/>
+
+  <!-- Soft valley mist behind peaks -->
+  <ellipse cx="640" cy="455" rx="680" ry="75" fill="#B591A8" opacity="0.24"/>
+
+  <!-- Far golden-lit mountain peaks -->
+  <path d="M0 495 L165 365 L305 435 L465 320 L640 420 L820 315 L975 430 L1130 355 L1280 475 L1280 720 L0 720 Z" fill="url(#distantRange)"/>
+  <!-- Warm ridge highlights -->
+  <path d="M465 320 L525 360 L495 368 Z" fill="#EAC87A" opacity="0.32"/>
+  <path d="M820 315 L765 352 L795 360 Z" fill="#EAC87A" opacity="0.32"/>
+
+  <!-- Mid-ground rugged crags -->
+  <path d="M0 555 L120 445 L280 515 L425 430 L615 535 L780 445 L930 520 L1105 430 L1280 540 L1280 720 L0 720 Z" fill="url(#midRange)"/>
+
+  <!-- Foreground dark silhouette ridge and cedar/olive silhouettes -->
+  <path d="M0 615 Q260 555 540 595 T1040 570 T1280 605 L1280 720 L0 720 Z" fill="url(#foreRange)"/>
+  <path d="M120 605 L138 505 L156 605 Z" fill="#0B0A12"/>
+  <path d="M168 602 L180 532 L192 602 Z" fill="#0B0A12"/>
+  <path d="M1115 595 L1133 495 L1151 595 Z" fill="#0B0A12"/>
+
+  <!-- Classical gold inner gallery frame -->
+  <rect x="26" y="26" width="1228" height="668" fill="none" stroke="#C9A25B" stroke-width="2" opacity="0.72"/>
+  <rect x="38" y="38" width="1204" height="644" fill="none" stroke="#C9A25B" stroke-width="0.9" opacity="0.42"/>
+</svg>
