@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AudioPlayer } from './components/AudioPlayer';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BibleSidebar } from './components/BibleSidebar';
 import { Header } from './components/Header';
-import { HistoryDrawer } from './components/HistoryDrawer';
-import { HowItWorksModal } from './components/HowItWorksModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PassageReader } from './components/PassageReader';
 import { SearchBar } from './components/SearchBar';
+
+const AudioPlayer = lazy(() =>
+  import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer }))
+);
+const HistoryDrawer = lazy(() =>
+  import('./components/HistoryDrawer').then((m) => ({ default: m.HistoryDrawer }))
+);
+const HowItWorksModal = lazy(() =>
+  import('./components/HowItWorksModal').then((m) => ({ default: m.HowItWorksModal }))
+);
 import {
   DEFAULT_UI_LANGS,
   DEVOTIONAL_LENGTHS,
@@ -249,6 +256,7 @@ export default function App() {
     startVerse?: number;
     playRequestId: number;
   } | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState<boolean>(false);
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
 
   const recordHistory = useCallback(
@@ -751,6 +759,9 @@ export default function App() {
                 voice={activeVoiceLabel}
                 highlightVerse={highlightVerse}
                 activeSpokenVerse={spokenVerse}
+                isPodcastPlaying={Boolean(activeAudio) && isAudioPlaying}
+                selectedVoiceURI={selectedVoiceURI}
+                playbackRate={playbackRate}
                 fontSize={fontSize}
                 onFontSizeChange={setFontSize}
                 bookmarkedVerses={activeBookmarkedVerses}
@@ -775,55 +786,63 @@ export default function App() {
         </main>
       </div>
 
-      {activeAudio && (
-        <AudioPlayer
-          lang={lang}
-          chapterKey={activeAudio.chapterKey}
-          title={activeAudio.title}
-          segments={activeAudio.segments}
-          startVerse={activeAudio.startVerse}
-          playRequestId={activeAudio.playRequestId}
-          playbackRate={playbackRate}
-          onPlaybackRateChange={setPlaybackRate}
-          audioMode={audioMode}
-          onAudioModeChange={setAudioMode}
-          autoNext={autoNext}
-          onAutoNextChange={setAutoNext}
-          onChapterFinishedNext={handleChapterFinishedNext}
-          selectedVoiceURI={selectedVoiceURI}
-          onVoiceURIChange={handleVoiceURIChange}
-          onClose={() => {
-            setActiveAudio(null);
-            setSpokenVerse(undefined);
-          }}
-          onActiveVerseChange={setSpokenVerse}
-        />
-      )}
+      <Suspense fallback={null}>
+        {activeAudio && (
+          <AudioPlayer
+            lang={lang}
+            chapterKey={activeAudio.chapterKey}
+            title={activeAudio.title}
+            segments={activeAudio.segments}
+            startVerse={activeAudio.startVerse}
+            playRequestId={activeAudio.playRequestId}
+            playbackRate={playbackRate}
+            onPlaybackRateChange={setPlaybackRate}
+            audioMode={audioMode}
+            onAudioModeChange={setAudioMode}
+            autoNext={autoNext}
+            onAutoNextChange={setAutoNext}
+            onChapterFinishedNext={handleChapterFinishedNext}
+            selectedVoiceURI={selectedVoiceURI}
+            onVoiceURIChange={handleVoiceURIChange}
+            onClose={() => {
+              setActiveAudio(null);
+              setIsAudioPlaying(false);
+              setSpokenVerse(undefined);
+            }}
+            onActiveVerseChange={setSpokenVerse}
+            onPlayingChange={setIsAudioPlaying}
+          />
+        )}
 
-      <HistoryDrawer
-        lang={lang}
-        isOpen={isHistoryOpen}
-        items={history}
-        bookmarks={bookmarks}
-        onClose={() => setIsHistoryOpen(false)}
-        onSelect={(item) => {
-          setLang(item.lang);
-          navigateToChapter(item.bookSlug, item.chapter);
-        }}
-        onSelectBookmark={(bm) => {
-          setLang(bm.lang);
-          navigateToChapter(bm.bookSlug, bm.chapter, bm.verse);
-        }}
-        onRemoveBookmark={handleRemoveBookmark}
-        onClear={handleClearHistory}
-        onClearBookmarks={handleClearBookmarks}
-      />
+        {isHistoryOpen && (
+          <HistoryDrawer
+            lang={lang}
+            isOpen={isHistoryOpen}
+            items={history}
+            bookmarks={bookmarks}
+            onClose={() => setIsHistoryOpen(false)}
+            onSelect={(item) => {
+              setLang(item.lang);
+              navigateToChapter(item.bookSlug, item.chapter);
+            }}
+            onSelectBookmark={(bm) => {
+              setLang(bm.lang);
+              navigateToChapter(bm.bookSlug, bm.chapter, bm.verse);
+            }}
+            onRemoveBookmark={handleRemoveBookmark}
+            onClear={handleClearHistory}
+            onClearBookmarks={handleClearBookmarks}
+          />
+        )}
 
-      <HowItWorksModal
-        lang={lang}
-        isOpen={isHowItWorksOpen}
-        onClose={() => setIsHowItWorksOpen(false)}
-      />
+        {isHowItWorksOpen && (
+          <HowItWorksModal
+            lang={lang}
+            isOpen={isHowItWorksOpen}
+            onClose={() => setIsHowItWorksOpen(false)}
+          />
+        )}
+      </Suspense>
 
       <OfflineIndicator lang={lang} />
     </div>

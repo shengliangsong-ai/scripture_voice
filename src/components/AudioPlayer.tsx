@@ -28,6 +28,7 @@ interface AudioPlayerProps {
   onVoiceURIChange?: (voiceURI: string) => void;
   onClose: () => void;
   onActiveVerseChange?: (verse: number | undefined) => void;
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 function formatTime(seconds: number): string {
@@ -120,6 +121,7 @@ export function AudioPlayer({
   onVoiceURIChange,
   onClose,
   onActiveVerseChange,
+  onPlayingChange,
 }: AudioPlayerProps) {
   const ui = getUiStrings(lang);
   const { supportsSpeech, voices: availableVoices } = useSpeechVoices();
@@ -375,10 +377,15 @@ export function AudioPlayer({
   }, [isPlaying, activeSegment, spokenChunks, lineIndex, onActiveVerseChange]);
 
   useEffect(() => {
+    onPlayingChange?.(isPlaying);
+  }, [isPlaying, onPlayingChange]);
+
+  useEffect(() => {
     return () => {
       onActiveVerseChange?.(undefined);
+      onPlayingChange?.(false);
     };
-  }, [onActiveVerseChange]);
+  }, [onActiveVerseChange, onPlayingChange]);
 
   // Register lock-screen / headphone Media Session controls when available
   useEffect(() => {

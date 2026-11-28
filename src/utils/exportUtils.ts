@@ -1,5 +1,3 @@
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import { getUiStrings } from '../data/uiStrings';
 import { ChapterScripture, DevotionalVariant, SongLyrics } from '../types/scripture';
 
@@ -599,6 +597,11 @@ export async function exportStudySheetToPdf(options: StudySheetPdfOptions): Prom
       pagesHost.appendChild(pageEl);
       pageElements.push(pageEl);
     }
+
+    const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+      import('html2canvas'),
+      import('jspdf'),
+    ]);
 
     const pdf = new jsPDF({
       orientation: 'portrait',

@@ -127,6 +127,13 @@ export interface UiStrings {
   figurePrefix: string;
   offlinePlateLabel: string;
   archivalPlateSubtitle: (translation: string) => string;
+  paintingViewButton: string;
+  videoSceneButton: string;
+  downloadVideoButton: string;
+  videoSceneCaption: string;
+  videoNarrateOnLabel: string;
+  videoNarrateOffLabel: string;
+  videoNarrateAria: string;
   loadingArchive: string;
   podcastLabel: string;
   lyricsModeLabel: string;
@@ -280,6 +287,13 @@ const EN_STRINGS: UiStrings = {
   figurePrefix: 'Fig.',
   offlinePlateLabel: 'Offline Canonical Plate',
   archivalPlateSubtitle: (translation) => `Archival study plate · ${translation}`,
+  paintingViewButton: 'Painting',
+  videoSceneButton: 'Animated Video',
+  downloadVideoButton: 'Download MP4',
+  videoSceneCaption: 'Offline Animated Devotional Scene',
+  videoNarrateOnLabel: 'Voice Sync: On',
+  videoNarrateOffLabel: 'Voice Sync: Off',
+  videoNarrateAria: 'Toggle synchronized voice narration with video',
   loadingArchive: 'Loading local scripture archive…',
   podcastLabel: 'Podcast',
   lyricsModeLabel: 'Worship Lyrics',
@@ -520,6 +534,13 @@ const ZH_TW_STRINGS: UiStrings = {
   figurePrefix: '圖版',
   offlinePlateLabel: '離線經典研經圖版',
   archivalPlateSubtitle: (translation) => `典藏研經圖版 · ${translation}`,
+  paintingViewButton: '靜態油畫',
+  videoSceneButton: '動畫短片',
+  downloadVideoButton: '下載 MP4',
+  videoSceneCaption: '離線古典動畫短片',
+  videoNarrateOnLabel: '人聲同步：開',
+  videoNarrateOffLabel: '人聲同步：關',
+  videoNarrateAria: '切換短片人聲同步朗讀',
   loadingArchive: '正在載入本地離線經文資料庫…',
   podcastLabel: '語音導讀',
   lyricsModeLabel: '敬拜詩歌',
@@ -760,6 +781,13 @@ const ZH_CN_STRINGS: UiStrings = {
   figurePrefix: '图版',
   offlinePlateLabel: '离线经典研经图版',
   archivalPlateSubtitle: (translation) => `典藏研经图版 · ${translation}`,
+  paintingViewButton: '静态油画',
+  videoSceneButton: '动画短片',
+  downloadVideoButton: '下载 MP4',
+  videoSceneCaption: '离线古典动画短片',
+  videoNarrateOnLabel: '人声同步：开',
+  videoNarrateOffLabel: '人声同步：关',
+  videoNarrateAria: '切换短片人声同步朗读',
   loadingArchive: '正在载入本地离线经文数据库…',
   podcastLabel: '语音导读',
   lyricsModeLabel: '敬拜诗歌',

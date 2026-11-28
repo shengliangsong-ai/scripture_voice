@@ -1,6 +1,7 @@
 import {
   BIBLE_BOOKS,
   CHAPTER_ARTWORK_MAP,
+  CHAPTER_VIDEO_MAP,
   getBookBySlug,
   getBookName,
   getChapterArtwork,
@@ -657,6 +658,16 @@ export async function precacheEntireBible(
     if (!seenArtworkUrls.has(art.url)) {
       seenArtworkUrls.add(art.url);
       tasks.push({ url: art.url, cacheName: 'scripture-data-cache' });
+    }
+  }
+
+  for (const vid of Object.values(CHAPTER_VIDEO_MAP)) {
+    tasks.push({ url: vid.url, cacheName: 'scripture-videos-cache' });
+    for (const lang of targetLangs) {
+      const subUrl = vid.subtitles[lang];
+      if (subUrl) {
+        tasks.push({ url: subUrl, cacheName: 'scripture-videos-cache' });
+      }
     }
   }
 

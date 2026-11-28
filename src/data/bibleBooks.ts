@@ -248,3 +248,26 @@ export function getChapterArtwork(
     caption: `Classical Study Plate — ${book.englishName} ${chapter}`,
   };
 }
+
+export interface ChapterVideoAsset {
+  url: string;
+  durationSeconds: number;
+  subtitles: Partial<Record<SupportedLang, string>>;
+}
+
+export const CHAPTER_VIDEO_MAP: Record<string, ChapterVideoAsset> = {
+  psalm_23: {
+    url: '/data/videos/psalm_23.mp4',
+    durationSeconds: 24.5,
+    subtitles: {
+      'zh-CN': '/data/videos/psalm_23.zh-CN.vtt',
+      zh: '/data/videos/psalm_23.zh.vtt',
+      en: '/data/videos/psalm_23.en.vtt',
+    },
+  },
+};
+
+export function getChapterVideo(bookSlug: string, chapter: number): ChapterVideoAsset | undefined {
+  return CHAPTER_VIDEO_MAP[`${bookSlug}_${chapter}`];
+}
+

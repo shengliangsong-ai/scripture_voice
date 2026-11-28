@@ -94,6 +94,21 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /\/data\/videos\/.*\.(mp4|vtt)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'scripture-videos-cache',
+                rangeRequests: true,
+                expiration: {
+                  maxEntries: 100,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
               options: {

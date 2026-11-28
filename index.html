@@ -25,12 +25,31 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
-      rel="stylesheet"
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body class="bg-[#FAFAF9] text-bible-900 antialiased selection:bg-bible-200 selection:text-bible-900">
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;display:flex;flex-direction:column;background:#FAFAF9;color:#4a362f;font-family:system-ui,-apple-system,sans-serif;">
+        <header style="height:64px;border-bottom:1px solid #eaddd7;background:#ffffff;display:flex;align-items:center;padding:0 24px;">
+          <span style="font-family:Georgia,serif;font-size:18px;font-weight:600;letter-spacing:0.04em;color:#4a362f;">Scripture Voice</span>
+        </header>
+        <main style="flex:1;max-width:896px;width:100%;margin:32px auto;padding:0 24px;">
+          <div style="background:#ffffff;border:1px solid #eaddd7;border-radius:12px;padding:40px 24px;text-align:center;color:#725548;font-size:14px;">
+            Loading Scripture Voice…
+          </div>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

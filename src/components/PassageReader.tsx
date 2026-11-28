@@ -7,18 +7,23 @@ import {
   Copy,
   Download,
   FileText,
+  Film,
   HardDriveDownload,
   Headphones,
+  Image,
   Languages,
   Music,
   Play,
   Share2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { getAdjacentChapter } from '../data/bibleBooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { getAdjacentChapter, getChapterVideo, getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { LoadedChapterBundle } from '../services/offlineDataService';
 import { DevotionalLength, ReaderFontSize } from '../types/scripture';
+import { pickNaturalOsVoice } from '../utils/speechVoices';
 import {
   buildPlainTextPassage,
   copyRichPassageToClipboard,
@@ -35,6 +40,9 @@ interface PassageReaderProps {
   voice: string;
   highlightVerse?: number;
   activeSpokenVerse?: number;
+  isPodcastPlaying?: boolean;
+  selectedVoiceURI?: string;
+  playbackRate?: number;
   fontSize: ReaderFontSize;
   onFontSizeChange: (size: ReaderFontSize) => void;
   bookmarkedVerses: Set<number>;
@@ -68,6 +76,9 @@ export function PassageReader({
   voice,
   highlightVerse,
   activeSpokenVerse,
+  isPodcastPlaying = false,
+  selectedVoiceURI = '',
+  playbackRate = 1,
   fontSize,
   onFontSizeChange,
   bookmarkedVerses,
@@ -78,21 +89,33 @@ export function PassageReader({
   onPlayPodcast,
   onPlayLyrics,
 }: PassageReaderProps) {
+  const { scripture, devotional, lyrics, artwork } = bundle;
+  const ui = getUiStrings(scripture.lang);
+  const artworkKey = `${scripture.bookSlug}_${scripture.chapter}`;
+  const videoAsset = getChapterVideo(scripture.bookSlug, scripture.chapter);
+
   const [showLyrics, setShowLyrics] = useState(false);
   const [shareMenuOpen, setShareMenuOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedLyrics, setCopiedLyrics] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [mediaMode, setMediaMode] = useState<'painting' | 'video'>(() =>
+    videoAsset ? 'video' : 'painting'
+  );
+  const [videoTime, setVideoTime] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [syncVoiceWithVideo, setSyncVoiceWithVideo] = useState(true);
+  const [videoNarratedVerseIndex, setVideoNarratedVerseIndex] = useState<number | null>(null);
 
   const printableRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
   const lyricsPanelRef = useRef<HTMLElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const verseRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
-
-  const { scripture, devotional, lyrics, artwork } = bundle;
-  const ui = getUiStrings(scripture.lang);
-  const artworkKey = `${scripture.bookSlug}_${scripture.chapter}`;
+  const speechSessionRef = useRef<number>(0);
+  const programmaticSeekAtRef = useRef<number>(0);
+  const wasPodcastPlayingRef = useRef<boolean>(false);
   const reference = `${scripture.bookName} ${scripture.chapter}`;
   const localizedCaption =
     ui.artworkCaptions[artworkKey] ?? `${ui.offlinePlateLabel} · ${reference}`;
@@ -118,15 +141,223 @@ export function PassageReader({
     return map;
   }, [matchingSecondaryScripture]);
 
+  const videoCues = useMemo(() => {
+    if (!videoAsset || scripture.verses.length === 0) return [];
+    const n = scripture.verses.length;
+    return scripture.verses.map((_, idx) => ({
+      start: (idx / n) * videoAsset.durationSeconds,
+      end: ((idx + 1) / n) * videoAsset.durationSeconds,
+    }));
+  }, [videoAsset, scripture.verses]);
+
+  const seekVideoProgrammatically = useCallback((timeSec: number) => {
+    const vid = videoRef.current;
+    if (!vid) return;
+    programmaticSeekAtRef.current = Date.now();
+    vid.currentTime = Math.max(0, timeSec);
+  }, []);
+
+  const cancelStandaloneVideoSpeech = useCallback(() => {
+    speechSessionRef.current += 1;
+    setVideoNarratedVerseIndex(null);
+    if (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      !isPodcastPlaying
+    ) {
+      window.speechSynthesis.cancel();
+    }
+  }, [isPodcastPlaying]);
+
+  const speakVideoVerseAt = useCallback(
+    (startIdx: number) => {
+      if (
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof SpeechSynthesisUtterance === 'undefined' ||
+        scripture.verses.length === 0
+      ) {
+        return;
+      }
+
+      if (startIdx >= scripture.verses.length) {
+        speechSessionRef.current += 1;
+        setVideoNarratedVerseIndex(null);
+        setIsVideoPlaying(false);
+        const vid = videoRef.current;
+        if (vid) {
+          vid.pause();
+          seekVideoProgrammatically(0);
+          setVideoTime(0);
+        }
+        return;
+      }
+
+      const safeIdx = Math.max(0, startIdx);
+      const verseObj = scripture.verses[safeIdx];
+      const cue = videoCues[safeIdx];
+      const session = ++speechSessionRef.current;
+
+      window.speechSynthesis.cancel();
+      setVideoNarratedVerseIndex(safeIdx);
+
+      const vid = videoRef.current;
+      if (vid && cue) {
+        vid.volume = 0.16;
+        vid.playbackRate = 0.72;
+        if (vid.currentTime < cue.start - 0.15 || vid.currentTime >= cue.end - 0.15) {
+          seekVideoProgrammatically(cue.start);
+        }
+      }
+
+      const bcp47 = getLanguageOption(scripture.lang).bcp47;
+      const utterance = new SpeechSynthesisUtterance(verseObj.text);
+      utterance.lang = bcp47;
+      const voices = window.speechSynthesis.getVoices();
+      const matchedVoice = pickNaturalOsVoice(voices, bcp47, selectedVoiceURI);
+      if (matchedVoice) {
+        utterance.voice = matchedVoice;
+        utterance.lang = matchedVoice.lang || bcp47;
+      }
+      utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
+      utterance.volume = 1;
+
+      utterance.onend = () => {
+        if (speechSessionRef.current !== session) return;
+        speakVideoVerseAt(safeIdx + 1);
+      };
+
+      utterance.onerror = (ev) => {
+        if (speechSessionRef.current !== session) return;
+        if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+        setVideoNarratedVerseIndex(null);
+      };
+
+      window.speechSynthesis.speak(utterance);
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    },
+    [
+      scripture.verses,
+      scripture.lang,
+      videoCues,
+      selectedVoiceURI,
+      playbackRate,
+      seekVideoProgrammatically,
+    ]
+  );
+
+  const activeVideoVerse = useMemo(() => {
+    if (!videoAsset || scripture.verses.length === 0) return null;
+
+    // 1. Podcast audio active: subtitle strictly follows the verse currently spoken
+    if (isPodcastPlaying && typeof activeSpokenVerse === 'number') {
+      return scripture.verses.find((v) => v.verse === activeSpokenVerse) ?? null;
+    }
+
+    // 2. Standalone video voice sync active: subtitle follows the verse currently spoken
+    if (videoNarratedVerseIndex !== null) {
+      return scripture.verses[videoNarratedVerseIndex] ?? null;
+    }
+
+    // 3. Mute/ambient fallback: follow video timeline cues
+    if (!isVideoPlaying) return null;
+    let idx = 0;
+    for (let i = videoCues.length - 1; i >= 0; i--) {
+      if (videoTime >= videoCues[i].start) {
+        idx = i;
+        break;
+      }
+    }
+    return scripture.verses[Math.min(idx, scripture.verses.length - 1)] ?? null;
+  }, [
+    videoAsset,
+    scripture.verses,
+    isPodcastPlaying,
+    activeSpokenVerse,
+    videoNarratedVerseIndex,
+    isVideoPlaying,
+    videoCues,
+    videoTime,
+  ]);
+
   const prevChapter = getAdjacentChapter(scripture.bookSlug, scripture.chapter, 'prev');
   const nextChapter = getAdjacentChapter(scripture.bookSlug, scripture.chapter, 'next');
 
   useEffect(() => {
     setImageError(false);
-  }, [artwork?.url, scripture.bookSlug, scripture.chapter]);
+    setMediaMode(videoAsset ? 'video' : 'painting');
+    setVideoTime(0);
+    setIsVideoPlaying(false);
+    cancelStandaloneVideoSpeech();
+  }, [artwork?.url, videoAsset, scripture.bookSlug, scripture.chapter, cancelStandaloneVideoSpeech]);
+
+  useEffect(() => {
+    return () => {
+      speechSessionRef.current += 1;
+      if (
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        !isPodcastPlaying
+      ) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [isPodcastPlaying]);
+
+  // Synchronize video playback & scene position when Podcast AudioPlayer is active
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || !videoAsset || mediaMode !== 'video') {
+      wasPodcastPlayingRef.current = isPodcastPlaying;
+      return;
+    }
+
+    if (isPodcastPlaying) {
+      wasPodcastPlayingRef.current = true;
+      speechSessionRef.current += 1;
+      setVideoNarratedVerseIndex(null);
+      vid.volume = 0.15;
+
+      if (typeof activeSpokenVerse === 'number') {
+        const idx = scripture.verses.findIndex((v) => v.verse === activeSpokenVerse);
+        const cue = idx >= 0 ? videoCues[idx] : undefined;
+        if (cue) {
+          vid.playbackRate = 0.72;
+          if (vid.currentTime < cue.start - 0.25 || vid.currentTime >= cue.end - 0.15) {
+            seekVideoProgrammatically(cue.start);
+          }
+        }
+      } else {
+        vid.playbackRate = 0.85;
+      }
+
+      if (vid.paused) {
+        void vid.play().catch(() => {});
+      }
+      return;
+    }
+
+    if (wasPodcastPlayingRef.current) {
+      wasPodcastPlayingRef.current = false;
+      if (!vid.paused) {
+        vid.pause();
+      }
+    }
+  }, [
+    isPodcastPlaying,
+    activeSpokenVerse,
+    videoAsset,
+    mediaMode,
+    scripture.verses,
+    videoCues,
+    seekVideoProgrammatically,
+  ]);
 
   useEffect(() => {
     if (!activeSpokenVerse) return;
+    if (videoAsset && mediaMode === 'video' && isVideoPlaying) return;
     const el = verseRefs.current[activeSpokenVerse];
     if (!el) return;
     const prefersReduced =
@@ -136,7 +367,7 @@ export function PassageReader({
       behavior: prefersReduced ? 'auto' : 'smooth',
       block: 'center',
     });
-  }, [activeSpokenVerse]);
+  }, [activeSpokenVerse, videoAsset, mediaMode, isVideoPlaying]);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
@@ -414,10 +645,119 @@ export function PassageReader({
 
       {/* Main Content Body */}
       <div className={`px-6 py-7 sm:px-10 sm:py-9 space-y-9 transition-opacity ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
-        {/* Classical Oil-Painting Illustration Banner */}
-        <figure className="space-y-2">
+        {/* Classical Oil-Painting Illustration / Offline Animated Video Banner */}
+        <figure className="space-y-2.5">
           <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-bible-200 bg-[#F5F5F4]">
-            {artwork && !imageError ? (
+            {videoAsset && mediaMode === 'video' ? (
+              <>
+                <video
+                  ref={videoRef}
+                  src={videoAsset.url}
+                  poster={artwork?.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onPlay={(e) => {
+                    setIsVideoPlaying(true);
+                    const vid = e.currentTarget;
+                    if (isPodcastPlaying) {
+                      vid.volume = 0.15;
+                      return;
+                    }
+                    if (syncVoiceWithVideo) {
+                      vid.volume = 0.16;
+                      let idx = 0;
+                      for (let i = videoCues.length - 1; i >= 0; i--) {
+                        if (vid.currentTime >= videoCues[i].start) {
+                          idx = i;
+                          break;
+                        }
+                      }
+                      speakVideoVerseAt(idx);
+                    } else {
+                      vid.volume = 0.85;
+                      vid.playbackRate = 1;
+                    }
+                  }}
+                  onPause={() => {
+                    setIsVideoPlaying(false);
+                    if (!isPodcastPlaying) {
+                      cancelStandaloneVideoSpeech();
+                    }
+                  }}
+                  onEnded={() => {
+                    setIsVideoPlaying(false);
+                    if (!isPodcastPlaying) {
+                      cancelStandaloneVideoSpeech();
+                    }
+                  }}
+                  onSeeked={(e) => {
+                    if (Date.now() - programmaticSeekAtRef.current < 350) return;
+                    const vid = e.currentTarget;
+                    setVideoTime(vid.currentTime);
+                    if (!isPodcastPlaying && syncVoiceWithVideo && !vid.paused) {
+                      let idx = 0;
+                      for (let i = videoCues.length - 1; i >= 0; i--) {
+                        if (vid.currentTime >= videoCues[i].start) {
+                          idx = i;
+                          break;
+                        }
+                      }
+                      speakVideoVerseAt(idx);
+                    }
+                  }}
+                  onTimeUpdate={(e) => {
+                    const vid = e.currentTarget;
+                    const t = vid.currentTime;
+                    setVideoTime(t);
+
+                    // Hold/loop gently inside the active verse's visual window so video never races ahead of spoken voice
+                    let lockedIdx: number | null = null;
+                    if (isPodcastPlaying && typeof activeSpokenVerse === 'number') {
+                      const idx = scripture.verses.findIndex((v) => v.verse === activeSpokenVerse);
+                      if (idx >= 0) lockedIdx = idx;
+                    } else if (videoNarratedVerseIndex !== null) {
+                      lockedIdx = videoNarratedVerseIndex;
+                    }
+
+                    if (lockedIdx !== null) {
+                      const cue = videoCues[lockedIdx];
+                      if (cue) {
+                        const clampEnd = Math.min(cue.end - 0.12, videoAsset.durationSeconds - 0.35);
+                        if (t >= clampEnd) {
+                          seekVideoProgrammatically(cue.start);
+                        }
+                      }
+                    }
+                  }}
+                  className="w-full h-full object-cover bg-stone-950"
+                >
+                  {videoAsset.subtitles[scripture.lang] && (
+                    <track
+                      kind="subtitles"
+                      src={videoAsset.subtitles[scripture.lang]}
+                      srcLang={scripture.lang}
+                      label={reference}
+                    />
+                  )}
+                </video>
+                {activeVideoVerse && (
+                  <div className="pointer-events-none absolute inset-x-0 bottom-12 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-5 pt-8 pb-3 text-center">
+                    <p className="font-serif text-sm sm:text-base text-white drop-shadow-sm max-w-2xl mx-auto leading-relaxed">
+                      <span className="text-amber-200 font-semibold mr-1.5 tabular-nums">
+                        {activeVideoVerse.verse}
+                      </span>
+                      {activeVideoVerse.text}
+                    </p>
+                    {matchingSecondaryScripture && secondaryVerseMap.get(activeVideoVerse.verse) && (
+                      <p className="mt-1 font-serif text-xs sm:text-sm text-stone-200/90 max-w-2xl mx-auto">
+                        {secondaryVerseMap.get(activeVideoVerse.verse)}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </>
+            ) : artwork && !imageError ? (
               <img
                 src={artwork.url}
                 alt={localizedCaption}
@@ -437,11 +777,102 @@ export function PassageReader({
               </div>
             )}
           </div>
-          <figcaption className="text-xs font-serif italic text-bible-500">
-            {artwork && !imageError
-              ? `${ui.figurePrefix} — ${localizedCaption}`
-              : `${ui.figurePrefix} — ${ui.offlinePlateLabel} · ${reference}`}
-          </figcaption>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <figcaption className="text-xs font-serif italic text-bible-500">
+              {videoAsset && mediaMode === 'video'
+                ? `${ui.figurePrefix} — ${ui.videoSceneCaption} · ${reference}`
+                : artwork && !imageError
+                  ? `${ui.figurePrefix} — ${localizedCaption}`
+                  : `${ui.figurePrefix} — ${ui.offlinePlateLabel} · ${reference}`}
+            </figcaption>
+            {videoAsset && (
+              <div className="no-print flex flex-wrap items-center gap-2">
+                <div
+                  role="group"
+                  aria-label={ui.videoSceneButton}
+                  className="inline-flex items-center gap-1 p-0.5 bg-bible-50 border border-bible-200 rounded-md"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cancelStandaloneVideoSpeech();
+                      setMediaMode('painting');
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                      mediaMode === 'painting'
+                        ? 'bg-white text-bible-900 shadow-xs'
+                        : 'text-bible-700 hover:text-bible-900'
+                    }`}
+                  >
+                    <Image className="w-3.5 h-3.5" />
+                    <span>{ui.paintingViewButton}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('video')}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                      mediaMode === 'video'
+                        ? 'bg-white text-bible-900 shadow-xs'
+                        : 'text-bible-700 hover:text-bible-900'
+                    }`}
+                  >
+                    <Film className="w-3.5 h-3.5" />
+                    <span>{ui.videoSceneButton}</span>
+                  </button>
+                </div>
+                {mediaMode === 'video' && (
+                  <button
+                    type="button"
+                    aria-pressed={syncVoiceWithVideo}
+                    aria-label={ui.videoNarrateAria}
+                    onClick={() => {
+                      const next = !syncVoiceWithVideo;
+                      setSyncVoiceWithVideo(next);
+                      const vid = videoRef.current;
+                      if (!next) {
+                        cancelStandaloneVideoSpeech();
+                        if (vid && !isPodcastPlaying) {
+                          vid.volume = 0.85;
+                          vid.playbackRate = 1;
+                        }
+                      } else if (vid && !vid.paused && !isPodcastPlaying) {
+                        let idx = 0;
+                        for (let i = videoCues.length - 1; i >= 0; i--) {
+                          if (vid.currentTime >= videoCues[i].start) {
+                            idx = i;
+                            break;
+                          }
+                        }
+                        speakVideoVerseAt(idx);
+                      }
+                    }}
+                    className={`inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap ${
+                      syncVoiceWithVideo
+                        ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                        : 'bg-white border-bible-200 text-bible-700 hover:bg-bible-50'
+                    }`}
+                  >
+                    {syncVoiceWithVideo ? (
+                      <Volume2 className="w-3.5 h-3.5" />
+                    ) : (
+                      <VolumeX className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {syncVoiceWithVideo ? ui.videoNarrateOnLabel : ui.videoNarrateOffLabel}
+                    </span>
+                  </button>
+                )}
+                <a
+                  href={videoAsset.url}
+                  download={`${scripture.bookSlug}_${scripture.chapter}_scripture_voice.mp4`}
+                  className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 rounded-md transition-colors whitespace-nowrap"
+                >
+                  <Download className="w-3.5 h-3.5 text-bible-700" />
+                  <span>{ui.downloadVideoButton}</span>
+                </a>
+              </div>
+            )}
+          </div>
         </figure>
 
         {/* Reader Preferences Bar: Font Size + Bilingual Toggle + Offline Book Cache */}
