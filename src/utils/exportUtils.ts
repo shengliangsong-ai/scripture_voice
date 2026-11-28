@@ -6,14 +6,21 @@ import { ChapterScripture, DevotionalVariant, SongLyrics } from '../types/script
 export function buildPlainTextPassage(
   scripture: ChapterScripture,
   devotional: DevotionalVariant,
-  lyrics?: SongLyrics
+  lyrics?: SongLyrics,
+  secondaryScripture?: ChapterScripture
 ): string {
   const ui = getUiStrings(scripture.lang);
   const ref = `${scripture.bookName} ${scripture.chapter}`;
-  const versesBlock = scripture.verses.map((v) => `${v.verse}. ${v.text}`).join('\n');
+  const secondaryMap = new Map(secondaryScripture?.verses.map((v) => [v.verse, v.text]) ?? []);
+  const versesBlock = scripture.verses
+    .map((v) => {
+      const sec = secondaryMap.get(v.verse);
+      return sec ? `${v.verse}. ${v.text}\n   ${sec}` : `${v.verse}. ${v.text}`;
+    })
+    .join('\n');
 
   const lines = [
-    `${ref} (${scripture.translation})`,
+    `${ref} (${scripture.translation}${secondaryScripture ? ` + ${secondaryScripture.translation}` : ''})`,
     '='.repeat(ref.length + 12),
     '',
     versesBlock,
@@ -64,14 +71,21 @@ function escapeHtml(text: string): string {
 export async function copyRichPassageToClipboard(
   scripture: ChapterScripture,
   devotional: DevotionalVariant,
-  artworkUrl?: string
+  artworkUrl?: string,
+  secondaryScripture?: ChapterScripture
 ): Promise<boolean> {
   const ui = getUiStrings(scripture.lang);
   const ref = `${scripture.bookName} ${scripture.chapter}`;
-  const plain = buildPlainTextPassage(scripture, devotional);
+  const plain = buildPlainTextPassage(scripture, devotional, undefined, secondaryScripture);
+  const secondaryMap = new Map(secondaryScripture?.verses.map((v) => [v.verse, v.text]) ?? []);
 
   const versesHtml = scripture.verses
-    .map((v) => `<p><sup>${v.verse}</sup> ${escapeHtml(v.text)}</p>`)
+    .map((v) => {
+      const sec = secondaryMap.get(v.verse);
+      return `<p><sup>${v.verse}</sup> ${escapeHtml(v.text)}${
+        sec ? `<br/><span style="color:#725548;font-size:0.92em;">${escapeHtml(sec)}</span>` : ''
+      }</p>`;
+    })
     .join('');
 
   const imgHtml = artworkUrl
@@ -81,7 +95,9 @@ export async function copyRichPassageToClipboard(
   const html = `
     <div style="font-family: Georgia, serif; color: #4a362f; max-width: 680px;">
       <h2>${escapeHtml(ref)}</h2>
-      <p style="color:#725548;font-size:13px;">${escapeHtml(scripture.translation)}</p>
+      <p style="color:#725548;font-size:13px;">${escapeHtml(scripture.translation)}${
+        secondaryScripture ? ` · ${escapeHtml(secondaryScripture.translation)}` : ''
+      }</p>
       ${imgHtml}
       <blockquote>${versesHtml}</blockquote>
       <h3>${escapeHtml(devotional.title)}</h3>
@@ -110,6 +126,7 @@ export async function copyRichPassageToClipboard(
 
 export interface StudySheetPdfOptions {
   scripture: ChapterScripture;
+  secondaryScripture?: ChapterScripture;
   devotional: DevotionalVariant;
   artworkUrl?: string;
   artworkCaption?: string;
@@ -179,16 +196,21 @@ function buildStudySheetBlocksHtml(
   options: StudySheetPdfOptions,
   safeArtworkDataUrl: string | null
 ): string[] {
-  const { scripture, devotional, artworkCaption, lyrics } = options;
+  const { scripture, secondaryScripture, devotional, artworkCaption, lyrics } = options;
   const ui = getUiStrings(scripture.lang);
   const ref = `${scripture.bookName} ${scripture.chapter}`;
+  const secondaryMap = new Map(secondaryScripture?.verses.map((v) => [v.verse, v.text]) ?? []);
   const blocks: string[] = [];
 
   // 1. Clean editorial header
   blocks.push(`
     <div class="pdf-block pdf-header">
-      <div class="pdf-kicker">${escapeHtml(ui.appName)} · ${escapeHtml(scripture.translation)}</div>
-      <h1 class="pdf-title">${escapeHtml(ref)}</h1>
+      <div class="pdf-kicker">${escapeHtml(ui.appName)} · ${escapeHtml(scripture.translation)}${
+        secondaryScripture ? ` + ${escapeHtml(secondaryScripture.translation)}` : ''
+      }</div>
+      <h1 class="pdf-title">${escapeHtml(ref)}${
+        secondaryScripture ? ` / ${escapeHtml(secondaryScripture.bookName)} ${secondaryScripture.chapter}` : ''
+      }</h1>
       <div class="pdf-meta">
         <span>${scripture.verses.length} ${escapeHtml(ui.versesUnit)}</span>
         <span>·</span>
@@ -209,10 +231,14 @@ function buildStudySheetBlocksHtml(
 
   // 3. Individual numbered verses (never split mid-verse across pages)
   for (const v of scripture.verses) {
+    const secText = secondaryMap.get(v.verse);
     blocks.push(`
       <div class="pdf-block pdf-verse">
         <span class="pdf-verse-num">${v.verse}</span>
-        <span class="pdf-verse-text">${escapeHtml(v.text)}</span>
+        <span class="pdf-verse-text">
+          <span>${escapeHtml(v.text)}</span>
+          ${secText ? `<span class="pdf-verse-secondary">${escapeHtml(secText)}</span>` : ''}
+        </span>
       </div>
     `);
   }
@@ -421,6 +447,16 @@ export async function exportStudySheetToPdf(options: StudySheetPdfOptions): Prom
       }
       .pdf-verse-text {
         flex: 1;
+      }
+      .pdf-verse-secondary {
+        display: block;
+        margin-top: 3px;
+        padding-left: 8px;
+        border-left: 2px solid #eaddd7;
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+        font-size: 13.5px;
+        line-height: 1.72;
+        color: #725548;
       }
       .pdf-section-head {
         margin-top: 18px;

@@ -1,4 +1,4 @@
-import { Pause, Play, SkipBack, SkipForward, Volume2, X } from 'lucide-react';
+import { Moon, Pause, Play, SkipBack, SkipForward, Volume2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { AudioSegment, SupportedLang } from '../types/scripture';
@@ -12,8 +12,18 @@ import {
 
 interface AudioPlayerProps {
   lang: SupportedLang;
+  chapterKey: string;
   title: string;
   segments: AudioSegment[];
+  startVerse?: number;
+  playRequestId?: number;
+  playbackRate: number;
+  onPlaybackRateChange: (rate: number) => void;
+  audioMode: 'full' | 'scripture';
+  onAudioModeChange: (mode: 'full' | 'scripture') => void;
+  autoNext: boolean;
+  onAutoNextChange: (autoNext: boolean) => void;
+  onChapterFinishedNext?: () => void;
   selectedVoiceURI?: string;
   onVoiceURIChange?: (voiceURI: string) => void;
   onClose: () => void;
@@ -74,10 +84,38 @@ function buildSpokenChunks(seg: AudioSegment | undefined): SpokenChunkItem[] {
   return chunks;
 }
 
+function findPositionForVerse(
+  segments: AudioSegment[],
+  targetVerse: number | undefined
+): { segIndex: number; chunkIndex: number } {
+  if (typeof targetVerse === 'number') {
+    for (let s = 0; s < segments.length; s++) {
+      const chunks = buildSpokenChunks(segments[s]);
+      const c = chunks.findIndex((item) => item.verse === targetVerse);
+      if (c !== -1) {
+        return { segIndex: s, chunkIndex: c };
+      }
+    }
+  }
+  return { segIndex: 0, chunkIndex: 0 };
+}
+
+const SLEEP_OPTIONS: Array<0 | 15 | 30 | 60> = [0, 15, 30, 60];
+
 export function AudioPlayer({
   lang,
+  chapterKey,
   title,
   segments,
+  startVerse,
+  playRequestId = 0,
+  playbackRate,
+  onPlaybackRateChange,
+  audioMode,
+  onAudioModeChange,
+  autoNext,
+  onAutoNextChange,
+  onChapterFinishedNext,
   selectedVoiceURI: propSelectedVoiceURI,
   onVoiceURIChange,
   onClose,
@@ -87,15 +125,31 @@ export function AudioPlayer({
   const { supportsSpeech, voices: availableVoices } = useSpeechVoices();
 
   const utteranceSessionRef = useRef<number>(0);
+  const initialPos = useMemo(
+    () => findPositionForVerse(segments, startVerse),
+    // Only used on initial mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [lineIndex, setLineIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(initialPos.segIndex);
+  const [lineIndex, setLineIndex] = useState(initialPos.chunkIndex);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [sleepMinutes, setSleepMinutes] = useState<0 | 15 | 30 | 60>(0);
+  const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
   const [localSavedByLocale, setLocalSavedByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
   );
   const [audioError, setAudioError] = useState<string | null>(null);
+
+  const autoNextRef = useRef(autoNext);
+  autoNextRef.current = autoNext;
+  const onChapterFinishedNextRef = useRef(onChapterFinishedNext);
+  onChapterFinishedNextRef.current = onChapterFinishedNext;
+  const currentVerseRef = useRef<number | undefined>(startVerse);
+  const prevChapterKeyRef = useRef<string>(chapterKey);
+  const prevPlayRequestIdRef = useRef<number>(playRequestId);
+  const prevSegmentsRef = useRef<AudioSegment[]>(segments);
 
   const activeSegment = segments[activeIndex];
   const isControlledVoice =
@@ -128,6 +182,14 @@ export function AudioPlayer({
 
   const spokenChunks = useMemo(() => buildSpokenChunks(activeSegment), [activeSegment]);
 
+  // Keep track of currently spoken verse so toggling Scripture-only / Full mode preserves verse
+  useEffect(() => {
+    const verse = spokenChunks[lineIndex]?.verse;
+    if (typeof verse === 'number') {
+      currentVerseRef.current = verse;
+    }
+  }, [spokenChunks, lineIndex]);
+
   // Cancel any ongoing speech on unmount
   useEffect(() => {
     return () => {
@@ -138,17 +200,79 @@ export function AudioPlayer({
     };
   }, [supportsSpeech]);
 
-  // Reset playlist position whenever segments change
+  // Reposition playlist on explicit play requests, chapter changes, or segment updates
   useEffect(() => {
+    const playIdChanged = playRequestId !== prevPlayRequestIdRef.current;
+    const chapterChanged = chapterKey !== prevChapterKeyRef.current;
+    const segmentsChanged = segments !== prevSegmentsRef.current;
+
+    if (!playIdChanged && !chapterChanged && !segmentsChanged) return;
+
+    prevPlayRequestIdRef.current = playRequestId;
+    prevChapterKeyRef.current = chapterKey;
+    prevSegmentsRef.current = segments;
+
     utteranceSessionRef.current += 1;
     if (supportsSpeech) {
       window.speechSynthesis.cancel();
     }
-    setActiveIndex(0);
-    setLineIndex(0);
-    setIsPlaying(true);
+
+    if (playIdChanged) {
+      const pos = findPositionForVerse(segments, startVerse);
+      currentVerseRef.current = startVerse;
+      setActiveIndex(pos.segIndex);
+      setLineIndex(pos.chunkIndex);
+      setIsPlaying(true);
+      setAudioError(null);
+      return;
+    }
+
+    if (chapterChanged) {
+      currentVerseRef.current = undefined;
+      setActiveIndex(0);
+      setLineIndex(0);
+      setIsPlaying(true);
+      setAudioError(null);
+      return;
+    }
+
+    // Same chapter (e.g. audioMode or devotionalLength toggled): preserve verse position when possible
+    const preserved = findPositionForVerse(segments, currentVerseRef.current);
+    setActiveIndex(preserved.segIndex);
+    setLineIndex(preserved.chunkIndex);
     setAudioError(null);
-  }, [segments, supportsSpeech]);
+  }, [segments, chapterKey, startVerse, playRequestId, supportsSpeech]);
+
+  // Sleep timer countdown
+  useEffect(() => {
+    if (sleepMinutes === 0) return;
+    const timer = window.setInterval(() => {
+      setSleepSecondsLeft((prev) => {
+        if (prev <= 1) {
+          utteranceSessionRef.current += 1;
+          if (supportsSpeech) {
+            window.speechSynthesis.cancel();
+          }
+          setIsPlaying(false);
+          setSleepMinutes(0);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [sleepMinutes, supportsSpeech]);
+
+  // Safari / mobile SpeechSynthesis keep-alive while playing
+  useEffect(() => {
+    if (!supportsSpeech || !isPlaying) return;
+    const keepAlive = window.setInterval(() => {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }, 8000);
+    return () => window.clearInterval(keepAlive);
+  }, [supportsSpeech, isPlaying]);
 
   const speakCurrentChunk = useCallback(
     (segIdx: number, chunkIdx: number) => {
@@ -189,6 +313,8 @@ export function AudioPlayer({
         } else if (segIdx < segments.length - 1) {
           setActiveIndex(segIdx + 1);
           setLineIndex(0);
+        } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
+          onChapterFinishedNextRef.current();
         } else {
           setIsPlaying(false);
           setLineIndex(0);
@@ -204,6 +330,9 @@ export function AudioPlayer({
       };
 
       window.speechSynthesis.speak(utterance);
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
     },
     [
       supportsSpeech,
@@ -431,14 +560,68 @@ export function AudioPlayer({
           </span>
         </div>
 
-        {/* OS Voice, Speed & Close */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        {/* Mode, Auto-Next, Sleep Timer, OS Voice, Speed & Close */}
+        <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+          {activeSegment.role !== 'lyrics' && (
+            <>
+              <button
+                type="button"
+                onClick={() => onAudioModeChange(audioMode === 'full' ? 'scripture' : 'full')}
+                aria-pressed={audioMode === 'scripture'}
+                className={`h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
+                  audioMode === 'scripture'
+                    ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                    : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                }`}
+              >
+                {audioMode === 'scripture' ? ui.audioModeScripture : ui.audioModeFull}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onAutoNextChange(!autoNext)}
+                aria-pressed={autoNext}
+                className={`h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
+                  autoNext
+                    ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                    : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                }`}
+              >
+                {ui.autoNextLabel}
+              </button>
+            </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              const idx = SLEEP_OPTIONS.indexOf(sleepMinutes);
+              const next = SLEEP_OPTIONS[(idx + 1) % SLEEP_OPTIONS.length];
+              setSleepMinutes(next);
+              setSleepSecondsLeft(next * 60);
+            }}
+            aria-label={ui.sleepTimerAria}
+            aria-pressed={sleepMinutes > 0}
+            className={`inline-flex items-center gap-1 h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap tabular-nums ${
+              sleepMinutes > 0
+                ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+            }`}
+          >
+            <Moon className="w-3 h-3" />
+            <span>
+              {sleepMinutes > 0
+                ? ui.sleepTimerActive(Math.max(1, Math.ceil(sleepSecondsLeft / 60)))
+                : ui.sleepTimerOff}
+            </span>
+          </button>
+
           {supportsSpeech && (
             <select
               aria-label={ui.voicePickerAria}
               value={selectedVoiceURI}
               onChange={(e) => handleOsVoiceChange(e.target.value)}
-              className="h-8 max-w-[150px] sm:max-w-[185px] px-2 text-[11px] font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded-md transition-colors truncate cursor-pointer"
+              className="h-8 max-w-[140px] sm:max-w-[175px] px-2 text-[11px] font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded-md transition-colors truncate cursor-pointer"
             >
               <option value="">
                 {autoMatchedVoice ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}` : ui.voicePickerAuto}
@@ -456,7 +639,7 @@ export function AudioPlayer({
             onClick={() => {
               const speeds = [0.85, 1, 1.15, 1.3];
               const idx = speeds.indexOf(playbackRate);
-              setPlaybackRate(speeds[(idx + 1) % speeds.length]);
+              onPlaybackRateChange(speeds[(idx + 1) % speeds.length]);
             }}
             aria-label="Playback speed"
             className="h-8 px-2 text-[11px] font-medium tabular-nums text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"

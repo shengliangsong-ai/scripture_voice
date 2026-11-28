@@ -9,11 +9,12 @@ import {
   FileText,
   HardDriveDownload,
   Headphones,
+  Languages,
   Music,
   Play,
   Share2,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { getAdjacentChapter } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { LoadedChapterBundle } from '../services/offlineDataService';
@@ -26,6 +27,9 @@ import {
 
 interface PassageReaderProps {
   bundle: LoadedChapterBundle;
+  secondaryBundle?: LoadedChapterBundle | null;
+  isBilingual: boolean;
+  onToggleBilingual: () => void;
   isLoading: boolean;
   devotionalLength: DevotionalLength;
   voice: string;
@@ -38,7 +42,7 @@ interface PassageReaderProps {
   onCacheBookOffline: () => Promise<void>;
   isCachingBook: boolean;
   onNavigateChapter: (bookSlug: string, chapter: number) => void;
-  onPlayPodcast: () => void;
+  onPlayPodcast: (startVerse?: number) => void;
   onPlayLyrics: () => void;
 }
 
@@ -56,6 +60,9 @@ const DEVOTIONAL_SIZE_CLASSES: Record<ReaderFontSize, string> = {
 
 export function PassageReader({
   bundle,
+  secondaryBundle,
+  isBilingual,
+  onToggleBilingual,
   isLoading,
   devotionalLength,
   voice,
@@ -93,6 +100,23 @@ export function PassageReader({
     devotional.variants[String(devotionalLength)] ??
     devotional.variants['5'] ??
     Object.values(devotional.variants)[0];
+
+  const matchingSecondaryScripture =
+    isBilingual &&
+    secondaryBundle &&
+    secondaryBundle.scripture.bookSlug === scripture.bookSlug &&
+    secondaryBundle.scripture.chapter === scripture.chapter
+      ? secondaryBundle.scripture
+      : undefined;
+
+  const secondaryVerseMap = useMemo(() => {
+    const map = new Map<number, string>();
+    if (!matchingSecondaryScripture) return map;
+    for (const v of matchingSecondaryScripture.verses) {
+      map.set(v.verse, v.text);
+    }
+    return map;
+  }, [matchingSecondaryScripture]);
 
   const prevChapter = getAdjacentChapter(scripture.bookSlug, scripture.chapter, 'prev');
   const nextChapter = getAdjacentChapter(scripture.bookSlug, scripture.chapter, 'next');
@@ -133,14 +157,24 @@ export function PassageReader({
 
   const handleCopyRich = async () => {
     setShareMenuOpen(false);
-    const ok = await copyRichPassageToClipboard(scripture, activeDevotional, artwork?.url);
+    const ok = await copyRichPassageToClipboard(
+      scripture,
+      activeDevotional,
+      artwork?.url,
+      matchingSecondaryScripture
+    );
     notify(ok ? ui.copiedRichNotice : ui.clipboardUnavailableNotice);
   };
 
   const handleCopyPlain = async () => {
     setShareMenuOpen(false);
     try {
-      const plain = buildPlainTextPassage(scripture, activeDevotional, lyrics);
+      const plain = buildPlainTextPassage(
+        scripture,
+        activeDevotional,
+        lyrics,
+        matchingSecondaryScripture
+      );
       await navigator.clipboard.writeText(plain);
       notify(ui.copiedPlainNotice);
     } catch {
@@ -150,7 +184,12 @@ export function PassageReader({
 
   const handleNativeShare = async () => {
     setShareMenuOpen(false);
-    const plain = buildPlainTextPassage(scripture, activeDevotional);
+    const plain = buildPlainTextPassage(
+      scripture,
+      activeDevotional,
+      undefined,
+      matchingSecondaryScripture
+    );
     if (navigator.share) {
       try {
         await navigator.share({
@@ -175,6 +214,7 @@ export function PassageReader({
         artworkUrl: artwork?.url,
         artworkCaption: localizedCaption,
         lyrics: showLyrics ? lyrics : undefined,
+        secondaryScripture: matchingSecondaryScripture,
         filename: `${scripture.bookSlug}_${scripture.chapter}_scripture_voice.pdf`,
       });
       notify(ui.pdfExportedNotice);
@@ -258,7 +298,11 @@ export function PassageReader({
 
             {/* Zero-pill metadata line */}
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-bible-500">
-              <span>{scripture.translation}</span>
+              <span>
+                {matchingSecondaryScripture
+                  ? `${scripture.translation} · ${ui.bilingualHeaderLabel(matchingSecondaryScripture.translation)}`
+                  : scripture.translation}
+              </span>
               <span aria-hidden="true">·</span>
               <span className="tabular-nums">
                 {scripture.verses.length} {ui.versesUnit}
@@ -278,7 +322,7 @@ export function PassageReader({
           <div className="no-print flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={onPlayPodcast}
+              onClick={() => onPlayPodcast()}
               className="inline-flex items-center gap-2 h-10 px-4 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
@@ -400,28 +444,45 @@ export function PassageReader({
           </figcaption>
         </figure>
 
-        {/* Reader Preferences Bar: Font Size + Offline Book Cache */}
-        <div className="no-print max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div
-            role="group"
-            aria-label={ui.fontSizeAria}
-            className="inline-flex items-center gap-1 p-1 bg-bible-50 border border-bible-200 rounded-lg"
-          >
-            {(['sm', 'md', 'lg'] as ReaderFontSize[]).map((sizeKey) => (
-              <button
-                key={sizeKey}
-                type="button"
-                onClick={() => onFontSizeChange(sizeKey)}
-                aria-pressed={fontSize === sizeKey}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  fontSize === sizeKey
-                    ? 'bg-white text-bible-900 shadow-xs'
-                    : 'text-bible-600 hover:text-bible-900'
-                }`}
-              >
-                {ui.fontSizes[sizeKey]}
-              </button>
-            ))}
+        {/* Reader Preferences Bar: Font Size + Bilingual Toggle + Offline Book Cache */}
+        <div className="no-print max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label={ui.fontSizeAria}
+              className="inline-flex items-center gap-1 p-1 bg-bible-50 border border-bible-200 rounded-lg"
+            >
+              {(['sm', 'md', 'lg'] as ReaderFontSize[]).map((sizeKey) => (
+                <button
+                  key={sizeKey}
+                  type="button"
+                  onClick={() => onFontSizeChange(sizeKey)}
+                  aria-pressed={fontSize === sizeKey}
+                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                    fontSize === sizeKey
+                      ? 'bg-white text-bible-900 shadow-xs'
+                      : 'text-bible-700 hover:text-bible-900'
+                  }`}
+                >
+                  {ui.fontSizes[sizeKey]}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleBilingual}
+              aria-pressed={isBilingual}
+              title={ui.bilingualTooltip}
+              className={`inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium border rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                isBilingual
+                  ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                  : 'bg-white border-bible-200 text-bible-800 hover:bg-bible-50'
+              }`}
+            >
+              <Languages className={`w-3.5 h-3.5 ${isBilingual ? 'text-white' : 'text-bible-700'}`} />
+              <span>{ui.bilingualButton}</span>
+            </button>
           </div>
 
           <button
@@ -450,13 +511,14 @@ export function PassageReader({
                 const isSearchHit = highlightVerse === v.verse;
                 const isSpoken = activeSpokenVerse === v.verse;
                 const isBookmarked = bookmarkedVerses.has(v.verse);
+                const secondaryText = isBilingual ? secondaryVerseMap.get(v.verse) : undefined;
                 return (
                   <p
                     key={v.verse}
                     ref={(el) => {
                       verseRefs.current[v.verse] = el;
                     }}
-                    className={`group relative rounded px-2 py-1 pr-9 transition-colors ${
+                    className={`group relative rounded px-2 py-1 pr-16 transition-colors ${
                       isSpoken
                         ? 'bg-bible-100 ring-1 ring-bible-300'
                         : isSearchHit
@@ -472,6 +534,20 @@ export function PassageReader({
                       {v.verse}
                     </sup>
                     <span>{v.text}</span>
+                    {secondaryText && (
+                      <span className="block mt-1.5 pl-3 border-l-2 border-bible-200 font-sans text-sm text-bible-700 leading-relaxed">
+                        {secondaryText}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onPlayPodcast(v.verse)}
+                      aria-label={ui.playFromVerseAria(v.verse)}
+                      title={ui.playFromVerseAria(v.verse)}
+                      className="no-print absolute right-8 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded opacity-45 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-opacity focus-visible:outline-2 focus-visible:outline-bible-700"
+                    >
+                      <Play className="w-3 h-3 fill-current" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => onToggleBookmarkVerse(v)}

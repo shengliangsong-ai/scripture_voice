@@ -11,17 +11,20 @@ import {
   DEFAULT_UI_LANGS,
   DEVOTIONAL_LENGTHS,
   SUPPORTED_LANGUAGES,
+  getAdjacentChapter,
   getBookBySlug,
   getBookName,
   getLanguageOption,
 } from './data/bibleBooks';
 import { getUiStrings } from './data/uiStrings';
 import {
+  ALL_BOOKS_CACHED_STORAGE_KEY,
   LoadedChapterBundle,
   bibleDataService,
   getAvailableLanguagesFromManifest,
   loadChapterBundle,
   precacheBookChapters,
+  precacheEntireBible,
 } from './services/offlineDataService';
 import {
   AudioSegment,
@@ -47,6 +50,10 @@ interface StoredPrefs {
   lang?: SupportedLang;
   devotionalLength?: DevotionalLength;
   fontSize?: ReaderFontSize;
+  playbackRate?: number;
+  isBilingual?: boolean;
+  audioMode?: 'full' | 'scripture';
+  autoNext?: boolean;
 }
 
 function readStoredPrefs(): StoredPrefs {
@@ -113,6 +120,17 @@ export default function App() {
       ? initialPrefs.fontSize
       : 'md'
   );
+  const [playbackRate, setPlaybackRate] = useState<number>(() =>
+    typeof initialPrefs.playbackRate === 'number' &&
+    [0.85, 1, 1.15, 1.3].includes(initialPrefs.playbackRate)
+      ? initialPrefs.playbackRate
+      : 1
+  );
+  const [isBilingual, setIsBilingual] = useState<boolean>(() => Boolean(initialPrefs.isBilingual));
+  const [audioMode, setAudioMode] = useState<'full' | 'scripture'>(() =>
+    initialPrefs.audioMode === 'scripture' ? 'scripture' : 'full'
+  );
+  const [autoNext, setAutoNext] = useState<boolean>(() => Boolean(initialPrefs.autoNext));
   const { voices: allOsVoices } = useSpeechVoices();
   const [savedVoiceByLocale, setSavedVoiceByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
@@ -177,21 +195,42 @@ export default function App() {
     try {
       localStorage.setItem(
         PREFS_STORAGE_KEY,
-        JSON.stringify({ lang, devotionalLength, fontSize })
+        JSON.stringify({
+          lang,
+          devotionalLength,
+          fontSize,
+          playbackRate,
+          isBilingual,
+          audioMode,
+          autoNext,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [lang, devotionalLength, fontSize]);
+  }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext]);
 
-  const [activeBookSlug, setActiveBookSlug] = useState<string>('psalm');
-  const [activeChapter, setActiveChapter] = useState<number>(23);
+  const [activeBookSlug, setActiveBookSlug] = useState<string>('john');
+  const [activeChapter, setActiveChapter] = useState<number>(3);
   const [highlightVerse, setHighlightVerse] = useState<number | undefined>(undefined);
   const [spokenVerse, setSpokenVerse] = useState<number | undefined>(undefined);
 
   const [bundle, setBundle] = useState<LoadedChapterBundle | null>(null);
+  const [secondaryBundle, setSecondaryBundle] = useState<LoadedChapterBundle | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isCachingBook, setIsCachingBook] = useState<boolean>(false);
+  const [isCachingAllBooks, setIsCachingAllBooks] = useState<boolean>(false);
+  const [cacheAllProgress, setCacheAllProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
+  const [allBooksCached, setAllBooksCached] = useState<boolean>(() => {
+    try {
+      return Boolean(localStorage.getItem(ALL_BOOKS_CACHED_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  });
   const [loadError, setLoadError] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
@@ -204,8 +243,11 @@ export default function App() {
   const [bookmarks, setBookmarks] = useState<VerseBookmark[]>(() => readStoredBookmarks());
 
   const [activeAudio, setActiveAudio] = useState<{
+    chapterKey: string;
     title: string;
     segments: AudioSegment[];
+    startVerse?: number;
+    playRequestId: number;
   } | null>(null);
   const [audioNotice, setAudioNotice] = useState<string | null>(null);
 
@@ -269,12 +311,33 @@ export default function App() {
     };
   }, [activeBookSlug, activeChapter, lang, reloadNonce, recordHistory]);
 
+  const companionLang: SupportedLang = lang === 'en' ? 'zh-CN' : 'en';
+
+  useEffect(() => {
+    if (!isBilingual) {
+      setSecondaryBundle(null);
+      return;
+    }
+    let cancelled = false;
+    loadChapterBundle(activeBookSlug, activeChapter, companionLang)
+      .then((loaded) => {
+        if (!cancelled) setSecondaryBundle(loaded);
+      })
+      .catch(() => {
+        if (!cancelled) setSecondaryBundle(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isBilingual, activeBookSlug, activeChapter, companionLang, reloadNonce]);
+
   const buildLiveSegments = useCallback(
     (
       loadedBundle: LoadedChapterBundle,
       activeLang: SupportedLang,
       voiceLabel: string,
-      len: DevotionalLength
+      len: DevotionalLength,
+      mode: 'full' | 'scripture'
     ): AudioSegment[] => {
       const langOpt = getLanguageOption(activeLang);
       const verses = loadedBundle.scripture.verses;
@@ -302,30 +365,41 @@ export default function App() {
       ];
       const p2 = verses.slice(mid).map((v) => v.text);
       const p2Verses: Array<number | undefined> = verses.slice(mid).map((v) => v.verse);
-      const p3 = [
-        dev.title,
-        ...splitSentences(dev.historicalBackground),
-        ...splitSentences(dev.theologicalContext),
-      ];
-      const p4 = [
-        ...splitSentences(dev.practicalApplication),
-        ...splitSentences(dev.reflectionPrayer),
-      ];
       const ui = getUiStrings(activeLang);
       const hasP2 = p2.length > 0;
-      const linesByPart = [p1, hasP2 ? p2 : p1, p3, p4];
-      const verseNumsByPart: Array<Array<number | undefined> | undefined> = [
-        p1Verses,
-        hasP2 ? p2Verses : p1Verses,
-        undefined,
-        undefined,
-      ];
-      const labels = [
-        ui.scripturePartLabel(1, voiceLabel),
-        ui.scripturePartLabel(2, voiceLabel),
-        ui.devotionalPartLabel(voiceLabel, false),
-        ui.devotionalPartLabel(voiceLabel, true),
-      ];
+
+      const linesByPart: string[][] = [p1];
+      const verseNumsByPart: Array<Array<number | undefined> | undefined> = [p1Verses];
+      const roles: Array<'scripture' | 'devotional'> = ['scripture'];
+      const labels: string[] = [ui.scripturePartLabel(1, voiceLabel)];
+
+      if (hasP2) {
+        linesByPart.push(p2);
+        verseNumsByPart.push(p2Verses);
+        roles.push('scripture');
+        labels.push(ui.scripturePartLabel(2, voiceLabel));
+      }
+
+      if (mode === 'full') {
+        const p3 = [
+          dev.title,
+          ...splitSentences(dev.historicalBackground),
+          ...splitSentences(dev.theologicalContext),
+        ];
+        const p4 = [
+          ...splitSentences(dev.practicalApplication),
+          ...splitSentences(dev.reflectionPrayer),
+        ];
+        linesByPart.push(p3, p4);
+        verseNumsByPart.push(undefined, undefined);
+        roles.push('devotional', 'devotional');
+        labels.push(
+          ui.devotionalPartLabel(voiceLabel, false),
+          ui.devotionalPartLabel(voiceLabel, true)
+        );
+      }
+
+      const totalParts = linesByPart.length;
 
       return linesByPart.map((lines, idx) => {
         const isCjk =
@@ -336,8 +410,8 @@ export default function App() {
         const estSec = Math.max(4, Math.round(lines.join('').length / (isCjk ? 4.2 : 13.5)));
         return {
           part: idx + 1,
-          totalParts: 4,
-          role: idx < 2 ? 'scripture' : 'devotional',
+          totalParts,
+          role: roles[idx],
           voice: voiceLabel,
           label: labels[idx],
           durationSec: estSec,
@@ -351,7 +425,7 @@ export default function App() {
     []
   );
 
-  // If language, devotional length, or chapter changes while audio is open, refresh segments cleanly
+  // If language, devotional length, audio mode, or chapter changes while audio is open, refresh segments cleanly
   useEffect(() => {
     if (!activeAudio || !bundle) return;
     if (
@@ -367,49 +441,78 @@ export default function App() {
     const ui = getUiStrings(lang);
     const ref = `${bundle.scripture.bookName} ${bundle.scripture.chapter}`;
     const currentVoiceLabel = activeVoiceLabelRef.current;
+    const nextChapterKey = `${activeBookSlug}_${activeChapter}_${isLyricsMode ? 'lyrics' : 'podcast'}`;
 
     if (isLyricsMode) {
       const lyr = bundle.lyrics;
       const spokenLines = [lyr.title, ...lyr.verse1, ...lyr.chorus, ...lyr.verse2, ...lyr.bridge];
-      setActiveAudio({
-        title: `${ref} · ${ui.lyricsModeLabel}`,
-        segments: [
-          {
-            ...activeAudio.segments[0],
-            voice: currentVoiceLabel,
-            label: ui.lyricsReadingLabel(currentVoiceLabel),
-            bcp47: langOpt.bcp47,
-            lang,
-            spokenLines,
-          },
-        ],
-      });
+      setActiveAudio((prev) =>
+        prev
+          ? {
+              ...prev,
+              chapterKey: nextChapterKey,
+              title: `${ref} · ${ui.lyricsModeLabel}`,
+              startVerse: undefined,
+              segments: [
+                {
+                  ...prev.segments[0],
+                  voice: currentVoiceLabel,
+                  label: ui.lyricsReadingLabel(currentVoiceLabel),
+                  bcp47: langOpt.bcp47,
+                  lang,
+                  spokenLines,
+                },
+              ],
+            }
+          : null
+      );
     } else {
-      setActiveAudio({
-        title: `${ref} · ${ui.podcastLabel}`,
-        segments: buildLiveSegments(bundle, lang, currentVoiceLabel, devotionalLength),
-      });
+      setActiveAudio((prev) =>
+        prev
+          ? {
+              ...prev,
+              chapterKey: nextChapterKey,
+              title: `${ref} · ${ui.podcastLabel}`,
+              segments: buildLiveSegments(bundle, lang, currentVoiceLabel, devotionalLength, audioMode),
+            }
+          : null
+      );
     }
-  }, [lang, devotionalLength, bundle, activeBookSlug, activeChapter, buildLiveSegments]);
+  }, [lang, devotionalLength, audioMode, bundle, activeBookSlug, activeChapter, buildLiveSegments]);
 
-  const navigateToChapter = (bookSlug: string, chapter: number, verse?: number) => {
+  const navigateToChapter = useCallback((bookSlug: string, chapter: number, verse?: number) => {
     setActiveBookSlug(bookSlug);
     setActiveChapter(chapter);
     setHighlightVerse(verse);
     setSpokenVerse(undefined);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  }, []);
 
-  const handlePlayPodcast = () => {
+  const handleChapterFinishedNext = useCallback(() => {
+    const next = getAdjacentChapter(activeBookSlug, activeChapter, 'next');
+    if (!next) return;
+    navigateToChapter(next.bookSlug, next.chapter);
+  }, [activeBookSlug, activeChapter, navigateToChapter]);
+
+  const handlePlayPodcast = (startVerse?: number) => {
     setAudioNotice(null);
     if (!bundle) return;
     const ui = getUiStrings(lang);
     const book = getBookBySlug(activeBookSlug);
     const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}`;
-    const segments = buildLiveSegments(bundle, lang, activeVoiceLabel, devotionalLength);
+    const segments = buildLiveSegments(
+      bundle,
+      lang,
+      activeVoiceLabel,
+      devotionalLength,
+      audioMode
+    );
     setActiveAudio({
+      chapterKey: `${activeBookSlug}_${activeChapter}_podcast`,
       title: `${ref} · ${ui.podcastLabel}`,
       segments,
+      startVerse,
+      playRequestId: Date.now(),
     });
   };
 
@@ -424,7 +527,9 @@ export default function App() {
     const spokenLines = [lyr.title, ...lyr.verse1, ...lyr.chorus, ...lyr.verse2, ...lyr.bridge];
 
     setActiveAudio({
+      chapterKey: `${activeBookSlug}_${activeChapter}_lyrics`,
       title: `${ref} · ${ui.lyricsModeLabel}`,
+      playRequestId: Date.now(),
       segments: [
         {
           part: 1,
@@ -503,6 +608,24 @@ export default function App() {
     }
   };
 
+  const handleCacheAllBooks = async () => {
+    if (isCachingAllBooks) return;
+    setIsCachingAllBooks(true);
+    setAudioNotice(null);
+    setCacheAllProgress({ completed: 0, total: 1 });
+    try {
+      const result = await precacheEntireBible(availableLangs, (completed, total) => {
+        setCacheAllProgress({ completed, total });
+      });
+      if (result.cachedFiles > 0) {
+        setAllBooksCached(true);
+        setAudioNotice(getUiStrings(lang).allBooksCachedNotice(result.cachedFiles));
+      }
+    } finally {
+      setIsCachingAllBooks(false);
+    }
+  };
+
   const activeBookmarkedVerses = new Set(
     bookmarks
       .filter((b) => b.bookSlug === activeBookSlug && b.chapter === activeChapter && b.lang === lang)
@@ -540,6 +663,10 @@ export default function App() {
           isDesktopOpen={isDesktopSidebarOpen}
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          onCacheAllBooks={handleCacheAllBooks}
+          isCachingAllBooks={isCachingAllBooks}
+          cacheAllProgress={cacheAllProgress}
+          allBooksCached={allBooksCached}
         />
 
         <main
@@ -616,6 +743,9 @@ export default function App() {
             ) : bundle && bundle.scripture.bookSlug === activeBookSlug ? (
               <PassageReader
                 bundle={bundle}
+                secondaryBundle={secondaryBundle}
+                isBilingual={isBilingual}
+                onToggleBilingual={() => setIsBilingual((v) => !v)}
                 isLoading={isLoading}
                 devotionalLength={devotionalLength}
                 voice={activeVoiceLabel}
@@ -628,7 +758,7 @@ export default function App() {
                 onCacheBookOffline={handleCacheBookOffline}
                 isCachingBook={isCachingBook}
                 onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
-                onPlayPodcast={() => void handlePlayPodcast()}
+                onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
                 onPlayLyrics={() => void handlePlayLyrics()}
               />
             ) : (
@@ -648,8 +778,18 @@ export default function App() {
       {activeAudio && (
         <AudioPlayer
           lang={lang}
+          chapterKey={activeAudio.chapterKey}
           title={activeAudio.title}
           segments={activeAudio.segments}
+          startVerse={activeAudio.startVerse}
+          playRequestId={activeAudio.playRequestId}
+          playbackRate={playbackRate}
+          onPlaybackRateChange={setPlaybackRate}
+          audioMode={audioMode}
+          onAudioModeChange={setAudioMode}
+          autoNext={autoNext}
+          onAutoNextChange={setAutoNext}
+          onChapterFinishedNext={handleChapterFinishedNext}
           selectedVoiceURI={selectedVoiceURI}
           onVoiceURIChange={handleVoiceURIChange}
           onClose={() => {

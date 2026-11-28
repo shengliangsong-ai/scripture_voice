@@ -147,20 +147,80 @@ function pickTopicsForLang(topics: string[], lang: SupportedLang): string[] {
   return topics;
 }
 
-function buildReferenceHit(
+function normalizeSearchText(text: string): string {
+  return text.toLowerCase().replace(/\s+/g, '');
+}
+
+async function findMatchingCjkVerse(
+  bookSlug: string,
+  chapter: number,
+  lang: SupportedLang,
+  query: string,
+  specificVerse?: number
+): Promise<{ verse: number; text: string; exact: boolean } | null> {
+  const bookContent = await loadBookContent(bookSlug, lang);
+  const verses = bookContent?.chapters?.[String(chapter)]?.scripture?.verses;
+  if (!verses || verses.length === 0) return null;
+
+  if (specificVerse) {
+    const found = verses.find((v) => v.verse === specificVerse);
+    if (found) return { verse: found.verse, text: found.text, exact: true };
+  }
+
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return null;
+
+  const exactVerse = verses.find((v) => normalizeSearchText(v.text).includes(normalizedQuery));
+  if (exactVerse) {
+    return { verse: exactVerse.verse, text: exactVerse.text, exact: true };
+  }
+
+  const tokens = tokenizeQuery(query);
+  if (tokens.length === 0) return null;
+
+  let best: { verse: number; text: string; overlap: number } | null = null;
+  for (const v of verses) {
+    const normalizedText = normalizeSearchText(v.text);
+    let overlap = 0;
+    for (const token of tokens) {
+      if (normalizedText.includes(token)) {
+        overlap += token.length > 1 ? 2 : 1;
+      }
+    }
+    if (overlap > 0 && (!best || overlap > best.overlap)) {
+      best = { verse: v.verse, text: v.text, overlap };
+    }
+  }
+
+  return best ? { verse: best.verse, text: best.text, exact: false } : null;
+}
+
+async function buildReferenceHit(
   refMatch: { book: BibleBookMeta; chapter: number; verse?: number },
   indexed: SearchIndexEntry | undefined,
   lang: SupportedLang
-): SearchResultItem {
+): Promise<SearchResultItem> {
   const ui = getUiStrings(lang);
   const localizedRef = `${getBookName(refMatch.book, lang)} ${refMatch.chapter}${
     refMatch.verse ? `:${refMatch.verse}` : ''
   }`;
   const isCjkLang = lang === 'zh' || lang === 'zh-CN';
-  const matchedVerse =
-    !isCjkLang && refMatch.verse
-      ? indexed?.verseMap.find((v) => v.verse === refMatch.verse)?.text
-      : undefined;
+  let matchedVerse: string | undefined;
+
+  if (refMatch.verse) {
+    if (isCjkLang) {
+      const cjkVerse = await findMatchingCjkVerse(
+        refMatch.book.slug,
+        refMatch.chapter,
+        lang,
+        '',
+        refMatch.verse
+      );
+      matchedVerse = cjkVerse?.text;
+    } else {
+      matchedVerse = indexed?.verseMap.find((v) => v.verse === refMatch.verse)?.text;
+    }
+  }
 
   const localizedTopics = indexed
     ? pickTopicsForLang(indexed.topics, lang).slice(0, 3)
@@ -249,9 +309,13 @@ function scoreEntriesBm25(
       }
     }
 
-    // Exact phrase boost in English verse map
+    // Exact phrase boost in English verse map or localized snippet
     const matchedVerseObj = doc.verseMap.find((v) => v.text.toLowerCase().includes(lowerQ));
     if (matchedVerseObj) {
+      score += 8.0;
+    }
+    const localizedSnippet = doc.snippet[lang] ?? '';
+    if (isCjkLang && localizedSnippet && normalizeSearchText(localizedSnippet).includes(normalizeSearchText(trimmed))) {
       score += 8.0;
     }
 
@@ -278,6 +342,30 @@ function scoreEntriesBm25(
   return results;
 }
 
+async function enrichCjkSearchResults(
+  candidates: SearchResultItem[],
+  query: string,
+  lang: SupportedLang
+): Promise<SearchResultItem[]> {
+  if (candidates.length === 0) return [];
+  const enriched = await Promise.all(
+    candidates.map(async (item) => {
+      const hit = await findMatchingCjkVerse(item.bookSlug, item.chapter, lang, query, item.verse);
+      if (!hit) return item;
+      const bookMeta = getBookBySlug(item.bookSlug);
+      const bookName = bookMeta ? getBookName(bookMeta, lang) : item.bookSlug;
+      return {
+        ...item,
+        verse: hit.verse,
+        reference: `${bookName} ${item.chapter}:${hit.verse}`,
+        snippet: hit.text,
+        score: item.score + (hit.exact ? 12.0 : 1.5),
+      };
+    })
+  );
+  return enriched.sort((a, b) => b.score - a.score);
+}
+
 export async function searchLocalCorpus(
   query: string,
   lang: SupportedLang,
@@ -288,6 +376,7 @@ export async function searchLocalCorpus(
 
   const scope: SearchScope = options.scope ?? 'all';
   const refMatch = parseBibleReferenceQuery(trimmed);
+  const isCjkLang = lang === 'zh' || lang === 'zh-CN';
 
   // Scoped single-book search: loads ONLY the requested book JSON, never index.json or other books
   if (scope === 'book' && options.bookSlug) {
@@ -301,7 +390,7 @@ export async function searchLocalCorpus(
     const results: SearchResultItem[] = [];
     if (refMatch && refMatch.book.slug === options.bookSlug) {
       const indexed = bookEntries.find((e) => e.chapter === refMatch.chapter);
-      results.push(buildReferenceHit(refMatch, indexed, lang));
+      results.push(await buildReferenceHit(refMatch, indexed, lang));
     }
 
     const bm25Hits = scoreEntriesBm25(
@@ -309,8 +398,15 @@ export async function searchLocalCorpus(
       trimmed,
       lang,
       refMatch ? { bookSlug: refMatch.book.slug, chapter: refMatch.chapter } : undefined
-    );
-    return [...results, ...bm25Hits].sort((a, b) => b.score - a.score).slice(0, 8);
+    )
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12);
+
+    const refinedBm25 = isCjkLang
+      ? await enrichCjkSearchResults(bm25Hits, trimmed, lang)
+      : bm25Hits;
+
+    return [...results, ...refinedBm25].sort((a, b) => b.score - a.score).slice(0, 8);
   }
 
   // Exact Bible reference queries resolve using just that book's JSON (avoids loading full index.json)
@@ -324,7 +420,7 @@ export async function searchLocalCorpus(
       }
     }
     const indexed = targetBookEntries.find((e) => e.chapter === refMatch.chapter);
-    return [buildReferenceHit(refMatch, indexed, lang)];
+    return [await buildReferenceHit(refMatch, indexed, lang)];
   }
 
   // Full-Bible keyword/topic search: loads full search index lazily ONLY when invoked
@@ -341,9 +437,15 @@ export async function searchLocalCorpus(
     fullIndex = fallbackEntries;
   }
 
-  return scoreEntriesBm25(fullIndex, trimmed, lang)
+  const topCandidates = scoreEntriesBm25(fullIndex, trimmed, lang)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 8);
+    .slice(0, 12);
+
+  if (isCjkLang) {
+    return (await enrichCjkSearchResults(topCandidates, trimmed, lang)).slice(0, 8);
+  }
+
+  return topCandidates.slice(0, 8);
 }
 
 export async function loadChapterBundle(
@@ -520,4 +622,73 @@ export async function precacheBookChapters(
   }
 
   return Math.max(1, cachedCount);
+}
+
+export const ALL_BOOKS_CACHED_STORAGE_KEY = 'scripture_voice_all_books_cached_v1';
+
+async function cacheFetchUrl(url: string, cacheName: string): Promise<boolean> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    if (typeof caches !== 'undefined') {
+      const cache = await caches.open(cacheName);
+      await cache.put(url, res.clone());
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function precacheEntireBible(
+  langs: SupportedLang[],
+  onProgress?: (completed: number, total: number) => void
+): Promise<{ cachedFiles: number; totalFiles: number }> {
+  const manifest = await loadManifest();
+  const targetLangs = langs.length > 0 ? langs : (['en', 'zh-CN'] as SupportedLang[]);
+
+  const tasks: Array<{ url: string; cacheName: string }> = [
+    { url: '/data/books-manifest.json', cacheName: 'scripture-data-cache' },
+  ];
+
+  for (const book of manifest.books) {
+    const slug = encodeURIComponent(book.bookSlug);
+    tasks.push({ url: `/data/books/${slug}.json`, cacheName: 'scripture-books-cache' });
+    tasks.push({ url: `/data/images/books/${slug}.svg`, cacheName: 'scripture-data-cache' });
+    for (const lang of targetLangs) {
+      tasks.push({
+        url: `/data/content/${encodeURIComponent(lang)}/${slug}.json`,
+        cacheName: 'scripture-data-cache',
+      });
+    }
+  }
+
+  const totalFiles = tasks.length;
+  let completed = 0;
+  let cachedFiles = 0;
+  onProgress?.(0, totalFiles);
+
+  const BATCH_SIZE = 6;
+  for (let i = 0; i < tasks.length; i += BATCH_SIZE) {
+    const batch = tasks.slice(i, i + BATCH_SIZE);
+    const results = await Promise.all(batch.map((t) => cacheFetchUrl(t.url, t.cacheName)));
+    for (const ok of results) {
+      completed += 1;
+      if (ok) cachedFiles += 1;
+    }
+    onProgress?.(completed, totalFiles);
+  }
+
+  if (cachedFiles > 0) {
+    try {
+      localStorage.setItem(
+        ALL_BOOKS_CACHED_STORAGE_KEY,
+        JSON.stringify({ cachedAt: Date.now(), langs: targetLangs, cachedFiles })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  return { cachedFiles, totalFiles };
 }

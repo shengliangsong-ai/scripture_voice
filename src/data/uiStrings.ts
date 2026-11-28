@@ -140,6 +140,20 @@ export interface UiStrings {
   cachingBookLabel: string;
   bookCachedNotice: (bookName: string, count: number) => string;
   bookmarkVerseAria: (verse: number, saved: boolean) => string;
+  playFromVerseAria: (verse: number) => string;
+  bilingualButton: string;
+  bilingualTooltip: string;
+  bilingualHeaderLabel: (translation: string) => string;
+  audioModeFull: string;
+  audioModeScripture: string;
+  autoNextLabel: string;
+  sleepTimerOff: string;
+  sleepTimerActive: (minutes: number) => string;
+  sleepTimerAria: string;
+  downloadAllBooksButton: string;
+  downloadingAllProgress: (done: number, total: number) => string;
+  allBooksCachedLabel: string;
+  allBooksCachedNotice: (count: number) => string;
   historyTab: string;
   bookmarksTab: string;
   emptyBookmarks: string;
@@ -284,6 +298,20 @@ const EN_STRINGS: UiStrings = {
   cachingBookLabel: 'Saving…',
   bookCachedNotice: (bookName, count) => `Cached ${count} chapter(s) of ${bookName} for offline reading.`,
   bookmarkVerseAria: (verse, saved) => (saved ? `Remove bookmark for verse ${verse}` : `Bookmark verse ${verse}`),
+  playFromVerseAria: (verse) => `Play audio from verse ${verse}`,
+  bilingualButton: 'Bilingual',
+  bilingualTooltip: 'Compare English & Simplified Chinese side-by-side',
+  bilingualHeaderLabel: (translation) => `Parallel: ${translation}`,
+  audioModeFull: 'Full Guide',
+  audioModeScripture: 'Scripture Only',
+  autoNextLabel: 'Auto-Next',
+  sleepTimerOff: 'Sleep',
+  sleepTimerActive: (minutes) => `${minutes}m`,
+  sleepTimerAria: 'Sleep timer',
+  downloadAllBooksButton: 'Download All 66 Books Offline',
+  downloadingAllProgress: (done, total) => `Caching ${done} / ${total}…`,
+  allBooksCachedLabel: 'All 66 Books Saved Offline',
+  allBooksCachedNotice: (count) => `Cached ${count} offline archive files across all 66 books.`,
   historyTab: 'History',
   bookmarksTab: 'Bookmarks',
   emptyBookmarks: 'Click the bookmark icon next to any verse to save favorite passages privately in your browser.',
@@ -339,7 +367,7 @@ const EN_STRINGS: UiStrings = {
     pipelineDesc: 'Expand the offline archive at any time by adding chapters to src/data/seededCorpus.ts and running:',
     scopeTitle: 'Offline Language Coverage',
     scopeDesc:
-      'English, Traditional Chinese, and Simplified Chinese are bundled by default with full scripture, devotionals, worship lyrics, and voice reading. Generate additional languages (es, fr, de, pt, it, ja, ko, hi) anytime via npm run pregenerate -- --langs=<codes>.',
+      'English (WEB) and Simplified Chinese (CUV) are bundled by default across all 66 books (1,189 chapters) with scripture, devotionals, worship lyrics, and voice reading. Generate additional languages anytime via npm run pregenerate -- --langs=<codes>.',
   },
   iosGuide: {
     title: 'Install on iPhone / iPad',
@@ -509,6 +537,20 @@ const ZH_TW_STRINGS: UiStrings = {
   cachingBookLabel: '快取中…',
   bookCachedNotice: (bookName, count) => `已將 ${bookName} 的 ${count} 個章節快取至離線儲存區。`,
   bookmarkVerseAria: (verse, saved) => (saved ? `取消第 ${verse} 節書籤` : `收藏第 ${verse} 節經文`),
+  playFromVerseAria: (verse) => `從第 ${verse} 節開始朗讀`,
+  bilingualButton: '雙語對照',
+  bilingualTooltip: '並排對照英文與中文經文',
+  bilingualHeaderLabel: (translation) => `對照譯本：${translation}`,
+  audioModeFull: '完整導讀',
+  audioModeScripture: '僅讀經文',
+  autoNextLabel: '連播下一章',
+  sleepTimerOff: '定時',
+  sleepTimerActive: (minutes) => `${minutes}分`,
+  sleepTimerAria: '睡眠定時器',
+  downloadAllBooksButton: '下載全本 66 卷離線',
+  downloadingAllProgress: (done, total) => `正在快取 ${done} / ${total}…`,
+  allBooksCachedLabel: '全本 66 卷已離線儲存',
+  allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份離線檔案快取。`,
   historyTab: '閱讀紀錄',
   bookmarksTab: '經文書籤',
   emptyBookmarks: '點擊任意經節旁的書籤圖示，即可在瀏覽器本機私密收藏喜愛的經文。',
@@ -564,7 +606,7 @@ const ZH_TW_STRINGS: UiStrings = {
     pipelineDesc: '如需擴充更多章節或語言，可編輯 src/data/seededCorpus.ts 後於本機執行：',
     scopeTitle: '各語言離線涵蓋說明',
     scopeDesc:
-      '預設收錄英文、繁體中文與簡體中文之完整經文、五種篇幅靈修、敬拜詩歌與語音朗讀。如需西班牙文、日文、韓文等其他語言，可隨時執行 npm run pregenerate -- --langs=<語言代碼> 擴充。',
+      '預設收錄英文 (WEB) 與簡體中文 (和合本) 共 66 卷書、1,189 章完整經文、五種篇幅靈修、敬拜詩歌與語音朗讀。如需其他語言，可隨時執行 npm run pregenerate -- --langs=<語言代碼> 擴充。',
   },
   iosGuide: {
     title: '安裝到 iPhone / iPad 主畫面',
@@ -734,6 +776,20 @@ const ZH_CN_STRINGS: UiStrings = {
   cachingBookLabel: '缓存中…',
   bookCachedNotice: (bookName, count) => `已将 ${bookName} 的 ${count} 个章节缓存至离线存储。`,
   bookmarkVerseAria: (verse, saved) => (saved ? `取消第 ${verse} 节书签` : `收藏第 ${verse} 节经文`),
+  playFromVerseAria: (verse) => `从第 ${verse} 节开始朗读`,
+  bilingualButton: '中英对照',
+  bilingualTooltip: '并排对照中英文经文',
+  bilingualHeaderLabel: (translation) => `对照译本：${translation}`,
+  audioModeFull: '完整导读',
+  audioModeScripture: '仅读经文',
+  autoNextLabel: '连播下一章',
+  sleepTimerOff: '定时',
+  sleepTimerActive: (minutes) => `${minutes}分`,
+  sleepTimerAria: '睡眠定时器',
+  downloadAllBooksButton: '下载全本 66 卷离线',
+  downloadingAllProgress: (done, total) => `正在缓存 ${done} / ${total}…`,
+  allBooksCachedLabel: '全本 66 卷已离线缓存',
+  allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份离线文件缓存。`,
   historyTab: '阅读记录',
   bookmarksTab: '经文书签',
   emptyBookmarks: '点击任意经节旁的书签图标，即可在浏览器本地私密收藏喜爱的经文。',
@@ -789,7 +845,7 @@ const ZH_CN_STRINGS: UiStrings = {
     pipelineDesc: '如需扩充更多章节或语言，可编辑 src/data/seededCorpus.ts 后在本机运行：',
     scopeTitle: '各语言离线覆盖说明',
     scopeDesc:
-      '默认收录英文、简体中文与繁体中文之完整经文、五种篇幅灵修、敬拜诗歌与语音朗读。如需西班牙文、日文、韩文等其他语言，可随时执行 npm run pregenerate -- --langs=<语言代码> 扩充。',
+      '默认收录英文 (WEB) 与简体中文 (和合本) 共 66 卷书、1,189 章完整经文、五种篇幅灵修、敬拜诗歌与语音朗读。如需其他语言，可随时执行 npm run pregenerate -- --langs=<语言代码> 扩充。',
   },
   iosGuide: {
     title: '安装到 iPhone / iPad 主屏幕',

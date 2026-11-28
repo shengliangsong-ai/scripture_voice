@@ -1,4 +1,4 @@
-import { AlertCircle, ChevronDown, ChevronRight, Loader2, RotateCcw, Search, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ChevronRight, HardDriveDownload, Loader2, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BIBLE_BOOKS, FEATURED_CHAPTER_KEYS, getBookBySlug, getBookName } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
@@ -16,6 +16,10 @@ interface BibleSidebarProps {
   isDesktopOpen: boolean;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
+  onCacheAllBooks?: () => Promise<void>;
+  isCachingAllBooks?: boolean;
+  cacheAllProgress?: { completed: number; total: number } | null;
+  allBooksCached?: boolean;
 }
 
 export function BibleSidebar({
@@ -26,6 +30,10 @@ export function BibleSidebar({
   isDesktopOpen,
   isMobileOpen,
   onCloseMobile,
+  onCacheAllBooks,
+  isCachingAllBooks = false,
+  cacheAllProgress = null,
+  allBooksCached = false,
 }: BibleSidebarProps) {
   const [filterText, setFilterText] = useState('');
   const [testamentFilter, setTestamentFilter] = useState<Testament>('NT');
@@ -81,6 +89,11 @@ export function BibleSidebar({
         setBookErrorSlug(bookSlug);
       });
   }, []);
+
+  // Ensure initial active book chapters are loaded on mount
+  useEffect(() => {
+    ensureBookLoaded(initialBookRef.current);
+  }, [ensureBookLoaded]);
 
   // Sync testament tab, expansion, and lazy-load when navigating to a different book after startup
   useEffect(() => {
@@ -284,8 +297,49 @@ export function BibleSidebar({
         )}
       </nav>
 
-      <div className="px-4 py-2.5 border-t border-bible-200 bg-[#FAFAF9] text-[11px] text-bible-500">
-        {ui.sidebarFooterHint}
+      <div className="px-4 py-3 border-t border-bible-200 bg-[#FAFAF9] space-y-2.5">
+        {onCacheAllBooks && (
+          <div className="space-y-1.5">
+            <button
+              type="button"
+              disabled={isCachingAllBooks}
+              onClick={() => void onCacheAllBooks()}
+              className={`w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors ${
+                allBooksCached && !isCachingAllBooks
+                  ? 'bg-white border-bible-300 text-bible-900 hover:bg-bible-50'
+                  : 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900 disabled:opacity-75'
+              }`}
+            >
+              {isCachingAllBooks ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : allBooksCached ? (
+                <Check className="w-3.5 h-3.5 text-bible-700 shrink-0" />
+              ) : (
+                <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="truncate">
+                {isCachingAllBooks && cacheAllProgress
+                  ? ui.downloadingAllProgress(cacheAllProgress.completed, cacheAllProgress.total)
+                  : allBooksCached
+                  ? ui.allBooksCachedLabel
+                  : ui.downloadAllBooksButton}
+              </span>
+            </button>
+
+            {isCachingAllBooks && cacheAllProgress && cacheAllProgress.total > 0 && (
+              <div className="w-full h-1.5 bg-bible-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-bible-800 transition-all duration-150"
+                  style={{
+                    width: `${Math.min(100, Math.round((cacheAllProgress.completed / cacheAllProgress.total) * 100))}%`,
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        <p className="text-[11px] text-bible-500 leading-snug">{ui.sidebarFooterHint}</p>
       </div>
     </div>
   );
