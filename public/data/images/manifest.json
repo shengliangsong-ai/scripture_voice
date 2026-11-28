@@ -278,5 +278,205 @@
   "book:revelation": {
     "url": "/data/images/books/revelation.svg",
     "caption": "Canonical Study Plate — Book 66"
+  },
+  "matthew_1": {
+    "url": "/src/assets/images/matthew_nativity_dawn_1795889745940.jpg",
+    "caption": "Classical Study — Star Over Bethlehem Before Dawn (Matthew 1)"
+  },
+  "matthew_28": {
+    "url": "/src/assets/images/matthew_galilee_sunrise_1795889746375.jpg",
+    "caption": "Classical Study — Golden Sunrise Over the Sea of Galilee (Matthew 28)"
+  },
+  "john_1": {
+    "url": "/src/assets/images/john_light_scroll_1795889746186.jpg",
+    "caption": "Classical Study — Light Breaking Over Ancient Scroll & Waters (John 1)"
+  },
+  "john_21": {
+    "url": "/src/assets/images/john_galilee_shore_1795889747939.jpg",
+    "caption": "Classical Study — Fishing Boat & Hearth Embers at Dawn (John 21)"
+  },
+  "romans_1": {
+    "url": "/src/assets/images/romans_stone_epistle_1795889749141.jpg",
+    "caption": "Classical Study — Sunlit Roman Colonnade & Sealed Epistle (Romans 1)"
+  },
+  "revelation_22": {
+    "url": "/src/assets/images/revelation_crystal_river_1795889747985.jpg",
+    "caption": "Classical Study — Crystalline River & Fruit Trees in New Jerusalem (Revelation 22)"
+  },
+  "mark_1": {
+    "url": "/src/assets/images/mark_jordan_dawn_1795890096095.jpg",
+    "caption": "Classical Study — Desert Hills & Jordan River at Dawn (Mark 1)"
+  },
+  "mark_16": {
+    "url": "/src/assets/images/mark_empty_tomb_1795890096552.jpg",
+    "caption": "Classical Study — Rolled Stone & Morning Light at the Tomb (Mark 16)"
+  },
+  "luke_1": {
+    "url": "/src/assets/images/luke_temple_incense_1795890102011.jpg",
+    "caption": "Classical Study — Sanctuary Menorah & Rising Incense (Luke 1)"
+  },
+  "luke_24": {
+    "url": "/src/assets/images/luke_emmaus_road_1795890098129.jpg",
+    "caption": "Classical Study — Golden Dusk Along the Road to Emmaus (Luke 24)"
+  },
+  "acts_1": {
+    "url": "/src/assets/images/acts_olivet_clouds_1795890098401.jpg",
+    "caption": "Classical Study — Radiant Clouds Over the Mount of Olives (Acts 1)"
+  },
+  "acts_28": {
+    "url": "/src/assets/images/acts_roman_harbor_1795890099301.jpg",
+    "caption": "Classical Study — Roman Harbor & Lighthouse Beacon at Dusk (Acts 28)"
+  },
+  "romans_16": {
+    "url": "/data/images/nt/romans_16.svg",
+    "caption": "Classical Study — Olive Branches & Sealed Benediction (Romans 16)"
+  },
+  "1corinthians_1": {
+    "url": "/data/images/nt/1corinthians_1.svg",
+    "caption": "Classical Study — Corinthian Colonnade & Sanctuary Lamp (1 Corinthians 1)"
+  },
+  "1corinthians_16": {
+    "url": "/data/images/nt/1corinthians_16.svg",
+    "caption": "Classical Study — Steadfast Watch at the Evening Gate (1 Corinthians 16)"
+  },
+  "2corinthians_1": {
+    "url": "/data/images/nt/2corinthians_1.svg",
+    "caption": "Classical Study — Amber Lamp of Comfort in Quiet Study (2 Corinthians 1)"
+  },
+  "2corinthians_13": {
+    "url": "/data/images/nt/2corinthians_13.svg",
+    "caption": "Classical Study — Threefold Radiance & Olive Peace (2 Corinthians 13)"
+  },
+  "galatians_1": {
+    "url": "/data/images/nt/galatians_1.svg",
+    "caption": "Classical Study — Quiet Horizons Beyond the Desert Ridge (Galatians 1)"
+  },
+  "galatians_6": {
+    "url": "/data/images/nt/galatians_6.svg",
+    "caption": "Classical Study — Golden Sheaves at Sunset Harvest (Galatians 6)"
+  },
+  "ephesians_1": {
+    "url": "/data/images/nt/ephesians_1.svg",
+    "caption": "Classical Study — Celestial Vault & Royal Inheritance (Ephesians 1)"
+  },
+  "ephesians_6": {
+    "url": "/data/images/nt/ephesians_6.svg",
+    "caption": "Classical Study — Citadel Watchtower & Shield of Light (Ephesians 6)"
+  },
+  "philippians_1": {
+    "url": "/data/images/nt/philippians_1.svg",
+    "caption": "Classical Study — Warm Sunlight Across Stone Window & Scroll (Philippians 1)"
+  },
+  "philippians_4": {
+    "url": "/data/images/nt/philippians_4.svg",
+    "caption": "Classical Study — Guarded Garden of Quiet Peace (Philippians 4)"
+  },
+  "colossians_1": {
+    "url": "/data/images/nt/colossians_1.svg",
+    "caption": "Classical Study — Radiance of Creation Over Mountains & Sea (Colossians 1)"
+  },
+  "colossians_4": {
+    "url": "/data/images/nt/colossians_4.svg",
+    "caption": "Classical Study — Sunlit Stone Archway & Open Door (Colossians 4)"
+  },
+  "1thessalonians_1": {
+    "url": "/data/images/nt/1thessalonians_1.svg",
+    "caption": "Classical Study — Aegean Sea Reflecting Northern Light (1 Thessalonians 1)"
+  },
+  "1thessalonians_5": {
+    "url": "/data/images/nt/1thessalonians_5.svg",
+    "caption": "Classical Study — Daybreak Over Watchful Hills (1 Thessalonians 5)"
+  },
+  "2thessalonians_1": {
+    "url": "/data/images/nt/2thessalonians_1.svg",
+    "caption": "Classical Study — Steady Flame Amid Evening Clouds (2 Thessalonians 1)"
+  },
+  "2thessalonians_3": {
+    "url": "/data/images/nt/2thessalonians_3.svg",
+    "caption": "Classical Study — Quiet Stone Cloister of Peace (2 Thessalonians 3)"
+  },
+  "1timothy_1": {
+    "url": "/data/images/nt/1timothy_1.svg",
+    "caption": "Classical Study — Pastoral Scroll & Amber Lampstand (1 Timothy 1)"
+  },
+  "1timothy_6": {
+    "url": "/data/images/nt/1timothy_6.svg",
+    "caption": "Classical Study — Radiant Horizon of Eternal Light (1 Timothy 6)"
+  },
+  "2timothy_1": {
+    "url": "/data/images/nt/2timothy_1.svg",
+    "caption": "Classical Study — Reignited Hearth Flame in Stone Chamber (2 Timothy 1)"
+  },
+  "2timothy_4": {
+    "url": "/data/images/nt/2timothy_4.svg",
+    "caption": "Classical Study — Golden Crown & Sunset Journey's End (2 Timothy 4)"
+  },
+  "titus_1": {
+    "url": "/data/images/nt/titus_1.svg",
+    "caption": "Classical Study — Rocky Cretan Coastline in Morning Haze (Titus 1)"
+  },
+  "titus_3": {
+    "url": "/data/images/nt/titus_3.svg",
+    "caption": "Classical Study — Clear Spring Flowing Through Olive Groves (Titus 3)"
+  },
+  "philemon_1": {
+    "url": "/data/images/nt/philemon_1.svg",
+    "caption": "Classical Study — Wax-Sealed Epistle on Carved Cedar (Philemon 1)"
+  },
+  "hebrews_1": {
+    "url": "/data/images/nt/hebrews_1.svg",
+    "caption": "Classical Study — Golden Rays Ascending Through Temple Vaults (Hebrews 1)"
+  },
+  "hebrews_13": {
+    "url": "/data/images/nt/hebrews_13.svg",
+    "caption": "Classical Study — Warm Dawn Above the Lasting City (Hebrews 13)"
+  },
+  "james_1": {
+    "url": "/data/images/nt/james_1.svg",
+    "caption": "Classical Study — Unshifting Light Above Terraced Olive Hills (James 1)"
+  },
+  "james_5": {
+    "url": "/data/images/nt/james_5.svg",
+    "caption": "Classical Study — Early Rain Over Terraced Vineyards (James 5)"
+  },
+  "1peter_1": {
+    "url": "/data/images/nt/1peter_1.svg",
+    "caption": "Classical Study — Stone Sanctuary & Living Hope Dawn (1 Peter 1)"
+  },
+  "1peter_5": {
+    "url": "/data/images/nt/1peter_5.svg",
+    "caption": "Classical Study — Shepherd Hills at Quiet Twilight (1 Peter 5)"
+  },
+  "2peter_1": {
+    "url": "/data/images/nt/2peter_1.svg",
+    "caption": "Classical Study — Morning Star Rising Over Still Sea (2 Peter 1)"
+  },
+  "2peter_3": {
+    "url": "/data/images/nt/2peter_3.svg",
+    "caption": "Classical Study — Luminous Horizon of New Heavens & Earth (2 Peter 3)"
+  },
+  "1john_1": {
+    "url": "/data/images/nt/1john_1.svg",
+    "caption": "Classical Study — Warm Light Banishing Shadows at Dusk (1 John 1)"
+  },
+  "1john_5": {
+    "url": "/data/images/nt/1john_5.svg",
+    "caption": "Classical Study — Clear Waters & Steadfast Rock (1 John 5)"
+  },
+  "2john_1": {
+    "url": "/data/images/nt/2john_1.svg",
+    "caption": "Classical Study — Sunlit Courtyard Arch & Twin Olive Stems (2 John 1)"
+  },
+  "3john_1": {
+    "url": "/data/images/nt/3john_1.svg",
+    "caption": "Classical Study — Warm Threshold Lantern & Pilgrim Scroll (3 John 1)"
+  },
+  "jude_1": {
+    "url": "/data/images/nt/jude_1.svg",
+    "caption": "Classical Study — Starlit Heights Above Eternal Mountains (Jude 1)"
+  },
+  "revelation_1": {
+    "url": "/data/images/nt/revelation_1.svg",
+    "caption": "Classical Study — Patmos Sea & Seven Golden Lampstands (Revelation 1)"
   }
 }

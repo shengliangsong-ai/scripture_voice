@@ -1,4 +1,9 @@
 import { NarratorVoice, SupportedLang } from '../types/scripture';
+import {
+  NT_CAPTIONS_EN,
+  NT_CAPTIONS_ZH_CN,
+  NT_CAPTIONS_ZH_TW,
+} from './ntChapterArtwork';
 
 export interface HowItWorksStrings {
   title: string;
@@ -332,6 +337,7 @@ const EN_STRINGS: UiStrings = {
     Zephyr: 'Gentle Soprano',
   },
   artworkCaptions: {
+    ...NT_CAPTIONS_EN,
     genesis_1: 'Classical Study — First Light Over the Deep (Genesis 1)',
     psalm_23: 'Classical Study — Pastures Beside Still Waters (Psalm 23)',
     '1corinthians_13': 'Classical Study — Sanctuary Lamps & Olive Branch (1 Corinthians 13)',
@@ -571,6 +577,7 @@ const ZH_TW_STRINGS: UiStrings = {
     Zephyr: '溫柔女高音',
   },
   artworkCaptions: {
+    ...NT_CAPTIONS_ZH_TW,
     genesis_1: '古典油畫研經圖版 — 深淵上的第一道光（創世記 1）',
     psalm_23: '古典油畫研經圖版 — 可安歇的水邊青草地（詩篇 23）',
     '1corinthians_13': '古典油畫研經圖版 — 聖所油燈與橄欖枝（哥林多前書 13）',
@@ -810,6 +817,7 @@ const ZH_CN_STRINGS: UiStrings = {
     Zephyr: '温柔女高音',
   },
   artworkCaptions: {
+    ...NT_CAPTIONS_ZH_CN,
     genesis_1: '古典油画研经图版 — 深渊上的第一道光（创世记 1）',
     psalm_23: '古典油画研经图版 — 可安歇的水边青草地（诗篇 23）',
     '1corinthians_13': '古典油画研经图版 — 圣所油灯与橄榄枝（哥林多前书 13）',

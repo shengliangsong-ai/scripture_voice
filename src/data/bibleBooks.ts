@@ -1,4 +1,5 @@
 import { BibleBookMeta, NarratorVoice, SupportedLang } from '../types/scripture';
+import { NT_CHAPTER_ARTWORK_MAP } from './ntChapterArtwork';
 
 export interface LanguageOption {
   code: SupportedLang;
@@ -63,6 +64,7 @@ export const FEATURED_CHAPTER_KEYS = new Set<string>([
 ]);
 
 export const CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: string }> = {
+  ...NT_CHAPTER_ARTWORK_MAP,
   genesis_1: {
     url: '/src/assets/images/genesis_1_creation_1795368258625.jpg',
     caption: 'Classical Study — First Light Over the Deep (Genesis 1)',

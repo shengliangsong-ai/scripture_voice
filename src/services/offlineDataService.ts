@@ -1,5 +1,6 @@
 import {
   BIBLE_BOOKS,
+  CHAPTER_ARTWORK_MAP,
   getBookBySlug,
   getBookName,
   getChapterArtwork,
@@ -650,6 +651,14 @@ export async function precacheEntireBible(
   const tasks: Array<{ url: string; cacheName: string }> = [
     { url: '/data/books-manifest.json', cacheName: 'scripture-data-cache' },
   ];
+
+  const seenArtworkUrls = new Set<string>();
+  for (const art of Object.values(CHAPTER_ARTWORK_MAP)) {
+    if (!seenArtworkUrls.has(art.url)) {
+      seenArtworkUrls.add(art.url);
+      tasks.push({ url: art.url, cacheName: 'scripture-data-cache' });
+    }
+  }
 
   for (const book of manifest.books) {
     const slug = encodeURIComponent(book.bookSlug);
