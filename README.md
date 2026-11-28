@@ -11,37 +11,38 @@
 - **Real-Time OS Voice Synthesis & Follow-Along Highlighting**: Reads localized scripture verses, devotional commentary, and worship lyrics aloud in real time via **`window.speechSynthesis`** matched to the active locale (`en-US`, `zh-CN`, etc.)—with a direct **installed OS voice picker**, narrator timbre tuning (`Fenrir`, `Kore`, `Puck`, `Charon`, `Zephyr`), playback speed control (`0.85×`–`1.3×`), live spoken subtitles, lock-screen Media Session controls, and automatic verse-by-verse highlighting & scrolling as audio plays. **Zero pre-generated `.wav`/`.mp3` files are shipped.**
 - **Default English & Simplified Chinese (`en`, `zh-CN`) + On-Demand Languages**: Ships streamlined with English and Simplified Chinese (`~197` tracked files, `~8.3 MB` working tree), while supporting on-demand generation of 9 additional languages (`zh`, `es`, `fr`, `de`, `pt`, `it`, `ja`, `ko`, `hi`) via `scripts/pregenerate.ts`.
 - **Per-Book Content Bundles (`content/{lang}/{bookSlug}.json`)**: Each book packs scripture, multi-length devotionals, and worship lyrics into a single minified JSON file per language (`66` files per language across all `1,189` chapters—`132` files for `en` + `zh-CN` instead of `7,134` chapter files), cutting chapter navigation inside a book to zero extra requests.
-- **Artwork Plates**: Features 4 flagship classical oil paintings (`Genesis 1`, `Psalm 23`, `1 Corinthians 13`, `John 3` in `src/assets/images/`) plus 66 bespoke archival SVG book plates (`public/data/images/books/{book}.svg`, `145 KB` total).
-- **Study Library, Font Sizing & Installable PWA**: Includes a reader font-size toggle (`Compact` / `Standard` / `Large`), per-verse bookmarks & reading history stored privately in `localStorage`, one-tap **Save Book Offline** precaching via Workbox, iPhone **Add to Home Screen** guidance, clipboard copy, Web Share, and printable PDF study sheets via `html2canvas` and `jspdf`.
+- **Artwork Plates**: Features **51 classical oil paintings** (`Genesis 1`, `Psalm 23`, `John 3`, `1 Corinthians 13`, and 47 New Testament opening/closing chapters in `src/assets/images/`), **3 upgraded 16:9 illustrated NT SVG plates** (`3 John 1`, `Jude 1`, `Revelation 1`), and **66 bespoke archival SVG book plates** (`public/data/images/books/{book}.svg`).
+- **Study Library, Font Sizing & Installable PWA**: Includes a reader font-size toggle (`Compact` / `Standard` / `Large`), bilingual side-by-side mode, per-verse bookmarks & reading history stored privately in `localStorage`, one-tap **Save Book / Entire Bible Offline** precaching via Workbox, Mac/Desktop & iPhone **Add to Home Screen** guidance, clipboard copy, Web Share, and printable PDF study sheets via `html2canvas` and `jspdf`.
 
 ## Current Offline Content Coverage
 
 | Tier | Scope | Details |
 | --- | --- | --- |
-| **Canonical Index** | **66 books / 76 chapters** pre-generated (`Genesis 1`–`Revelation 1`, flagship chapters, and `Ezra 2`) | Default languages: `en`, `zh-CN` (`public/data/books-manifest.json` + `public/data/books/*.json`) |
-| **Artwork Plates** | 4 oil paintings (`3.7 MB`) + 66 SVG book plates (`145 KB`) | Flagship scenes + custom archival vector plate per canonical book |
-| **Full Canon Expansion** | All `66` books / `1,189` chapters navigable | Run `npm run pregenerate -- --all-canon` (or per-book commands) to populate remaining chapters |
+| **Canonical Index** | **66 books / 1,189 chapters** navigable (`en`, `zh-CN`) | Full per-book JSON bundles & search indexes (`public/data/books-manifest.json` + `public/data/books/*.json`) |
+| **Artwork Plates** | **51 oil paintings** + **3 NT 16:9 SVG plates** + **66 book SVG plates** | `120` manifest entries wired via `src/data/ntChapterArtwork.ts`, `src/data/bibleBooks.ts`, and `public/data/images/manifest.json` |
+| **Full Canon Artwork Expansion** | `1,138` remaining chapters across 66 books | **23 days** for 1 Google AI account (`50/day`), or **1 day** across **23 contributors** (see guide below) |
 
 ## Repository Structure
 
 ```text
 scripture_voice/
 ├── src/
-│   ├── assets/images/          # 4 flagship classical oil-painting JPEG plates
+│   ├── assets/images/          # Classical 16:9 oil-painting JPEG plates (51 generated so far)
 │   ├── components/             # AudioPlayer, BibleSidebar, Header, PassageReader, SearchBar, modals
-│   ├── data/                   # 66-book metadata, UI translations (uiStrings.ts), seeded corpus
+│   ├── data/                   # 66-book metadata (bibleBooks.ts), ntChapterArtwork.ts, uiStrings.ts
 │   ├── services/               # bibleDataService.ts (lazy manifest/book loader) & offlineDataService.ts
 │   ├── types/                  # TypeScript interfaces for scripture, devotionals, lyrics & audio segments
 │   └── utils/                  # Rich/plain clipboard copy & PDF export helpers
 ├── public/
 │   └── data/
-│       ├── books-manifest.json # Lightweight 7.1 KB manifest of all 66 books & chapter lists
+│       ├── books-manifest.json # Lightweight manifest of all 66 books & chapter lists
 │       ├── books/              # 66 per-book search & index JSON files (lazy-loaded)
 │       ├── content/            # Per-book bundles: {lang}/{bookSlug}.json (scripture + devotionals + lyrics)
-│       └── images/             # 66 SVG book plates (books/*.svg) + manifest.json
+│       └── images/             # 66 book SVGs (books/*.svg), NT 16:9 SVGs (nt/*.svg) & manifest.json
 ├── scripts/
 │   ├── pregenerate.ts          # Public-domain crawler & static JSON bundle compiler
-│   └── generate_book_plates.py # Generator for the 66 bespoke SVG book plates
+│   ├── generate_book_plates.py # Generator for the 66 bespoke SVG book plates
+│   └── generate_nt_chapter_plates.py # Generator for 16:9 NT chapter fallback SVG plates
 ├── split_bible.py              # Splits index.json into books-manifest.json + books/*.json
 ├── PREGENERATE_66_BOOKS.md     # Quick-copy per-book pre-generation commands (1–66)
 ├── package.json
@@ -160,3 +161,110 @@ python3 scripts/generate_book_plates.py
 ```
 
 > **Per-Book Command Reference**: See [`PREGENERATE_66_BOOKS.md`](./PREGENERATE_66_BOOKS.md) for all **66 individual book commands** (Genesis through Revelation).
+
+---
+
+## Full 66-Book Chapter Artwork Plan (1,189 Chapters)
+
+Google AI Studio's image-generation quota allows **50 images per day per Google AI account** (up to **6 images per prompt/turn**, i.e., ~9 turns per day). Because each account has its own daily 50-image allowance:
+- **1 person / 1 Google AI account** finishes all remaining chapters in **23 days**.
+- **23 contributors working in parallel** (1 assigned slot of ≤50 chapters per Google account) can generate **all 1,138 remaining paintings in a single day**.
+
+### Current Progress Snapshot
+
+| Scope | Total Chapters | Completed (Oil Paintings) | Remaining | Account-Days (@ 50/day) |
+| :--- | :---: | :---: | :---: | :---: |
+| **New Testament (27 books)** | 260 | 49 | 211 | 5 account-days |
+| **Old Testament (39 books)** | 929 | 2 (`Genesis 1`, `Psalm 23`) | 927 | 19 account-days (combined) |
+| **Entire Bible (66 books)** | **1,189** | **51** | **1,138** | **23 account-days (or 23 people × 1 day)** |
+
+> **Lighter Milestone Alternative (2 Account-Days Total):** If you want matching oil paintings for **every book's 1st & last chapter** before filling middle chapters, only **3 NT images** (`3 John 1`, `Jude 1`, `Revelation 1`) and **76 OT images** (`39` books × 2 − single-chapter `Obadiah 1` − `Genesis 1`) remain — **79 images total**, or just **2 account-days** (`50 + 29`).
+
+---
+
+### 23-Slot Assignment Table (1 Slot = 1 Day for 1 Account, or 1 Person for 1 Day)
+
+| Slot / Day | Images | Chapters Assigned |
+| :---: | :---: | :--- |
+| **Slot 01** | 50 | **3 John 1, Jude 1, Revelation 1** *(completes 50/50 NT 1st & Last)* + **Matthew 2–27** (26) + **Mark 2–15** (14) + **Luke 2–8** (7) |
+| **Slot 02** | 50 | **Luke 9–23** (15) + **John 2, 4–20** (18) + **Acts 2–18** (17) |
+| **Slot 03** | 50 | **Acts 19–27** (9) + **Romans 2–15** (14) + **1 Corinthians 2–12, 14–15** (13) + **2 Corinthians 2–12** (11) + **Galatians 2–4** (3) |
+| **Slot 04** | 50 | **Galatians 5** (1) + **Ephesians 2–5** (4) + **Philippians 2–3** (2) + **Colossians 2–3** (2) + **1 Thess 2–4** (3) + **2 Thess 2** (1) + **1 Tim 2–5** (4) + **2 Tim 2–3** (2) + **Titus 2** (1) + **Hebrews 2–12** (11) + **James 2–4** (3) + **1 Peter 2–4** (3) + **2 Peter 2** (1) + **1 John 2–4** (3) + **Revelation 2–10** (9) |
+| **Slot 05** | 50 | **Revelation 11–21** (11 — *NT 100% Complete*) + **Genesis 2–40** (39) |
+| **Slot 06** | 50 | **Genesis 41–50** (10) + **Exodus 1–40** (40) |
+| **Slot 07** | 50 | **Leviticus 1–27** (27) + **Numbers 1–23** (23) |
+| **Slot 08** | 50 | **Numbers 24–36** (13) + **Deuteronomy 1–34** (34) + **Joshua 1–3** (3) |
+| **Slot 09** | 50 | **Joshua 4–24** (21) + **Judges 1–21** (21) + **Ruth 1–4** (4) + **1 Samuel 1–4** (4) |
+| **Slot 10** | 50 | **1 Samuel 5–31** (27) + **2 Samuel 1–23** (23) |
+| **Slot 11** | 50 | **2 Samuel 24** (1) + **1 Kings 1–22** (22) + **2 Kings 1–25** (25) + **1 Chronicles 1–2** (2) |
+| **Slot 12** | 50 | **1 Chronicles 3–29** (27) + **2 Chronicles 1–23** (23) |
+| **Slot 13** | 50 | **2 Chronicles 24–36** (13) + **Ezra 1–10** (10) + **Nehemiah 1–13** (13) + **Esther 1–10** (10) + **Job 1–4** (4) |
+| **Slot 14** | 50 | **Job 5–42** (38) + **Psalms 1–12** (12) |
+| **Slot 15** | 50 | **Psalms 13–22, 24–63** (50) *(Psalm 23 already complete)* |
+| **Slot 16** | 50 | **Psalms 64–113** (50) |
+| **Slot 17** | 50 | **Psalms 114–150** (37) + **Proverbs 1–13** (13) |
+| **Slot 18** | 50 | **Proverbs 14–31** (18) + **Ecclesiastes 1–12** (12) + **Song of Solomon 1–8** (8) + **Isaiah 1–12** (12) |
+| **Slot 19** | 50 | **Isaiah 13–62** (50) |
+| **Slot 20** | 50 | **Isaiah 63–66** (4) + **Jeremiah 1–46** (46) |
+| **Slot 21** | 50 | **Jeremiah 47–52** (6) + **Lamentations 1–5** (5) + **Ezekiel 1–39** (39) |
+| **Slot 22** | 50 | **Ezekiel 40–48** (9) + **Daniel 1–12** (12) + **Hosea 1–14** (14) + **Joel 1–3** (3) + **Amos 1–9** (9) + **Obadiah 1** (1) + **Jonah 1–2** (2) |
+| **Slot 23** | **38** | **Jonah 3–4** (2) + **Micah 1–7** (7) + **Nahum 1–3** (3) + **Habakkuk 1–3** (3) + **Zephaniah 1–3** (3) + **Haggai 1–2** (2) + **Zechariah 1–14** (14) + **Malachi 1–4** (4) |
+
+---
+
+### How to Port to Google AI Studio & Generate Your Slot (Step-by-Step)
+
+Any contributor can use their own Google account to generate up to **50 paintings per day** cleanly without merge conflicts:
+
+#### 1. Fork & Import Into Google AI Studio
+1. **Fork** this GitHub repository to your GitHub account, and pick an unclaimed slot (e.g., `Slot 06`) on a dedicated branch:
+   ```bash
+   git checkout -b artwork/slot-06
+   ```
+2. Open **Google AI Studio** signed in with your own Google account, import your forked GitHub repository (or upload the workspace), and confirm `npm run dev` builds cleanly.
+
+#### 2. Generate Paintings in Batches of 6 (Max 50 / Day)
+Ask the AI Studio coding assistant to generate **6 chapters at a time** (matching the 6-call-per-request limit) using `AspectRatio: "16:9"`, saving `.jpg` files into `src/assets/images/`. Repeat `"next batch"` up to 8–9 times until your 50-chapter slot is complete.
+
+Copy-paste prompt template for AI Studio:
+```text
+Generate 6 classical 16:9 oil-painting images (no text inside the artwork) for Slot 06,
+batch 1: Genesis 41, Genesis 42, Genesis 43, Genesis 44, Genesis 45, Genesis 46.
+Save them under src/assets/images/, wire each {bookSlug}_{chapter} entry into
+src/data/bibleBooks.ts (CHAPTER_ARTWORK_MAP), localized captions in src/data/uiStrings.ts,
+and public/data/images/manifest.json, then run npm run lint and npm run build.
+```
+
+> **Art-Direction Rules for Visual Consistency:**
+> - **Aspect Ratio:** Always `16:9` (matches the `aspect-[16/9]` banner in `PassageReader.tsx`).
+> - **Style:** Classical 17th–19th-century oil painting on linen canvas, warm parchment/amber lighting, museum-grade brushwork, **no readable text or watermarks**.
+> - **Key Naming:** Always `{bookSlug}_{chapter}` matching `src/data/bibleBooks.ts` (e.g., `genesis_41`, `1samuel_5`, `psalm_1`, `songofsolomon_3`, `2peter_2`).
+
+#### 3. Wire Each Generated Image Into the App
+Each new painting (`src/assets/images/<name>_<timestamp>.jpg`) only needs three lightweight edits (no component changes required):
+
+1. **`src/data/bibleBooks.ts`** (or `src/data/ntChapterArtwork.ts` for New Testament):
+   Add `{ url: '/src/assets/images/<filename>.jpg', caption: 'Classical Study — <Scene> (<Book> <Chapter>)' }` under the `{bookSlug}_{chapter}` key in `CHAPTER_ARTWORK_MAP`.
+2. **`src/data/uiStrings.ts`**:
+   Add localized caption keys under `artworkCaptions` for English (`en`), Traditional Chinese (`zh`), and Simplified Chinese (`zh-CN`).
+3. **`public/data/images/manifest.json`**:
+   Add the matching `"{bookSlug}_{chapter}": { "url": "...", "caption": "..." }` entry so offline precaching tracks the asset.
+
+> **Do Not Delete `copy-unbundled-src-assets` in `vite.config.ts`:** Production builds automatically copy `/src/assets` into `dist/src/assets` and Workbox precaches `.jpg` files so every painting loads both online and offline.
+
+#### 4. Verify & Submit Your Branch / PR
+Before pushing your branch back to GitHub, verify every manifest file path resolves and the app builds cleanly:
+
+```bash
+# Verify every manifest.json image exists on disk
+node -e "const fs=require('fs'),m=JSON.parse(fs.readFileSync('public/data/images/manifest.json','utf8'));const bad=Object.entries(m).filter(([,v])=>!fs.existsSync(v.url.startsWith('/src/')?v.url.slice(1):'public'+v.url));console.log('Entries:',Object.keys(m).length,'Missing:',bad.length,bad);"
+
+# Type-check and production build
+npm run lint
+npm run build
+```
+
+Then commit your slot's `.jpg` assets and updated data files (`src/assets/images/`, `src/data/`, `public/data/images/manifest.json`) and open a Pull Request to merge all 23 slots together.
+
+> **Repository Size Tip:** Classic `16:9` `.jpg` paintings average ~500–900 KB each (~0.8 GB for all 1,189 chapters). If deploying as a lightweight web bundle or committing 1,000+ images, consider optimizing `.jpg` quality (`82%` / `1280×720`) or using Git LFS / CDN hosting while keeping Workbox runtime caching enabled.
+
