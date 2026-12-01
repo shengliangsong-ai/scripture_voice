@@ -203,10 +203,57 @@ export const NT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     caption: 'Classical Study — Sunlit Courtyard Arch & Twin Olive Branches (2 John 1)',
   },
 
-  // Custom 16:9 scenic SVG study plates for remaining 3 chapters (pending daily quota reset)
-  '3john_1': { url: '/data/images/nt/3john_1.svg', caption: 'Classical Study — Warm Threshold Lantern & Pilgrim Scroll (3 John 1)' },
-  jude_1: { url: '/data/images/nt/jude_1.svg', caption: 'Classical Study — Starlit Heights Above Eternal Mountains (Jude 1)' },
-  revelation_1: { url: '/data/images/nt/revelation_1.svg', caption: 'Classical Study — Patmos Sea & Seven Golden Lampstands (Revelation 1)' },
+  // High-resolution classical oil paintings (Batch 8 / Day 1 Batch 1: completes 50/50 NT 1st/last chapters + Matthew 2–4)
+  '3john_1': {
+    url: '/src/assets/images/three_john_hospitality_1796098607479.jpg',
+    caption: 'Classical Study — Warm Threshold Lantern & Pilgrim Scroll (3 John 1)',
+  },
+  jude_1: {
+    url: '/src/assets/images/jude_eternal_starlight_1796098607346.jpg',
+    caption: 'Classical Study — Starlit Heights Above Eternal Mountains (Jude 1)',
+  },
+  revelation_1: {
+    url: '/src/assets/images/revelation_patmos_lamps_1796098608420.jpg',
+    caption: 'Classical Study — Patmos Sea & Seven Golden Lampstands (Revelation 1)',
+  },
+  matthew_2: {
+    url: '/src/assets/images/matthew_magi_star_1796098609932.jpg',
+    caption: 'Classical Study — Eastern Star & Bethlehem Horizon (Matthew 2)',
+  },
+  matthew_3: {
+    url: '/src/assets/images/matthew_jordan_dove_1796098610219.jpg',
+    caption: 'Classical Study — Descending Dove Over the Jordan River (Matthew 3)',
+  },
+  matthew_4: {
+    url: '/src/assets/images/matthew_wilderness_dawn_1796098610573.jpg',
+    caption: 'Classical Study — Judean Wilderness Plateau at First Dawn (Matthew 4)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 2: Matthew 5–10)
+  matthew_5: {
+    url: '/src/assets/images/matthew_beatitudes_hill_1796098840002.jpg',
+    caption: 'Classical Study — Galilean Hillside & City on a Hill (Matthew 5)',
+  },
+  matthew_6: {
+    url: '/src/assets/images/matthew_lilies_sky_1796098841555.jpg',
+    caption: 'Classical Study — Lilies of the Field & Birds Beneath Sunbeams (Matthew 6)',
+  },
+  matthew_7: {
+    url: '/src/assets/images/matthew_rock_house_1796098842724.jpg',
+    caption: 'Classical Study — Steadfast House Built Upon the Rock (Matthew 7)',
+  },
+  matthew_8: {
+    url: '/src/assets/images/matthew_calmed_sea_1796098843034.jpg',
+    caption: 'Classical Study — Calmed Waters on the Sea of Galilee (Matthew 8)',
+  },
+  matthew_9: {
+    url: '/src/assets/images/matthew_plentiful_harvest_1796098843801.jpg',
+    caption: 'Classical Study — Golden Wheat Fields & Plentiful Harvest (Matthew 9)',
+  },
+  matthew_10: {
+    url: '/src/assets/images/matthew_village_lantern_1796098844076.jpg',
+    caption: 'Classical Study — Flock on the Hills & Lantern-Lit Villages (Matthew 10)',
+  },
 };
 
 export const NT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -261,9 +308,18 @@ export const NT_CAPTIONS_ZH_TW: Record<string, string> = {
   '1john_1': '古典油畫研經圖版 — 照亮幽暗石庭的溫暖真光（約翰一書 1）',
   '1john_5': '古典油畫研經圖版 — 清泉活水與勝過世界的磐石（約翰一書 5）',
   '2john_1': '古典油畫研經圖版 — 真理與愛心的陽光石拱門（約翰二書 1）',
-  '3john_1': '典藏研經圖版 — 門廊暖燈與接待客旅的書信（約翰三書 1）',
-  jude_1: '典藏研經圖版 — 永恆群山之上的頌讚星空（猶大書 1）',
-  revelation_1: '典藏研經圖版 — 拔摩海島與七個金燈臺（啟示錄 1）',
+  '3john_1': '古典油畫研經圖版 — 門廊暖燈與接待客旅的書信（約翰三書 1）',
+  jude_1: '古典油畫研經圖版 — 永恆群山之上的頌讚星空（猶大書 1）',
+  revelation_1: '古典油畫研經圖版 — 拔摩海島與七個金燈臺（啟示錄 1）',
+  matthew_2: '古典油畫研經圖版 — 東方之星與伯利恆夜色（馬太福音 2）',
+  matthew_3: '古典油畫研經圖版 — 約旦河水與降下的聖靈鴿子（馬太福音 3）',
+  matthew_4: '古典油畫研經圖版 — 猶大曠野高崖的破曉榮光（馬太福音 4）',
+  matthew_5: '古典油畫研經圖版 — 加利利山坡與山上的城（馬太福音 5）',
+  matthew_6: '古典油畫研經圖版 — 野地百合花與天空飛鳥（馬太福音 6）',
+  matthew_7: '古典油畫研經圖版 — 建在磐石上的穩固石屋（馬太福音 7）',
+  matthew_8: '古典油畫研經圖版 — 風浪平靜的加利利海面（馬太福音 8）',
+  matthew_9: '古典油畫研經圖版 — 莊稼熟透的金色加利利山坡（馬太福音 9）',
+  matthew_10: '古典油畫研經圖版 — 山徑羊群與暮色燈火村莊（馬太福音 10）',
 };
 
 export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -314,7 +370,16 @@ export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
   '1john_1': '古典油画研经图版 — 照亮幽暗石庭的温暖真光（约翰一书 1）',
   '1john_5': '古典油画研经图版 — 清泉活水与胜过世界的磐石（约翰一书 5）',
   '2john_1': '古典油画研经图版 — 真理与爱心的阳光石拱门（约翰二书 1）',
-  '3john_1': '典藏研经图版 — 门廊暖灯与接待客旅的书信（约翰三书 1）',
-  jude_1: '典藏研经图版 — 永恒群山之上的颂赞星空（犹大书 1）',
-  revelation_1: '典藏研经图版 — 拔摩海岛与七个金灯台（启示录 1）',
+  '3john_1': '古典油画研经图版 — 门廊暖灯与接待客旅的书信（约翰三书 1）',
+  jude_1: '古典油画研经图版 — 永恒群山之上的颂赞星空（犹大书 1）',
+  revelation_1: '古典油画研经图版 — 拔摩海岛与七个金灯台（启示录 1）',
+  matthew_2: '古典油画研经图版 — 东方之星与伯利恒夜色（马太福音 2）',
+  matthew_3: '古典油画研经图版 — 约旦河水与降下的圣灵鸽子（马太福音 3）',
+  matthew_4: '古典油画研经图版 — 犹大旷野高崖的破晓荣光（马太福音 4）',
+  matthew_5: '古典油画研经图版 — 加利利山坡与山上的城（马太福音 5）',
+  matthew_6: '古典油画研经图版 — 野地百合花与天空飞鸟（马太福音 6）',
+  matthew_7: '古典油画研经图版 — 建在磐石上的稳固石屋（马太福音 7）',
+  matthew_8: '古典油画研经图版 — 风浪平静的加利利海面（马太福音 8）',
+  matthew_9: '古典油画研经图版 — 庄稼熟透的金黄加利利山坡（马太福音 9）',
+  matthew_10: '古典油画研经图版 — 山径羊群与暮色灯火村庄（马太福音 10）',
 };

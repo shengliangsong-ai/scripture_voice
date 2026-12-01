@@ -468,15 +468,51 @@
     "caption": "Classical Study — Sunlit Courtyard Arch & Twin Olive Branches (2 John 1)"
   },
   "3john_1": {
-    "url": "/data/images/nt/3john_1.svg",
+    "url": "/src/assets/images/three_john_hospitality_1796098607479.jpg",
     "caption": "Classical Study — Warm Threshold Lantern & Pilgrim Scroll (3 John 1)"
   },
   "jude_1": {
-    "url": "/data/images/nt/jude_1.svg",
+    "url": "/src/assets/images/jude_eternal_starlight_1796098607346.jpg",
     "caption": "Classical Study — Starlit Heights Above Eternal Mountains (Jude 1)"
   },
   "revelation_1": {
-    "url": "/data/images/nt/revelation_1.svg",
+    "url": "/src/assets/images/revelation_patmos_lamps_1796098608420.jpg",
     "caption": "Classical Study — Patmos Sea & Seven Golden Lampstands (Revelation 1)"
+  },
+  "matthew_2": {
+    "url": "/src/assets/images/matthew_magi_star_1796098609932.jpg",
+    "caption": "Classical Study — Eastern Star & Bethlehem Horizon (Matthew 2)"
+  },
+  "matthew_3": {
+    "url": "/src/assets/images/matthew_jordan_dove_1796098610219.jpg",
+    "caption": "Classical Study — Descending Dove Over the Jordan River (Matthew 3)"
+  },
+  "matthew_4": {
+    "url": "/src/assets/images/matthew_wilderness_dawn_1796098610573.jpg",
+    "caption": "Classical Study — Judean Wilderness Plateau at First Dawn (Matthew 4)"
+  },
+  "matthew_5": {
+    "url": "/src/assets/images/matthew_beatitudes_hill_1796098840002.jpg",
+    "caption": "Classical Study — Galilean Hillside & City on a Hill (Matthew 5)"
+  },
+  "matthew_6": {
+    "url": "/src/assets/images/matthew_lilies_sky_1796098841555.jpg",
+    "caption": "Classical Study — Lilies of the Field & Birds Beneath Sunbeams (Matthew 6)"
+  },
+  "matthew_7": {
+    "url": "/src/assets/images/matthew_rock_house_1796098842724.jpg",
+    "caption": "Classical Study — Steadfast House Built Upon the Rock (Matthew 7)"
+  },
+  "matthew_8": {
+    "url": "/src/assets/images/matthew_calmed_sea_1796098843034.jpg",
+    "caption": "Classical Study — Calmed Waters on the Sea of Galilee (Matthew 8)"
+  },
+  "matthew_9": {
+    "url": "/src/assets/images/matthew_plentiful_harvest_1796098843801.jpg",
+    "caption": "Classical Study — Golden Wheat Fields & Plentiful Harvest (Matthew 9)"
+  },
+  "matthew_10": {
+    "url": "/src/assets/images/matthew_village_lantern_1796098844076.jpg",
+    "caption": "Classical Study — Flock on the Hills & Lantern-Lit Villages (Matthew 10)"
   }
 }
