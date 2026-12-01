@@ -626,6 +626,45 @@ export async function precacheBookChapters(
   return Math.max(1, cachedCount);
 }
 
+export async function loadCompleteBookForExport(
+  bookSlug: string,
+  lang: SupportedLang
+): Promise<ChapterScripture[]> {
+  const bookMeta = getBookBySlug(bookSlug);
+  const totalChapters = bookMeta?.chapters ?? 1;
+  const bookContent = await loadBookContent(bookSlug, lang);
+
+  if (bookContent && bookContent.chapters) {
+    const chapters: ChapterScripture[] = [];
+    for (let ch = 1; ch <= totalChapters; ch++) {
+      const chData = bookContent.chapters[String(ch)];
+      if (chData?.scripture?.verses?.length) {
+        chapters.push(chData.scripture);
+      } else {
+        const loaded = await loadChapterBundle(bookSlug, ch, lang);
+        chapters.push(loaded.scripture);
+      }
+    }
+    return chapters;
+  }
+
+  const chapters: ChapterScripture[] = [];
+  const BATCH_SIZE = 6;
+  for (let start = 1; start <= totalChapters; start += BATCH_SIZE) {
+    const batchNums: number[] = [];
+    for (let ch = start; ch < start + BATCH_SIZE && ch <= totalChapters; ch++) {
+      batchNums.push(ch);
+    }
+    const loaded = await Promise.all(
+      batchNums.map((ch) => loadChapterBundle(bookSlug, ch, lang))
+    );
+    for (const item of loaded) {
+      chapters.push(item.scripture);
+    }
+  }
+  return chapters;
+}
+
 export const ALL_BOOKS_CACHED_STORAGE_KEY = 'scripture_voice_all_books_cached_v1';
 
 async function cacheFetchUrl(url: string, cacheName: string): Promise<boolean> {

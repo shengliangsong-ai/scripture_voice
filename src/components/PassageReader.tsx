@@ -1,4 +1,5 @@
 import {
+  BookDown,
   Bookmark,
   BookMarked,
   Check,
@@ -19,14 +20,15 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getAdjacentChapter, getChapterVideo, getLanguageOption } from '../data/bibleBooks';
+import { getAdjacentChapter, getChapterArtwork, getChapterVideo, getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
-import { LoadedChapterBundle } from '../services/offlineDataService';
+import { loadCompleteBookForExport, LoadedChapterBundle } from '../services/offlineDataService';
 import { DevotionalLength, ReaderFontSize } from '../types/scripture';
 import { pickNaturalOsVoice } from '../utils/speechVoices';
 import {
   buildPlainTextPassage,
   copyRichPassageToClipboard,
+  exportCompleteBookToPdf,
   exportStudySheetToPdf,
 } from '../utils/exportUtils';
 
@@ -99,6 +101,8 @@ export function PassageReader({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedLyrics, setCopiedLyrics] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [isExportingBookPdf, setIsExportingBookPdf] = useState(false);
+  const [bookPdfProgress, setBookPdfProgress] = useState<{ done: number; total: number } | null>(null);
   const [imageError, setImageError] = useState(false);
   const [mediaMode, setMediaMode] = useState<'painting' | 'video'>(() =>
     videoAsset ? 'video' : 'painting'
@@ -457,6 +461,44 @@ export function PassageReader({
     }
   };
 
+  const handleExportBookPdf = async () => {
+    if (isExportingBookPdf) return;
+    setShareMenuOpen(false);
+    setIsExportingBookPdf(true);
+    setBookPdfProgress({ done: 0, total: 0 });
+    try {
+      const primaryChapters = await loadCompleteBookForExport(scripture.bookSlug, scripture.lang);
+      const companionLang =
+        secondaryBundle?.scripture.lang ?? (scripture.lang === 'en' ? 'zh-CN' : 'en');
+      const secondaryChapters = isBilingual
+        ? await loadCompleteBookForExport(scripture.bookSlug, companionLang).catch(() => undefined)
+        : undefined;
+      const coverArtwork = getChapterArtwork(scripture.bookSlug, 1)?.url ?? artwork?.url;
+
+      await exportCompleteBookToPdf({
+        bookName: scripture.bookName,
+        secondaryBookName:
+          secondaryChapters?.[0]?.bookName ?? matchingSecondaryScripture?.bookName,
+        translation: scripture.translation,
+        secondaryTranslation:
+          secondaryChapters?.[0]?.translation ?? matchingSecondaryScripture?.translation,
+        lang: scripture.lang,
+        chapters: primaryChapters,
+        secondaryChapters,
+        coverArtworkUrl: coverArtwork,
+        filename: `${scripture.bookSlug}_complete_scripture_voice.pdf`,
+        onProgress: (done, total) => setBookPdfProgress({ done, total }),
+      });
+      notify(ui.bookPdfExportedNotice(scripture.bookName));
+    } catch (err) {
+      console.error('[Scripture Voice] Complete book PDF export failed:', err);
+      notify(ui.pdfFailedNotice);
+    } finally {
+      setIsExportingBookPdf(false);
+      setBookPdfProgress(null);
+    }
+  };
+
   const handleCopyLyrics = async () => {
     const text = [
       lyrics.title,
@@ -629,6 +671,19 @@ export function PassageReader({
                   >
                     <Download className="w-3.5 h-3.5 text-bible-700" />
                     <span>{ui.exportPdf}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isExportingBookPdf}
+                    onClick={() => void handleExportBookPdf()}
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-bible-900 hover:bg-bible-50 disabled:opacity-60 transition-colors"
+                  >
+                    <BookDown className="w-3.5 h-3.5 text-bible-700 shrink-0" />
+                    <span>
+                      {isExportingBookPdf
+                        ? ui.exportingBookProgress(bookPdfProgress?.done ?? 0, bookPdfProgress?.total ?? 0)
+                        : ui.exportBookPdf(scripture.bookName)}
+                    </span>
                   </button>
                 </div>
               )}
@@ -916,15 +971,31 @@ export function PassageReader({
             </button>
           </div>
 
-          <button
-            type="button"
-            disabled={isCachingBook}
-            onClick={() => void onCacheBookOffline()}
-            className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
-          >
-            <HardDriveDownload className="w-3.5 h-3.5 text-bible-700" />
-            <span>{isCachingBook ? ui.cachingBookLabel : ui.cacheBookButton}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isExportingBookPdf}
+              onClick={() => void handleExportBookPdf()}
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
+            >
+              <BookDown className="w-3.5 h-3.5 text-bible-700" />
+              <span>
+                {isExportingBookPdf
+                  ? ui.exportingBookProgress(bookPdfProgress?.done ?? 0, bookPdfProgress?.total ?? 0)
+                  : ui.downloadBookPdfButton}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isCachingBook}
+              onClick={() => void onCacheBookOffline()}
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
+            >
+              <HardDriveDownload className="w-3.5 h-3.5 text-bible-700" />
+              <span>{isCachingBook ? ui.cachingBookLabel : ui.cacheBookButton}</span>
+            </button>
+          </div>
         </div>
 
         {/* Styled Scripture Blockquote (subtle top/bottom hairline rules, decorative quotation marks) */}

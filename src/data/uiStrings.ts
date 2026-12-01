@@ -104,10 +104,14 @@ export interface UiStrings {
   copyPlainText: string;
   shareViaDevice: string;
   exportPdf: string;
+  downloadBookPdfButton: string;
+  exportBookPdf: (bookName: string) => string;
+  exportingBookProgress: (done: number, total: number) => string;
   copiedRichNotice: string;
   copiedPlainNotice: string;
   clipboardUnavailableNotice: string;
   pdfExportedNotice: string;
+  bookPdfExportedNotice: (bookName: string) => string;
   pdfFailedNotice: string;
   devotionalKicker: string;
   devotionalExportLabel: string;
@@ -264,10 +268,14 @@ const EN_STRINGS: UiStrings = {
   copyPlainText: 'Copy Plain Text',
   shareViaDevice: 'Share via Device…',
   exportPdf: 'Export Study Sheet (PDF)',
+  downloadBookPdfButton: 'Book PDF',
+  exportBookPdf: (bookName) => `Download Complete ${bookName} (PDF)`,
+  exportingBookProgress: (done, total) => (total > 0 ? `Book PDF ${done}/${total}` : 'Preparing Book…'),
   copiedRichNotice: 'Copied formatted passage to clipboard.',
   copiedPlainNotice: 'Copied plain text passage.',
   clipboardUnavailableNotice: 'Clipboard permission unavailable.',
   pdfExportedNotice: 'Exported PDF study sheet.',
+  bookPdfExportedNotice: (bookName) => `Downloaded complete ${bookName} PDF.`,
   pdfFailedNotice: 'PDF export failed in this browser.',
   devotionalKicker: 'Devotional Study',
   devotionalExportLabel: 'DEVOTIONAL',
@@ -511,10 +519,14 @@ const ZH_TW_STRINGS: UiStrings = {
   copyPlainText: '複製純文字',
   shareViaDevice: '透過裝置分享…',
   exportPdf: '匯出靈修講義 (PDF)',
+  downloadBookPdfButton: '整卷 PDF',
+  exportBookPdf: (bookName) => `下載完整《${bookName}》(PDF)`,
+  exportingBookProgress: (done, total) => (total > 0 ? `整卷 PDF ${done}/${total}` : '正在準備整卷…'),
   copiedRichNotice: '已複製完整經文與圖片至剪貼簿。',
   copiedPlainNotice: '已複製純文字經文與靈修內容。',
   clipboardUnavailableNotice: '瀏覽器未允許存取剪貼簿。',
   pdfExportedNotice: '已匯出 PDF 靈修講義。',
+  bookPdfExportedNotice: (bookName) => `已下載完整《${bookName}》PDF。`,
   pdfFailedNotice: '此瀏覽器無法匯出 PDF。',
   devotionalKicker: '靈修默想',
   devotionalExportLabel: '靈修默想',
@@ -758,10 +770,14 @@ const ZH_CN_STRINGS: UiStrings = {
   copyPlainText: '复制纯文本',
   shareViaDevice: '通过设备分享…',
   exportPdf: '导出灵修讲义 (PDF)',
+  downloadBookPdfButton: '整卷 PDF',
+  exportBookPdf: (bookName) => `下载完整《${bookName}》(PDF)`,
+  exportingBookProgress: (done, total) => (total > 0 ? `整卷 PDF ${done}/${total}` : '正在准备整卷…'),
   copiedRichNotice: '已复制完整经文与图片至剪贴板。',
   copiedPlainNotice: '已复制纯文本经文与灵修内容。',
   clipboardUnavailableNotice: '浏览器未允许访问剪贴板。',
   pdfExportedNotice: '已导出 PDF 灵修讲义。',
+  bookPdfExportedNotice: (bookName) => `已下载完整《${bookName}》PDF。`,
   pdfFailedNotice: '此浏览器无法导出 PDF。',
   devotionalKicker: '灵修默想',
   devotionalExportLabel: '灵修默想',

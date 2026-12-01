@@ -1,5 +1,5 @@
 import { getUiStrings } from '../data/uiStrings';
-import { ChapterScripture, DevotionalVariant, SongLyrics } from '../types/scripture';
+import { ChapterScripture, DevotionalVariant, SongLyrics, SupportedLang } from '../types/scripture';
 
 export function buildPlainTextPassage(
   scripture: ChapterScripture,
@@ -652,3 +652,528 @@ export async function exportStudySheetToPdf(options: StudySheetPdfOptions): Prom
     iframe.remove();
   }
 }
+
+export interface CompleteBookPdfOptions {
+  bookName: string;
+  secondaryBookName?: string;
+  translation: string;
+  secondaryTranslation?: string;
+  lang: SupportedLang;
+  chapters: ChapterScripture[];
+  secondaryChapters?: ChapterScripture[];
+  coverArtworkUrl?: string;
+  filename: string;
+  onProgress?: (donePages: number, totalPages: number) => void;
+}
+
+const CJK_CHAR_RE =
+  /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef\uac00-\ud7af]/;
+const NO_LINE_START_RE = /^[,\.;:!?\)\]}>，。；：！？、）」》”’…—]+$/;
+const NO_LINE_END_RE = /^[(\[{<（「《“‘]+$/;
+
+function tokenizeForWrap(text: string): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) return [];
+
+  const rawTokens: string[] = [];
+  let latinBuf = '';
+
+  for (const ch of normalized) {
+    if (ch === ' ') {
+      if (latinBuf) {
+        rawTokens.push(latinBuf);
+        latinBuf = '';
+      }
+      if (rawTokens[rawTokens.length - 1] !== ' ') {
+        rawTokens.push(' ');
+      }
+    } else if (CJK_CHAR_RE.test(ch)) {
+      if (latinBuf) {
+        rawTokens.push(latinBuf);
+        latinBuf = '';
+      }
+      rawTokens.push(ch);
+    } else {
+      latinBuf += ch;
+    }
+  }
+  if (latinBuf) {
+    rawTokens.push(latinBuf);
+  }
+
+  // Merge punctuation according to kinsoku / typographic line-breaking rules
+  const merged: string[] = [];
+  for (let i = 0; i < rawTokens.length; i++) {
+    const tok = rawTokens[i];
+    if (NO_LINE_START_RE.test(tok) && merged.length > 0 && merged[merged.length - 1] !== ' ') {
+      merged[merged.length - 1] += tok;
+      continue;
+    }
+    if (NO_LINE_END_RE.test(tok) && i + 1 < rawTokens.length && rawTokens[i + 1] !== ' ') {
+      rawTokens[i + 1] = tok + rawTokens[i + 1];
+      continue;
+    }
+    merged.push(tok);
+  }
+  return merged;
+}
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const tokens = tokenizeForWrap(text);
+  if (tokens.length === 0) return [];
+
+  const lines: string[] = [];
+  let current = '';
+
+  const pushOversizedToken = (token: string) => {
+    if (current.trim()) {
+      lines.push(current.trimEnd());
+      current = '';
+    }
+    let chunk = '';
+    for (const ch of token) {
+      const test = chunk + ch;
+      if (chunk && ctx.measureText(test).width > maxWidth) {
+        lines.push(chunk);
+        chunk = ch;
+      } else {
+        chunk = test;
+      }
+    }
+    current = chunk;
+  };
+
+  for (const tok of tokens) {
+    if (tok === ' ' && !current) continue;
+    const candidate = current + tok;
+    if (current && ctx.measureText(candidate.trimEnd()).width > maxWidth) {
+      lines.push(current.trimEnd());
+      if (tok === ' ') {
+        current = '';
+      } else if (ctx.measureText(tok).width > maxWidth) {
+        current = '';
+        pushOversizedToken(tok);
+      } else {
+        current = tok;
+      }
+    } else if (!current && ctx.measureText(tok).width > maxWidth) {
+      pushOversizedToken(tok);
+    } else {
+      current = candidate;
+    }
+  }
+
+  if (current.trim()) {
+    lines.push(current.trimEnd());
+  }
+  return lines;
+}
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + w - radius, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+  ctx.lineTo(x + w, y + h - radius);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+  ctx.lineTo(x + radius, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+type BookPageOp =
+  | {
+      type: 'cover';
+      kicker: string;
+      titleLines: string[];
+      statsLine: string;
+      y: number;
+      artRect: { x: number; y: number; w: number; h: number } | null;
+      dividerY: number;
+    }
+  | {
+      type: 'chapterHeader';
+      title: string;
+      y: number;
+      ruleY: number;
+    }
+  | {
+      type: 'verse';
+      verseNum: string;
+      primaryLines: string[];
+      secondaryLines: string[];
+      y: number;
+      secondaryTopY: number;
+      secondaryBottomY: number;
+    };
+
+export async function exportCompleteBookToPdf(
+  options: CompleteBookPdfOptions
+): Promise<void> {
+  if (options.chapters.length === 0) {
+    throw new Error('No chapters available to export');
+  }
+
+  const ui = getUiStrings(options.lang);
+  const isCjk =
+    options.lang === 'zh' ||
+    options.lang === 'zh-CN' ||
+    options.lang === 'ja' ||
+    options.lang === 'ko';
+
+  const bodyFontFamily = isCjk
+    ? '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Heiti SC", sans-serif'
+    : 'Georgia, "Times New Roman", serif';
+  const sansFontFamily =
+    '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif';
+  const secondaryFontFamily =
+    '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", Georgia, sans-serif';
+
+  const PAGE_W = 1190;
+  const PAGE_H = 1684;
+  const PAD_X = 88;
+  const TOP_Y = 78;
+  const BOTTOM_LIMIT = 1572;
+  const FOOTER_RULE_Y = 1598;
+  const FOOTER_TEXT_Y = 1628;
+  const CONTENT_W = PAGE_W - PAD_X * 2;
+  const GUTTER_W = 50;
+  const VERSE_TEXT_W = CONTENT_W - GUTTER_W;
+  const SEC_INDENT = 16;
+  const SEC_TEXT_W = VERSE_TEXT_W - SEC_INDENT;
+
+  const PRIMARY_FONT_PX = isCjk ? 23 : 22;
+  const PRIMARY_LINE_H = isCjk ? 38 : 34;
+  const SEC_FONT_PX = 19;
+  const SEC_LINE_H = 30;
+  const VERSE_GAP_AFTER = 12;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = PAGE_W;
+  canvas.height = PAGE_H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+
+  // Resolve optional cover artwork once
+  const safeArtDataUrl = await resolveSafeRasterDataUrl(options.coverArtworkUrl);
+  let coverImage: HTMLImageElement | null = null;
+  if (safeArtDataUrl) {
+    try {
+      coverImage = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Artwork decode failed'));
+        img.src = safeArtDataUrl;
+      });
+    } catch {
+      coverImage = null;
+    }
+  }
+
+  // Secondary chapter lookup map
+  const secondaryChapterMap = new Map<number, Map<number, string>>();
+  if (options.secondaryChapters) {
+    for (const secCh of options.secondaryChapters) {
+      const vMap = new Map<number, string>();
+      for (const v of secCh.verses) {
+        vMap.set(v.verse, v.text);
+      }
+      secondaryChapterMap.set(secCh.chapter, vMap);
+    }
+  }
+
+  // Pass 1: Measure & paginate cleanly across A4 pages
+  const pages: BookPageOp[][] = [];
+  let currentOps: BookPageOp[] = [];
+  let curY = TOP_Y;
+
+  const pushNewPage = () => {
+    if (currentOps.length > 0) {
+      pages.push(currentOps);
+      currentOps = [];
+    }
+    curY = TOP_Y;
+  };
+
+  // Cover block on Page 1
+  const totalVerses = options.chapters.reduce((sum, ch) => sum + ch.verses.length, 0);
+  const kicker = `${ui.appName}  ·  ${options.translation}${
+    options.secondaryTranslation ? ` + ${options.secondaryTranslation}` : ''
+  }`;
+  const fullBookTitle =
+    options.secondaryBookName && options.secondaryBookName !== options.bookName
+      ? `${options.bookName}  /  ${options.secondaryBookName}`
+      : options.bookName;
+
+  ctx.font = `700 46px ${bodyFontFamily}`;
+  const titleLines = wrapCanvasText(ctx, fullBookTitle, CONTENT_W);
+  const statsLine = `${ui.chapterCountShort(options.chapters.length)}  ·  ${totalVerses} ${ui.versesUnit}`;
+
+  let coverCursorY = curY;
+  coverCursorY += 34; // kicker
+  coverCursorY += titleLines.length * 56 + 10;
+  coverCursorY += 34; // stats line
+
+  let artRect: { x: number; y: number; w: number; h: number } | null = null;
+  if (coverImage) {
+    const artW = 680;
+    const artH = Math.round((artW * 9) / 16); // 382
+    coverCursorY += 12;
+    artRect = { x: PAD_X, y: coverCursorY, w: artW, h: artH };
+    coverCursorY += artH + 22;
+  } else {
+    coverCursorY += 10;
+  }
+
+  const dividerY = coverCursorY;
+  curY = dividerY + 34;
+
+  currentOps.push({
+    type: 'cover',
+    kicker,
+    titleLines,
+    statsLine,
+    y: TOP_Y,
+    artRect,
+    dividerY,
+  });
+
+  // Pre-wrap and pack chapters + verses
+  for (let chIdx = 0; chIdx < options.chapters.length; chIdx++) {
+    const ch = options.chapters[chIdx];
+    const secMap = secondaryChapterMap.get(ch.chapter);
+    const chapterHeading = `${ch.bookName} ${ch.chapter}`;
+
+    const preppedVerses = ch.verses.map((v) => {
+      ctx.font = `${PRIMARY_FONT_PX}px ${bodyFontFamily}`;
+      const primaryLines = wrapCanvasText(ctx, v.text, VERSE_TEXT_W);
+
+      const secText = secMap?.get(v.verse);
+      let secondaryLines: string[] = [];
+      if (secText) {
+        ctx.font = `${SEC_FONT_PX}px ${secondaryFontFamily}`;
+        secondaryLines = wrapCanvasText(ctx, secText, SEC_TEXT_W);
+      }
+
+      const primaryHeight = Math.max(1, primaryLines.length) * PRIMARY_LINE_H;
+      const secondaryHeight =
+        secondaryLines.length > 0 ? 6 + secondaryLines.length * SEC_LINE_H : 0;
+      const totalHeight = primaryHeight + secondaryHeight + VERSE_GAP_AFTER;
+
+      return {
+        verseNum: String(v.verse),
+        primaryLines,
+        secondaryLines,
+        primaryHeight,
+        totalHeight,
+      };
+    });
+
+    const headerTopPad = chIdx === 0 ? 4 : 26;
+    const headerHeight = headerTopPad + 54;
+    const firstVerseHeight = preppedVerses[0]?.totalHeight ?? 0;
+
+    // Keep chapter heading attached to at least its first verse
+    if (
+      currentOps.length > 0 &&
+      curY + headerHeight + firstVerseHeight > BOTTOM_LIMIT
+    ) {
+      pushNewPage();
+    }
+
+    const headingY = curY + (curY === TOP_Y ? 4 : headerTopPad);
+    const ruleY = headingY + 40;
+    currentOps.push({
+      type: 'chapterHeader',
+      title: chapterHeading,
+      y: headingY,
+      ruleY,
+    });
+    curY = ruleY + 26;
+
+    for (const pv of preppedVerses) {
+      if (currentOps.length > 0 && curY + pv.totalHeight > BOTTOM_LIMIT) {
+        pushNewPage();
+      }
+
+      const secondaryTopY = curY + pv.primaryHeight + 4;
+      const secondaryBottomY =
+        pv.secondaryLines.length > 0
+          ? secondaryTopY + pv.secondaryLines.length * SEC_LINE_H - 4
+          : secondaryTopY;
+
+      currentOps.push({
+        type: 'verse',
+        verseNum: pv.verseNum,
+        primaryLines: pv.primaryLines,
+        secondaryLines: pv.secondaryLines,
+        y: curY,
+        secondaryTopY,
+        secondaryBottomY,
+      });
+
+      curY += pv.totalHeight;
+    }
+
+    if (chIdx % 10 === 9) {
+      await new Promise<void>((r) => window.setTimeout(r, 0));
+    }
+  }
+
+  if (currentOps.length > 0) {
+    pages.push(currentOps);
+  }
+
+  // Pass 2: Render each page onto the reused single canvas and write to jsPDF
+  const { jsPDF } = await import('jspdf');
+  const pdf = new jsPDF({
+    orientation: 'portrait',
+    unit: 'pt',
+    format: 'a4',
+  });
+  const a4W = pdf.internal.pageSize.getWidth();
+  const a4H = pdf.internal.pageSize.getHeight();
+  const totalPages = pages.length;
+  const footerLeft = `${options.bookName} · ${options.translation}${
+    options.secondaryTranslation ? ` + ${options.secondaryTranslation}` : ''
+  }`;
+
+  for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, PAGE_W, PAGE_H);
+    ctx.textBaseline = 'top';
+
+    const ops = pages[pageIdx];
+    for (const op of ops) {
+      if (op.type === 'cover') {
+        let cy = op.y;
+        ctx.fillStyle = '#8c6252';
+        ctx.font = `600 19px ${sansFontFamily}`;
+        ctx.fillText(op.kicker, PAD_X, cy);
+        cy += 34;
+
+        ctx.fillStyle = '#3a2a24';
+        ctx.font = `700 46px ${bodyFontFamily}`;
+        for (const line of op.titleLines) {
+          ctx.fillText(line, PAD_X, cy);
+          cy += 56;
+        }
+        cy += 10;
+
+        ctx.fillStyle = '#725548';
+        ctx.font = `500 20px ${sansFontFamily}`;
+        ctx.fillText(op.statsLine, PAD_X, cy);
+
+        if (op.artRect && coverImage) {
+          const { x, y, w, h } = op.artRect;
+          ctx.save();
+          drawRoundedRectPath(ctx, x, y, w, h, 10);
+          ctx.clip();
+          ctx.drawImage(coverImage, x, y, w, h);
+          ctx.restore();
+
+          ctx.strokeStyle = '#eaddd7';
+          ctx.lineWidth = 2;
+          drawRoundedRectPath(ctx, x, y, w, h, 10);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#eaddd7';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, op.dividerY);
+        ctx.lineTo(PAGE_W - PAD_X, op.dividerY);
+        ctx.stroke();
+      } else if (op.type === 'chapterHeader') {
+        ctx.fillStyle = '#3a2a24';
+        ctx.font = `700 30px ${bodyFontFamily}`;
+        ctx.fillText(op.title, PAD_X, op.y);
+
+        ctx.strokeStyle = '#d2bab0';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(PAD_X, op.ruleY);
+        ctx.lineTo(PAD_X + 76, op.ruleY);
+        ctx.stroke();
+      } else if (op.type === 'verse') {
+        ctx.fillStyle = '#8c6252';
+        ctx.font = `700 17px ${sansFontFamily}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(op.verseNum, PAD_X + GUTTER_W - 14, op.y + 4);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#2f221d';
+        ctx.font = `${PRIMARY_FONT_PX}px ${bodyFontFamily}`;
+        let vy = op.y;
+        for (const line of op.primaryLines) {
+          ctx.fillText(line, PAD_X + GUTTER_W, vy);
+          vy += PRIMARY_LINE_H;
+        }
+
+        if (op.secondaryLines.length > 0) {
+          ctx.fillStyle = '#eaddd7';
+          ctx.fillRect(
+            PAD_X + GUTTER_W + 2,
+            op.secondaryTopY + 2,
+            3,
+            Math.max(16, op.secondaryBottomY - op.secondaryTopY)
+          );
+
+          ctx.fillStyle = '#725548';
+          ctx.font = `${SEC_FONT_PX}px ${secondaryFontFamily}`;
+          let sy = op.secondaryTopY;
+          for (const sline of op.secondaryLines) {
+            ctx.fillText(sline, PAD_X + GUTTER_W + SEC_INDENT, sy);
+            sy += SEC_LINE_H;
+          }
+        }
+      }
+    }
+
+    // Page footer
+    ctx.strokeStyle = '#ece3de';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, FOOTER_RULE_Y);
+    ctx.lineTo(PAGE_W - PAD_X, FOOTER_RULE_Y);
+    ctx.stroke();
+
+    ctx.fillStyle = '#8c6a5c';
+    ctx.font = `500 17px ${sansFontFamily}`;
+    ctx.fillText(footerLeft, PAD_X, FOOTER_TEXT_Y);
+
+    ctx.textAlign = 'right';
+    ctx.fillText(`${pageIdx + 1} / ${totalPages}`, PAGE_W - PAD_X, FOOTER_TEXT_Y);
+    ctx.textAlign = 'left';
+
+    const pageImg = canvas.toDataURL('image/jpeg', 0.84);
+    if (pageIdx > 0) {
+      pdf.addPage();
+    }
+    pdf.addImage(pageImg, 'JPEG', 0, 0, a4W, a4H);
+
+    options.onProgress?.(pageIdx + 1, totalPages);
+    if (pageIdx % 5 === 4) {
+      await new Promise<void>((r) => window.setTimeout(r, 0));
+    }
+  }
+
+  pdf.save(options.filename);
+}
+
