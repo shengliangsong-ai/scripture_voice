@@ -254,6 +254,168 @@ export const NT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/matthew_village_lantern_1796098844076.jpg',
     caption: 'Classical Study — Flock on the Hills & Lantern-Lit Villages (Matthew 10)',
   },
+
+  // High-resolution classical oil paintings (Day 1 Batch 3: Matthew 11–16)
+  matthew_11: {
+    url: '/src/assets/images/matthew_rest_yoke_1796099130759.jpg',
+    caption: 'Classical Study — Gentle Yoke & Quiet Brook of Rest (Matthew 11)',
+  },
+  matthew_12: {
+    url: '/src/assets/images/matthew_grainfield_sabbath_1796099130721.jpg',
+    caption: 'Classical Study — Sabbath Barley Fields & Village Archway (Matthew 12)',
+  },
+  matthew_13: {
+    url: '/src/assets/images/matthew_sower_shore_1796099130798.jpg',
+    caption: 'Classical Study — Mustard Tree & Golden Fields by the Sea (Matthew 13)',
+  },
+  matthew_14: {
+    url: '/src/assets/images/matthew_night_waters_1796099131361.jpg',
+    caption: 'Classical Study — Fourth-Watch Light Over Galilean Waves (Matthew 14)',
+  },
+  matthew_15: {
+    url: '/src/assets/images/matthew_seven_baskets_1796099132625.jpg',
+    caption: 'Classical Study — Seven Wicker Baskets on the Galilean Ridge (Matthew 15)',
+  },
+  matthew_16: {
+    url: '/src/assets/images/matthew_petra_cliff_1796099133573.jpg',
+    caption: 'Classical Study — Caesarea Philippi Cliff & Keys in Sunbeam (Matthew 16)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 4: Matthew 17–22)
+  matthew_17: {
+    url: '/src/assets/images/matthew_transfiguration_peak_1796099223691.jpg',
+    caption: 'Classical Study — Radiant Glory on the Mountain Peak (Matthew 17)',
+  },
+  matthew_18: {
+    url: '/src/assets/images/matthew_found_lamb_1796099225241.jpg',
+    caption: 'Classical Study — The Found Lamb in Golden Sunset Light (Matthew 18)',
+  },
+  matthew_19: {
+    url: '/src/assets/images/matthew_narrow_gate_1796099226270.jpg',
+    caption: 'Classical Study — Sunlit Stone Postern Gate in Ancient Walls (Matthew 19)',
+  },
+  matthew_20: {
+    url: '/src/assets/images/matthew_vineyard_sunset_1796099226565.jpg',
+    caption: 'Classical Study — Eleventh-Hour Golden Harvest in the Vineyard (Matthew 20)',
+  },
+  matthew_21: {
+    url: '/src/assets/images/matthew_palm_entry_1796099227055.jpg',
+    caption: 'Classical Study — Palm Branches Along the Olives Approach (Matthew 21)',
+  },
+  matthew_22: {
+    url: '/src/assets/images/matthew_banquet_hall_1796099227334.jpg',
+    caption: 'Classical Study — Royal Candlelit Courtyard Feast (Matthew 22)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 5: Matthew 23–27 & Mark 2)
+  matthew_23: {
+    url: '/src/assets/images/matthew_jerusalem_lament_1796099317628.jpg',
+    caption: 'Classical Study — Olive Groves Overlooking Jerusalem at Dusk (Matthew 23)',
+  },
+  matthew_24: {
+    url: '/src/assets/images/matthew_olivet_fig_1796099318052.jpg',
+    caption: 'Classical Study — Budding Fig Tree on the Mount of Olives (Matthew 24)',
+  },
+  matthew_25: {
+    url: '/src/assets/images/matthew_ten_lamps_1796099318533.jpg',
+    caption: 'Classical Study — Five Burning Brass Lamps & Oil Flasks at Midnight (Matthew 25)',
+  },
+  matthew_26: {
+    url: '/src/assets/images/matthew_gethsemane_cup_1796099318162.jpg',
+    caption: 'Classical Study — Moonlit Olive Trees in Gethsemane (Matthew 26)',
+  },
+  matthew_27: {
+    url: '/src/assets/images/matthew_calvary_twilight_1796099319740.jpg',
+    caption: 'Classical Study — Solemn Shaft of Light Outside Jerusalem (Matthew 27)',
+  },
+  mark_2: {
+    url: '/src/assets/images/mark_capernaum_roof_1796099319802.jpg',
+    caption: 'Classical Study — Sunbeam Through Opened Capernaum Roof (Mark 2)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 6: Mark 3–8)
+  mark_3: {
+    url: '/src/assets/images/mark_hilltop_twelve_1796099408854.jpg',
+    caption: 'Classical Study — Olive Ridge & Galilean Sunrise (Mark 3)',
+  },
+  mark_4: {
+    url: '/src/assets/images/mark_seed_growing_1796099409734.jpg',
+    caption: 'Classical Study — Silent Harvest Growth by the Lake (Mark 4)',
+  },
+  mark_5: {
+    url: '/src/assets/images/mark_gerasene_shore_1796099410804.jpg',
+    caption: 'Classical Study — Peaceful Eastern Cliffs & Calm Waters (Mark 5)',
+  },
+  mark_6: {
+    url: '/src/assets/images/mark_five_loaves_1796099410519.jpg',
+    caption: 'Classical Study — Five Barley Loaves on Green Grass (Mark 6)',
+  },
+  mark_7: {
+    url: '/src/assets/images/mark_syrophoenician_spring_1796099411809.jpg',
+    caption: 'Classical Study — Limestone Courtyard & Clear Coastal Spring (Mark 7)',
+  },
+  mark_8: {
+    url: '/src/assets/images/mark_bethsaida_light_1796099412901.jpg',
+    caption: 'Classical Study — Morning Rays Over Bethsaida Toward Hermon (Mark 8)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 7: Mark 9–14)
+  mark_9: {
+    url: '/src/assets/images/mark_tabor_cloud_1796099518257.jpg',
+    caption: 'Classical Study — Luminous Cloud Over Mount Tabor (Mark 9)',
+  },
+  mark_10: {
+    url: '/src/assets/images/mark_jericho_road_1796099518923.jpg',
+    caption: 'Classical Study — Jericho Palm Road & Cast Cloak (Mark 10)',
+  },
+  mark_11: {
+    url: '/src/assets/images/mark_bethany_steps_1796099519557.jpg',
+    caption: 'Classical Study — Morning Road From Bethany to the Temple (Mark 11)',
+  },
+  mark_12: {
+    url: '/src/assets/images/mark_widow_mites_1796099520561.jpg',
+    caption: 'Classical Study — Temple Cornerstone & Two Copper Coins (Mark 12)',
+  },
+  mark_13: {
+    url: '/src/assets/images/mark_olivet_watch_1796099520550.jpg',
+    caption: 'Classical Study — Watchful Night Sky From the Mount of Olives (Mark 13)',
+  },
+  mark_14: {
+    url: '/src/assets/images/mark_alabaster_upper_1796099521995.jpg',
+    caption: 'Classical Study — Unsealed Alabaster Jar in the Upper Room (Mark 14)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 8: Mark 15 & Luke 2–6)
+  mark_15: {
+    url: '/src/assets/images/mark_vesper_tomb_1796099636739.jpg',
+    caption: 'Classical Study — Twilight Sunbeam & Limestone Tomb Beyond Jerusalem (Mark 15)',
+  },
+  luke_2: {
+    url: '/src/assets/images/luke_bethlehem_night_1796099637307.jpg',
+    caption: 'Classical Study — Starlit Bethlehem Hills & Manger Lantern (Luke 2)',
+  },
+  luke_3: {
+    url: '/src/assets/images/luke_jordan_light_1796099638038.jpg',
+    caption: 'Classical Study — Jordan Valley & Descending Dove in Sunbeams (Luke 3)',
+  },
+  luke_4: {
+    url: '/src/assets/images/luke_nazareth_scroll_1796099638515.jpg',
+    caption: 'Classical Study — Sunlit Nazareth Lectern & Unrolled Scroll (Luke 4)',
+  },
+  luke_5: {
+    url: '/src/assets/images/luke_galilee_nets_1796099638502.jpg',
+    caption: 'Classical Study — Morning Boats & Full Nets at Lake Gennesaret (Luke 5)',
+  },
+  luke_6: {
+    url: '/src/assets/images/luke_galilee_plain_1796099639981.jpg',
+    caption: 'Classical Study — Sunlit Level Plain & Galilean Olive Hills (Luke 6)',
+  },
+
+  // High-resolution classical oil paintings (Day 1 Batch 9: Luke 7 — hits 100 total & 50/day cap)
+  luke_7: {
+    url: '/src/assets/images/luke_capernaum_mercy_1796099714430.jpg',
+    caption: 'Classical Study — Capernaum Archway & Alabaster Vessel at Dusk (Luke 7)',
+  },
 };
 
 export const NT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -320,6 +482,43 @@ export const NT_CAPTIONS_ZH_TW: Record<string, string> = {
   matthew_8: '古典油畫研經圖版 — 風浪平靜的加利利海面（馬太福音 8）',
   matthew_9: '古典油畫研經圖版 — 莊稼熟透的金色加利利山坡（馬太福音 9）',
   matthew_10: '古典油畫研經圖版 — 山徑羊群與暮色燈火村莊（馬太福音 10）',
+  matthew_11: '古典油畫研經圖版 — 溪畔木軛與安息牧場（馬太福音 11）',
+  matthew_12: '古典油畫研經圖版 — 安息日麥田與城門微光（馬太福音 12）',
+  matthew_13: '古典油畫研經圖版 — 海畔百籽芥菜樹與麥浪（馬太福音 13）',
+  matthew_14: '古典油畫研經圖版 — 四更海浪與破雲而下的真光（馬太福音 14）',
+  matthew_15: '古典油畫研經圖版 — 橄欖樹影下的七筐餘餅（馬太福音 15）',
+  matthew_16: '古典油畫研經圖版 — 該撒利亞腓立比磐石與天國鑰匙（馬太福音 16）',
+  matthew_17: '古典油畫研經圖版 — 高山榮光變像的輝煌天光（馬太福音 17）',
+  matthew_18: '古典油畫研經圖版 — 夕陽金光中尋回的迷羊（馬太福音 18）',
+  matthew_19: '古典油畫研經圖版 — 晨光映照的窄小石拱門（馬太福音 19）',
+  matthew_20: '古典油畫研經圖版 — 酉初時分葡萄園的晚霞收成（馬太福音 20）',
+  matthew_21: '古典油畫研經圖版 — 橄欖山道鋪滿棕樹枝望向聖城（馬太福音 21）',
+  matthew_22: '古典油畫研經圖版 — 燭火輝煌的王室婚筵庭院（馬太福音 22）',
+  matthew_23: '古典油畫研經圖版 — 橄欖山暮色遠望耶路撒冷（馬太福音 23）',
+  matthew_24: '古典油畫研經圖版 — 橄欖山上發嫩長葉的無花果樹（馬太福音 24）',
+  matthew_25: '古典油畫研經圖版 — 午夜門廊長明不熄的五盞銅油燈（馬太福音 25）',
+  matthew_26: '古典油畫研經圖版 — 月色靜寂的客西馬尼橄欖園（馬太福音 26）',
+  matthew_27: '古典油畫研經圖版 — 聖城外暮雲裂開的恩典天光（馬太福音 27）',
+  mark_2: '古典油畫研經圖版 — 迦百農石屋敞開屋頂灑落的陽光（馬可福音 2）',
+  mark_3: '古典油畫研經圖版 — 加利利高嶺橄欖林日出（馬可福音 3）',
+  mark_4: '古典油畫研經圖版 — 湖畔靜靜生長的麥穗與漁舟（馬可福音 4）',
+  mark_5: '古典油畫研經圖版 — 格拉森東岸懸崖與恢復平靜的海面（馬可福音 5）',
+  mark_6: '古典油畫研經圖版 — 青草地上的五個大麥餅與遠帆（馬可福音 6）',
+  mark_7: '古典油畫研經圖版 — 推羅西頓石庭與湧流的活水泉（馬可福音 7）',
+  mark_8: '古典油畫研經圖版 — 伯賽大晨霧散去遠望黑門雪山（馬可福音 8）',
+  mark_9: '古典油畫研經圖版 — 他泊山巔的榮光雲彩（馬可福音 9）',
+  mark_10: '古典油畫研經圖版 — 耶利哥棕櫚古道與路旁外衣（馬可福音 10）',
+  mark_11: '古典油畫研經圖版 — 伯大尼通往聖殿臺階的晨道（馬可福音 11）',
+  mark_12: '古典油畫研經圖版 — 聖殿房角石與兩個小銅錢（馬可福音 12）',
+  mark_13: '古典油畫研經圖版 — 橄欖山夜色守望聖城星空（馬可福音 13）',
+  mark_14: '古典油畫研經圖版 — 樓房燭光下的玉瓶哪噠香膏（馬可福音 14）',
+  mark_15: '古典油畫研經圖版 — 聖城外暮光裂雲與石墓入口（馬可福音 15）',
+  luke_2: '古典油畫研經圖版 — 伯利恆星夜山坡與馬槽暖燈（路加福音 2）',
+  luke_3: '古典油畫研經圖版 — 約旦河谷晨光與降下的鴿子（路加福音 3）',
+  luke_4: '古典油畫研經圖版 — 拿撒勒石窗晨輝與展開書卷（路加福音 4）',
+  luke_5: '古典油畫研經圖版 — 革尼撒勒湖晨舟與滿載漁網（路加福音 5）',
+  luke_6: '古典油畫研經圖版 — 加利利平坦草地與清晨橄欖山坡（路加福音 6）',
+  luke_7: '古典油畫研經圖版 — 迦百農石拱門與暮色玉瓶香膏（路加福音 7）',
 };
 
 export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -382,4 +581,41 @@ export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
   matthew_8: '古典油画研经图版 — 风浪平静的加利利海面（马太福音 8）',
   matthew_9: '古典油画研经图版 — 庄稼熟透的金黄加利利山坡（马太福音 9）',
   matthew_10: '古典油画研经图版 — 山径羊群与暮色灯火村庄（马太福音 10）',
+  matthew_11: '古典油画研经图版 — 溪畔木轭与安息牧场（马太福音 11）',
+  matthew_12: '古典油画研经图版 — 安息日麦田与城门微光（马太福音 12）',
+  matthew_13: '古典油画研经图版 — 海畔百籽芥菜树与麦浪（马太福音 13）',
+  matthew_14: '古典油画研经图版 — 四更海浪与破云而下的真光（马太福音 14）',
+  matthew_15: '古典油画研经图版 — 橄榄树影下的七筐余饼（马太福音 15）',
+  matthew_16: '古典油画研经图版 — 该撒利亚腓立比磐石与天国钥匙（马太福音 16）',
+  matthew_17: '古典油画研经图版 — 高山荣光变像的辉煌天光（马太福音 17）',
+  matthew_18: '古典油画研经图版 — 夕阳金光中寻回的迷羊（马太福音 18）',
+  matthew_19: '古典油画研经图版 — 晨光映照的窄小石拱门（马太福音 19）',
+  matthew_20: '古典油画研经图版 — 酉初时分葡萄园的晚霞收成（马太福音 20）',
+  matthew_21: '古典油画研经图版 — 橄榄山道铺满棕树枝望向圣城（马太福音 21）',
+  matthew_22: '古典油画研经图版 — 烛火辉煌的王室婚筵庭院（马太福音 22）',
+  matthew_23: '古典油画研经图版 — 橄榄山暮色远望耶路撒冷（马太福音 23）',
+  matthew_24: '古典油画研经图版 — 橄榄山上发嫩长叶的无花果树（马太福音 24）',
+  matthew_25: '古典油画研经图版 — 午夜门廊长明不熄的五盏铜油灯（马太福音 25）',
+  matthew_26: '古典油画研经图版 — 月色静寂的客西马尼橄榄园（马太福音 26）',
+  matthew_27: '古典油画研经图版 — 圣城外暮云裂开的恩典天光（马太福音 27）',
+  mark_2: '古典油画研经图版 — 迦百农石屋敞开屋顶洒落的阳光（马可福音 2）',
+  mark_3: '古典油画研经图版 — 加利利高岭橄榄林日出（马可福音 3）',
+  mark_4: '古典油画研经图版 — 湖畔静静生长的麦穗与渔舟（马可福音 4）',
+  mark_5: '古典油画研经图版 — 格拉森东岸悬崖与恢复平静的海面（马可福音 5）',
+  mark_6: '古典油画研经图版 — 青草地上的五个大麦饼与远帆（马可福音 6）',
+  mark_7: '古典油画研经图版 — 推罗西顿石庭与涌流的活水泉（马可福音 7）',
+  mark_8: '古典油画研经图版 — 伯赛大晨雾散去远望黑门雪山（马可福音 8）',
+  mark_9: '古典油画研经图版 — 他泊山巅的荣光云彩（马可福音 9）',
+  mark_10: '古典油画研经图版 — 耶利哥棕榈古道与路旁外衣（马可福音 10）',
+  mark_11: '古典油画研经图版 — 伯大尼通往圣殿台阶的晨道（马可福音 11）',
+  mark_12: '古典油画研经图版 — 圣殿房角石与两个小铜钱（马可福音 12）',
+  mark_13: '古典油画研经图版 — 橄榄山夜色守望圣城星空（马可福音 13）',
+  mark_14: '古典油画研经图版 — 楼房烛光下的玉瓶哪哒香膏（马可福音 14）',
+  mark_15: '古典油画研经图版 — 圣城外暮光裂云与石墓入口（马可福音 15）',
+  luke_2: '古典油画研经图版 — 伯利恒星夜山坡与马槽暖灯（路加福音 2）',
+  luke_3: '古典油画研经图版 — 约旦河谷晨光与降下的鸽子（路加福音 3）',
+  luke_4: '古典油画研经图版 — 拿撒勒石窗晨辉与展开书卷（路加福音 4）',
+  luke_5: '古典油画研经图版 — 革尼撒勒湖晨舟与满载渔网（路加福音 5）',
+  luke_6: '古典油画研经图版 — 加利利平坦草地与清晨橄榄山坡（路加福音 6）',
+  luke_7: '古典油画研经图版 — 迦百农石拱门与暮色玉瓶香膏（路加福音 7）',
 };

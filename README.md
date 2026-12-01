@@ -11,7 +11,7 @@
 - **Real-Time OS Voice Synthesis & Follow-Along Highlighting**: Reads localized scripture verses, devotional commentary, and worship lyrics aloud in real time via **`window.speechSynthesis`** matched to the active locale (`en-US`, `zh-CN`, etc.)—with a direct **installed OS voice picker**, narrator timbre tuning (`Fenrir`, `Kore`, `Puck`, `Charon`, `Zephyr`), playback speed control (`0.85×`–`1.3×`), live spoken subtitles, lock-screen Media Session controls, and automatic verse-by-verse highlighting & scrolling as audio plays. **Zero pre-generated `.wav`/`.mp3` files are shipped.**
 - **Default English & Simplified Chinese (`en`, `zh-CN`) + On-Demand Languages**: Ships streamlined with English and Simplified Chinese (`~197` tracked files, `~8.3 MB` working tree), while supporting on-demand generation of 9 additional languages (`zh`, `es`, `fr`, `de`, `pt`, `it`, `ja`, `ko`, `hi`) via `scripts/pregenerate.ts`.
 - **Per-Book Content Bundles (`content/{lang}/{bookSlug}.json`)**: Each book packs scripture, multi-length devotionals, and worship lyrics into a single minified JSON file per language (`66` files per language across all `1,189` chapters—`132` files for `en` + `zh-CN` instead of `7,134` chapter files), cutting chapter navigation inside a book to zero extra requests.
-- **Artwork Plates**: Features **63 classical oil paintings** (`Genesis 1`, `Psalm 23`, `John 3`, `1 Corinthians 13`, **50/50** New Testament opening/closing chapters, plus `Matthew 2–10` in `src/assets/images/`) and **66 bespoke archival SVG book plates** (`public/data/images/books/{book}.svg`).
+- **Artwork Plates**: Features **100 classical oil paintings** (`Genesis 1`, `Psalm 23`, `John 3`, `1 Corinthians 13`, **50/50** New Testament opening/closing chapters, **28/28** complete Book of Matthew, **16/16** complete Book of Mark, and `Luke 2–7` in `src/assets/images/`) and **66 bespoke archival SVG book plates** (`public/data/images/books/{book}.svg`).
 - **Study Library, Font Sizing & Installable PWA**: Includes a reader font-size toggle (`Compact` / `Standard` / `Large`), bilingual side-by-side mode, per-verse bookmarks & reading history stored privately in `localStorage`, one-tap **Save Book / Entire Bible Offline** precaching via Workbox, Mac/Desktop & iPhone **Add to Home Screen** guidance, clipboard copy, Web Share, and printable PDF study sheets via `html2canvas` and `jspdf`.
 
 ## Current Offline Content Coverage
@@ -19,15 +19,15 @@
 | Tier | Scope | Details |
 | --- | --- | --- |
 | **Canonical Index** | **66 books / 1,189 chapters** navigable (`en`, `zh-CN`) | Full per-book JSON bundles & search indexes (`public/data/books-manifest.json` + `public/data/books/*.json`) |
-| **Artwork Plates** | **63 oil paintings** + **66 book SVG plates** | `129` manifest entries wired via `src/data/ntChapterArtwork.ts`, `src/data/bibleBooks.ts`, and `public/data/images/manifest.json` |
-| **Full Canon Artwork Expansion** | `1,126` remaining chapters across 66 books | **23 days** for 1 Google AI account (`50/day`), or **1 day** across **23 contributors** (see guide below) |
+| **Artwork Plates** | **100 oil paintings** + **66 book SVG plates** | `166` manifest entries wired via `src/data/ntChapterArtwork.ts`, `src/data/bibleBooks.ts`, and `public/data/images/manifest.json` |
+| **Full Canon Artwork Expansion** | `1,089` remaining chapters across 66 books | **22 days** for 1 Google AI account (`50/day`), or **1 day** across **23 contributors** (see guide below) |
 
 ## Repository Structure
 
 ```text
 scripture_voice/
 ├── src/
-│   ├── assets/images/          # Classical 16:9 oil-painting JPEG plates (63 generated so far)
+│   ├── assets/images/          # Classical 16:9 oil-painting JPEG plates (100 generated so far)
 │   ├── components/             # AudioPlayer, BibleSidebar, Header, PassageReader, SearchBar, modals
 │   ├── data/                   # 66-book metadata (bibleBooks.ts), ntChapterArtwork.ts, uiStrings.ts
 │   ├── services/               # bibleDataService.ts (lazy manifest/book loader) & offlineDataService.ts
@@ -167,16 +167,16 @@ python3 scripts/generate_book_plates.py
 ## Full 66-Book Chapter Artwork Plan (1,189 Chapters)
 
 Google AI Studio's image-generation quota allows **50 images per day per Google AI account** (up to **6 images per prompt/turn**, i.e., ~9 turns per day). Because each account has its own daily 50-image allowance:
-- **1 person / 1 Google AI account** finishes all remaining chapters in **23 days**.
-- **23 contributors working in parallel** (1 assigned slot of ≤50 chapters per Google account) can generate **all 1,138 remaining paintings in a single day**.
+- **1 person / 1 Google AI account** finishes all remaining chapters in **22 days**.
+- **22 contributors working in parallel** (1 assigned slot of ≤50 chapters per Google account) can generate **all 1,089 remaining paintings in a single day**.
 
 ### Current Progress Snapshot
 
 | Scope | Total Chapters | Completed (Oil Paintings) | Remaining | Account-Days (@ 50/day) |
 | :--- | :---: | :---: | :---: | :---: |
-| **New Testament (27 books)** | 260 | 61 *(50/50 1st & Last + Matthew 2–10)* | 199 | 5 account-days *(38 left in Slot 01)* |
+| **New Testament (27 books)** | 260 | 98 *(50/50 1st & Last + Matthew 2–27 + Mark 2–15 + Luke 2–7)* | 162 | 4 account-days *(Slot 01 daily quota reached)* |
 | **Old Testament (39 books)** | 929 | 2 (`Genesis 1`, `Psalm 23`) | 927 | 19 account-days (combined) |
-| **Entire Bible (66 books)** | **1,189** | **63** | **1,126** | **23 account-days (or 23 people × 1 day)** |
+| **Entire Bible (66 books)** | **1,189** | **100** | **1,089** | **22 account-days (or 23 people × 1 day)** |
 
 > **Lighter Milestone Alternative (2 Account-Days Total):** Now that all **50/50 NT opening & closing chapters** are complete, only **76 OT images** (`39` books × 2 − single-chapter `Obadiah 1` − `Genesis 1`) remain to give every book matching oil paintings for its 1st & last chapter — just **2 account-days** (`50 + 26`).
 
@@ -186,29 +186,29 @@ Google AI Studio's image-generation quota allows **50 images per day per Google 
 
 | Slot / Day | Images | Chapters Assigned |
 | :---: | :---: | :--- |
-| **Slot 01** | 50 *(12 done, 38 left)* | ~~3 John 1, Jude 1, Revelation 1, Matthew 2–10~~ *(Batches 1–2 done)* + **Matthew 11–27** (17) + **Mark 2–15** (14) + **Luke 2–8** (7) |
-| **Slot 02** | 50 | **Luke 9–23** (15) + **John 2, 4–20** (18) + **Acts 2–18** (17) |
-| **Slot 03** | 50 | **Acts 19–27** (9) + **Romans 2–15** (14) + **1 Corinthians 2–12, 14–15** (13) + **2 Corinthians 2–12** (11) + **Galatians 2–4** (3) |
-| **Slot 04** | 50 | **Galatians 5** (1) + **Ephesians 2–5** (4) + **Philippians 2–3** (2) + **Colossians 2–3** (2) + **1 Thess 2–4** (3) + **2 Thess 2** (1) + **1 Tim 2–5** (4) + **2 Tim 2–3** (2) + **Titus 2** (1) + **Hebrews 2–12** (11) + **James 2–4** (3) + **1 Peter 2–4** (3) + **2 Peter 2** (1) + **1 John 2–4** (3) + **Revelation 2–10** (9) |
-| **Slot 05** | 50 | **Revelation 11–21** (11 — *NT 100% Complete*) + **Genesis 2–40** (39) |
-| **Slot 06** | 50 | **Genesis 41–50** (10) + **Exodus 1–40** (40) |
-| **Slot 07** | 50 | **Leviticus 1–27** (27) + **Numbers 1–23** (23) |
-| **Slot 08** | 50 | **Numbers 24–36** (13) + **Deuteronomy 1–34** (34) + **Joshua 1–3** (3) |
-| **Slot 09** | 50 | **Joshua 4–24** (21) + **Judges 1–21** (21) + **Ruth 1–4** (4) + **1 Samuel 1–4** (4) |
-| **Slot 10** | 50 | **1 Samuel 5–31** (27) + **2 Samuel 1–23** (23) |
-| **Slot 11** | 50 | **2 Samuel 24** (1) + **1 Kings 1–22** (22) + **2 Kings 1–25** (25) + **1 Chronicles 1–2** (2) |
-| **Slot 12** | 50 | **1 Chronicles 3–29** (27) + **2 Chronicles 1–23** (23) |
-| **Slot 13** | 50 | **2 Chronicles 24–36** (13) + **Ezra 1–10** (10) + **Nehemiah 1–13** (13) + **Esther 1–10** (10) + **Job 1–4** (4) |
-| **Slot 14** | 50 | **Job 5–42** (38) + **Psalms 1–12** (12) |
-| **Slot 15** | 50 | **Psalms 13–22, 24–63** (50) *(Psalm 23 already complete)* |
-| **Slot 16** | 50 | **Psalms 64–113** (50) |
-| **Slot 17** | 50 | **Psalms 114–150** (37) + **Proverbs 1–13** (13) |
-| **Slot 18** | 50 | **Proverbs 14–31** (18) + **Ecclesiastes 1–12** (12) + **Song of Solomon 1–8** (8) + **Isaiah 1–12** (12) |
-| **Slot 19** | 50 | **Isaiah 13–62** (50) |
-| **Slot 20** | 50 | **Isaiah 63–66** (4) + **Jeremiah 1–46** (46) |
-| **Slot 21** | 50 | **Jeremiah 47–52** (6) + **Lamentations 1–5** (5) + **Ezekiel 1–39** (39) |
-| **Slot 22** | 50 | **Ezekiel 40–48** (9) + **Daniel 1–12** (12) + **Hosea 1–14** (14) + **Joel 1–3** (3) + **Amos 1–9** (9) + **Obadiah 1** (1) + **Jonah 1–2** (2) |
-| **Slot 23** | **38** | **Jonah 3–4** (2) + **Micah 1–7** (7) + **Nahum 1–3** (3) + **Habakkuk 1–3** (3) + **Zephaniah 1–3** (3) + **Haggai 1–2** (2) + **Zechariah 1–14** (14) + **Malachi 1–4** (4) |
+| **Slot 01** | 49 *(Day 1 complete — 50/day rolling cap hit)* | ~~3 John 1, Jude 1, Revelation 1, Matthew 2–27, Mark 2–15, Luke 2–7~~ *(Batches 1–9 done)* |
+| **Slot 02** | 50 | **Luke 8–23** (16) + **John 2, 4–20** (18) + **Acts 2–17** (16) |
+| **Slot 03** | 50 | **Acts 18–27** (10) + **Romans 2–15** (14) + **1 Corinthians 2–12, 14–15** (13) + **2 Corinthians 2–12** (11) + **Galatians 2–3** (2) |
+| **Slot 04** | 50 | **Galatians 4–5** (2) + **Ephesians 2–5** (4) + **Philippians 2–3** (2) + **Colossians 2–3** (2) + **1 Thess 2–4** (3) + **2 Thess 2** (1) + **1 Tim 2–5** (4) + **2 Tim 2–3** (2) + **Titus 2** (1) + **Hebrews 2–12** (11) + **James 2–4** (3) + **1 Peter 2–4** (3) + **2 Peter 2** (1) + **1 John 2–4** (3) + **Revelation 2–9** (8) |
+| **Slot 05** | 50 | **Revelation 10–21** (12 — *NT 100% Complete*) + **Genesis 2–39** (38) |
+| **Slot 06** | 50 | **Genesis 40–50** (11) + **Exodus 1–39** (39) |
+| **Slot 07** | 50 | **Exodus 40** (1) + **Leviticus 1–27** (27) + **Numbers 1–22** (22) |
+| **Slot 08** | 50 | **Numbers 23–36** (14) + **Deuteronomy 1–34** (34) + **Joshua 1–2** (2) |
+| **Slot 09** | 50 | **Joshua 3–24** (22) + **Judges 1–21** (21) + **Ruth 1–4** (4) + **1 Samuel 1–3** (3) |
+| **Slot 10** | 50 | **1 Samuel 4–31** (28) + **2 Samuel 1–22** (22) |
+| **Slot 11** | 50 | **2 Samuel 23–24** (2) + **1 Kings 1–22** (22) + **2 Kings 1–25** (25) + **1 Chronicles 1** (1) |
+| **Slot 12** | 50 | **1 Chronicles 2–29** (28) + **2 Chronicles 1–22** (22) |
+| **Slot 13** | 50 | **2 Chronicles 23–36** (14) + **Ezra 1–10** (10) + **Nehemiah 1–13** (13) + **Esther 1–10** (10) + **Job 1–3** (3) |
+| **Slot 14** | 50 | **Job 4–42** (39) + **Psalms 1–11** (11) |
+| **Slot 15** | 50 | **Psalms 12–22, 24–62** (50) *(Psalm 23 already complete)* |
+| **Slot 16** | 50 | **Psalms 63–112** (50) |
+| **Slot 17** | 50 | **Psalms 113–150** (38) + **Proverbs 1–12** (12) |
+| **Slot 18** | 50 | **Proverbs 13–31** (19) + **Ecclesiastes 1–12** (12) + **Song of Solomon 1–8** (8) + **Isaiah 1–11** (11) |
+| **Slot 19** | 50 | **Isaiah 12–61** (50) |
+| **Slot 20** | 50 | **Isaiah 62–66** (5) + **Jeremiah 1–45** (45) |
+| **Slot 21** | 50 | **Jeremiah 46–52** (7) + **Lamentations 1–5** (5) + **Ezekiel 1–38** (38) |
+| **Slot 22** | 50 | **Ezekiel 39–48** (10) + **Daniel 1–12** (12) + **Hosea 1–14** (14) + **Joel 1–3** (3) + **Amos 1–9** (9) + **Obadiah 1** (1) + **Jonah 1** (1) |
+| **Slot 23** | **39** | **Jonah 2–4** (3) + **Micah 1–7** (7) + **Nahum 1–3** (3) + **Habakkuk 1–3** (3) + **Zephaniah 1–3** (3) + **Haggai 1–2** (2) + **Zechariah 1–14** (14) + **Malachi 1–4** (4) |
 
 ---
 
