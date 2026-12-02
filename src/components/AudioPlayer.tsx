@@ -14,6 +14,7 @@ interface AudioPlayerProps {
   lang: SupportedLang;
   chapterKey: string;
   title: string;
+  artworkUrl?: string;
   segments: AudioSegment[];
   startVerse?: number;
   playRequestId?: number;
@@ -101,12 +102,14 @@ function findPositionForVerse(
   return { segIndex: 0, chunkIndex: 0 };
 }
 
-const SLEEP_OPTIONS: Array<0 | 15 | 30 | 60> = [0, 15, 30, 60];
+type SleepTimerMode = 'off' | 'chapter' | 15 | 30 | 60;
+const SLEEP_OPTIONS: SleepTimerMode[] = ['off', 'chapter', 15, 30, 60];
 
 export function AudioPlayer({
   lang,
   chapterKey,
   title,
+  artworkUrl,
   segments,
   startVerse,
   playRequestId = 0,
@@ -137,7 +140,7 @@ export function AudioPlayer({
   const [activeIndex, setActiveIndex] = useState(initialPos.segIndex);
   const [lineIndex, setLineIndex] = useState(initialPos.chunkIndex);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [sleepMinutes, setSleepMinutes] = useState<0 | 15 | 30 | 60>(0);
+  const [sleepMode, setSleepMode] = useState<SleepTimerMode>('off');
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
   const [localSavedByLocale, setLocalSavedByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
@@ -146,6 +149,8 @@ export function AudioPlayer({
 
   const autoNextRef = useRef(autoNext);
   autoNextRef.current = autoNext;
+  const sleepModeRef = useRef<SleepTimerMode>(sleepMode);
+  sleepModeRef.current = sleepMode;
   const onChapterFinishedNextRef = useRef(onChapterFinishedNext);
   onChapterFinishedNextRef.current = onChapterFinishedNext;
   const currentVerseRef = useRef<number | undefined>(startVerse);
@@ -245,9 +250,9 @@ export function AudioPlayer({
     setAudioError(null);
   }, [segments, chapterKey, startVerse, playRequestId, supportsSpeech]);
 
-  // Sleep timer countdown
+  // Sleep timer countdown (numeric minute presets)
   useEffect(() => {
-    if (sleepMinutes === 0) return;
+    if (typeof sleepMode !== 'number') return;
     const timer = window.setInterval(() => {
       setSleepSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -256,14 +261,14 @@ export function AudioPlayer({
             window.speechSynthesis.cancel();
           }
           setIsPlaying(false);
-          setSleepMinutes(0);
+          setSleepMode('off');
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [sleepMinutes, supportsSpeech]);
+  }, [sleepMode, supportsSpeech]);
 
   // Safari / mobile SpeechSynthesis keep-alive while playing
   useEffect(() => {
@@ -315,6 +320,10 @@ export function AudioPlayer({
         } else if (segIdx < segments.length - 1) {
           setActiveIndex(segIdx + 1);
           setLineIndex(0);
+        } else if (sleepModeRef.current === 'chapter') {
+          setIsPlaying(false);
+          setLineIndex(0);
+          setSleepMode('off');
         } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
           onChapterFinishedNextRef.current();
         } else {
@@ -387,20 +396,59 @@ export function AudioPlayer({
     };
   }, [onActiveVerseChange, onPlayingChange]);
 
-  // Register lock-screen / headphone Media Session controls when available
+  // Register lock-screen / headphone Media Session controls with chapter artwork
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !activeSegment) {
       return;
     }
     const ms = navigator.mediaSession;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const artworkList: MediaImage[] = [];
+    if (artworkUrl) {
+      const resolvedSrc = artworkUrl.startsWith('http') ? artworkUrl : `${origin}${artworkUrl}`;
+      const isSvg = artworkUrl.toLowerCase().endsWith('.svg');
+      artworkList.push({
+        src: resolvedSrc,
+        sizes: isSvg ? '512x512' : '1280x720',
+        type: isSvg ? 'image/svg+xml' : 'image/jpeg',
+      });
+    }
+    artworkList.push(
+      { src: `${origin}/pwa-512x512.png`, sizes: '512x512', type: 'image/png' },
+      { src: `${origin}/pwa-192x192.png`, sizes: '192x192', type: 'image/png' }
+    );
+
     ms.metadata = new MediaMetadata({
       title,
       artist: `${resolvedVoice?.name ?? activeSegment.voice} · ${activeSegment.bcp47}`,
       album: ui.appName,
+      artwork: artworkList,
     });
     ms.playbackState = isPlaying ? 'playing' : 'paused';
+
+    const chunkTotal = Math.max(1, spokenChunks.length);
+    const duration = Math.max(1, activeSegment.durationSec);
+    const position = Math.min(duration, Math.round(duration * (lineIndex / chunkTotal)));
+    try {
+      ms.setPositionState?.({
+        duration,
+        playbackRate,
+        position,
+      });
+    } catch {
+      // Some browsers reject setPositionState on unsupported engines
+    }
+
     ms.setActionHandler('play', () => setIsPlaying(true));
     ms.setActionHandler('pause', () => setIsPlaying(false));
+    ms.setActionHandler('stop', () => {
+      utteranceSessionRef.current += 1;
+      if (supportsSpeech) {
+        window.speechSynthesis.cancel();
+      }
+      setIsPlaying(false);
+      onClose();
+    });
     ms.setActionHandler('previoustrack', () => {
       if (activeIndex > 0) {
         setActiveIndex((i) => i - 1);
@@ -417,7 +465,33 @@ export function AudioPlayer({
         setIsPlaying(true);
       }
     });
-  }, [title, activeSegment, resolvedVoice, activeIndex, segments.length, isPlaying, ui.appName]);
+
+    return () => {
+      try {
+        ms.setActionHandler('play', null);
+        ms.setActionHandler('pause', null);
+        ms.setActionHandler('stop', null);
+        ms.setActionHandler('previoustrack', null);
+        ms.setActionHandler('nexttrack', null);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  }, [
+    title,
+    artworkUrl,
+    activeSegment,
+    resolvedVoice,
+    activeIndex,
+    segments.length,
+    spokenChunks.length,
+    lineIndex,
+    playbackRate,
+    isPlaying,
+    supportsSpeech,
+    onClose,
+    ui.appName,
+  ]);
 
   if (!activeSegment) return null;
 
@@ -602,24 +676,26 @@ export function AudioPlayer({
           <button
             type="button"
             onClick={() => {
-              const idx = SLEEP_OPTIONS.indexOf(sleepMinutes);
+              const idx = SLEEP_OPTIONS.indexOf(sleepMode);
               const next = SLEEP_OPTIONS[(idx + 1) % SLEEP_OPTIONS.length];
-              setSleepMinutes(next);
-              setSleepSecondsLeft(next * 60);
+              setSleepMode(next);
+              setSleepSecondsLeft(typeof next === 'number' ? next * 60 : 0);
             }}
             aria-label={ui.sleepTimerAria}
-            aria-pressed={sleepMinutes > 0}
+            aria-pressed={sleepMode !== 'off'}
             className={`inline-flex items-center gap-1 h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap tabular-nums ${
-              sleepMinutes > 0
+              sleepMode !== 'off'
                 ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
                 : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
             }`}
           >
             <Moon className="w-3 h-3" />
             <span>
-              {sleepMinutes > 0
-                ? ui.sleepTimerActive(Math.max(1, Math.ceil(sleepSecondsLeft / 60)))
-                : ui.sleepTimerOff}
+              {sleepMode === 'off'
+                ? ui.sleepTimerOff
+                : sleepMode === 'chapter'
+                ? ui.sleepTimerChapter
+                : ui.sleepTimerActive(Math.max(1, Math.ceil(sleepSecondsLeft / 60)))}
             </span>
           </button>
 

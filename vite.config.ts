@@ -60,6 +60,29 @@ export default defineConfig(() => {
           display: 'standalone',
           start_url: '/',
           scope: '/',
+          shortcuts: [
+            {
+              name: 'Matthew 1 — Gospels',
+              short_name: 'Matthew 1',
+              description: 'Open Gospel of Matthew, Chapter 1',
+              url: '/?book=matthew&chapter=1',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Psalm 23 — Daily Comfort',
+              short_name: 'Psalm 23',
+              description: 'Open Psalm 23 scripture, audio & devotional',
+              url: '/?book=psalm&chapter=23',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Guided Reading Plans',
+              short_name: 'Plans',
+              description: 'Open daily Bible reading plans & progress',
+              url: '/?view=plans',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -85,9 +108,9 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
-          ignoreURLParametersMatching: [/^book$/, /^chapter$/, /^verse$/, /^lang$/, /^ref$/, /^utm_/, /^fbclid$/],
+          ignoreURLParametersMatching: [/^book$/, /^chapter$/, /^verse$/, /^lang$/, /^ref$/, /^view$/, /^utm_/, /^fbclid$/],
           globPatterns: [
-            '**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2}',
+            '**/*.{js,css,html,ico,png,svg,woff,woff2}',
             'data/images/**/*.json',
           ],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
@@ -128,6 +151,20 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 500,
                   maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/src\/assets\/images\/.*\.(jpg|jpeg|png|webp)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'scripture-artwork-cache',
+                expiration: {
+                  maxEntries: 1250,
+                  maxAgeSeconds: 60 * 60 * 24 * 180,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

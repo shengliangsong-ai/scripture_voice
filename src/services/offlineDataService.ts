@@ -715,7 +715,7 @@ export async function precacheEntireBible(
   for (const art of Object.values(CHAPTER_ARTWORK_MAP)) {
     if (!seenArtworkUrls.has(art.url)) {
       seenArtworkUrls.add(art.url);
-      tasks.push({ url: art.url, cacheName: 'scripture-data-cache' });
+      tasks.push({ url: art.url, cacheName: 'scripture-artwork-cache' });
     }
   }
 

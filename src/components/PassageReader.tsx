@@ -17,6 +17,7 @@ import {
   Music,
   Play,
   Share2,
+  StickyNote,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -24,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAdjacentChapter, getChapterArtwork, getChapterVideo, getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { loadCompleteBookForExport, LoadedChapterBundle } from '../services/offlineDataService';
-import { DevotionalLength, ReaderFontSize } from '../types/scripture';
+import { DevotionalLength, ReaderFontSize, VerseNote } from '../types/scripture';
 import { buildChapterShareUrl } from '../utils/deepLink';
 import { pickNaturalOsVoice } from '../utils/speechVoices';
 import {
@@ -51,6 +52,9 @@ interface PassageReaderProps {
   onFontSizeChange: (size: ReaderFontSize) => void;
   bookmarkedVerses: Set<number>;
   onToggleBookmarkVerse: (verse: { verse: number; text: string }) => void;
+  verseNotes: Record<number, VerseNote>;
+  onSaveVerseNote: (verse: { verse: number; text: string }, note: string) => void;
+  onDeleteVerseNote: (verseNumber: number) => void;
   onCacheBookOffline: () => Promise<void>;
   isCachingBook: boolean;
   onNavigateChapter: (bookSlug: string, chapter: number) => void;
@@ -87,6 +91,9 @@ export function PassageReader({
   onFontSizeChange,
   bookmarkedVerses,
   onToggleBookmarkVerse,
+  verseNotes,
+  onSaveVerseNote,
+  onDeleteVerseNote,
   onCacheBookOffline,
   isCachingBook,
   onNavigateChapter,
@@ -113,6 +120,8 @@ export function PassageReader({
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [syncVoiceWithVideo, setSyncVoiceWithVideo] = useState(true);
   const [videoNarratedVerseIndex, setVideoNarratedVerseIndex] = useState<number | null>(null);
+  const [editingNoteVerse, setEditingNoteVerse] = useState<number | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
 
   const printableRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
@@ -306,6 +315,8 @@ export function PassageReader({
     setMediaMode(videoAsset ? 'video' : 'painting');
     setVideoTime(0);
     setIsVideoPlaying(false);
+    setEditingNoteVerse(null);
+    setNoteDraft('');
     cancelStandaloneVideoSpeech();
   }, [artwork?.url, videoAsset, scripture.bookSlug, scripture.chapter, cancelStandaloneVideoSpeech]);
 
@@ -1061,59 +1072,150 @@ export function PassageReader({
                 const isSearchHit = highlightVerse === v.verse;
                 const isSpoken = activeSpokenVerse === v.verse;
                 const isBookmarked = bookmarkedVerses.has(v.verse);
+                const savedNote = verseNotes[v.verse];
+                const isEditingNote = editingNoteVerse === v.verse;
                 const secondaryText = isBilingual ? secondaryVerseMap.get(v.verse) : undefined;
                 return (
-                  <p
+                  <div
                     key={v.verse}
-                    ref={(el) => {
-                      verseRefs.current[v.verse] = el;
-                    }}
-                    className={`group relative rounded px-2 py-1 pr-16 transition-colors ${
-                      isSpoken
-                        ? 'bg-bible-100 ring-1 ring-bible-300'
-                        : isSearchHit
-                        ? 'bg-bible-100'
-                        : 'hover:bg-bible-50/70'
-                    } ${
-                      idx === 0
-                        ? 'first-letter:text-4xl first-letter:font-display first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:text-bible-800'
-                        : ''
-                    }`}
+                    className="space-y-2"
                   >
-                    <sup className="mr-1.5 font-sans text-[11px] font-semibold text-bible-500 tabular-nums select-none">
-                      {v.verse}
-                    </sup>
-                    <span>{v.text}</span>
-                    {secondaryText && (
-                      <span className="block mt-1.5 pl-3 border-l-2 border-bible-200 font-sans text-sm text-bible-700 leading-relaxed">
-                        {secondaryText}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onPlayPodcast(v.verse)}
-                      aria-label={ui.playFromVerseAria(v.verse)}
-                      title={ui.playFromVerseAria(v.verse)}
-                      className="no-print absolute right-8 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded opacity-45 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-opacity focus-visible:outline-2 focus-visible:outline-bible-700"
-                    >
-                      <Play className="w-3 h-3 fill-current" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleBookmarkVerse(v)}
-                      aria-label={ui.bookmarkVerseAria(v.verse, isBookmarked)}
-                      aria-pressed={isBookmarked}
-                      className={`no-print absolute right-1.5 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-bible-700 ${
-                        isBookmarked
-                          ? 'opacity-100 text-bible-800 hover:bg-bible-100'
-                          : 'opacity-40 sm:opacity-0 group-hover:opacity-100 text-bible-400 hover:text-bible-800 hover:bg-bible-100'
+                    <p
+                      ref={(el) => {
+                        verseRefs.current[v.verse] = el;
+                      }}
+                      className={`group relative rounded px-2 py-1 pr-24 transition-colors ${
+                        isSpoken
+                          ? 'bg-bible-100 ring-1 ring-bible-300'
+                          : isSearchHit
+                          ? 'bg-bible-100'
+                          : 'hover:bg-bible-50/70'
+                      } ${
+                        idx === 0
+                          ? 'first-letter:text-4xl first-letter:font-display first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:text-bible-800'
+                          : ''
                       }`}
                     >
-                      <Bookmark
-                        className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
-                      />
-                    </button>
-                  </p>
+                      <sup className="mr-1.5 font-sans text-[11px] font-semibold text-bible-500 tabular-nums select-none">
+                        {v.verse}
+                      </sup>
+                      <span>{v.text}</span>
+                      {secondaryText && (
+                        <span className="block mt-1.5 pl-3 border-l-2 border-bible-200 font-sans text-sm text-bible-700 leading-relaxed">
+                          {secondaryText}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onPlayPodcast(v.verse)}
+                        aria-label={ui.playFromVerseAria(v.verse)}
+                        title={ui.playFromVerseAria(v.verse)}
+                        className="no-print absolute right-14 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded opacity-45 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-opacity focus-visible:outline-2 focus-visible:outline-bible-700"
+                      >
+                        <Play className="w-3 h-3 fill-current" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isEditingNote) {
+                            setEditingNoteVerse(null);
+                          } else {
+                            setEditingNoteVerse(v.verse);
+                            setNoteDraft(savedNote?.note ?? '');
+                          }
+                        }}
+                        aria-label={ui.noteVerseAria(v.verse, Boolean(savedNote))}
+                        aria-expanded={isEditingNote}
+                        title={ui.noteVerseAria(v.verse, Boolean(savedNote))}
+                        className={`no-print absolute right-8 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                          savedNote
+                            ? 'opacity-100 text-bible-800 hover:bg-bible-100'
+                            : 'opacity-40 sm:opacity-0 group-hover:opacity-100 text-bible-400 hover:text-bible-800 hover:bg-bible-100'
+                        }`}
+                      >
+                        <StickyNote className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleBookmarkVerse(v)}
+                        aria-label={ui.bookmarkVerseAria(v.verse, isBookmarked)}
+                        aria-pressed={isBookmarked}
+                        className={`no-print absolute right-1.5 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                          isBookmarked
+                            ? 'opacity-100 text-bible-800 hover:bg-bible-100'
+                            : 'opacity-40 sm:opacity-0 group-hover:opacity-100 text-bible-400 hover:text-bible-800 hover:bg-bible-100'
+                        }`}
+                      >
+                        <Bookmark
+                          className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
+                        />
+                      </button>
+                    </p>
+
+                    {isEditingNote ? (
+                      <div className="no-print mx-2 p-3 rounded-lg bg-[#FAFAF9] border border-bible-200 font-sans space-y-2.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-bible-500">
+                          {ui.personalNoteLabel} · {reference}:{v.verse}
+                        </p>
+                        <textarea
+                          rows={2}
+                          value={noteDraft}
+                          onChange={(e) => setNoteDraft(e.target.value)}
+                          placeholder={ui.notePlaceholder}
+                          className="w-full p-2.5 text-xs text-bible-900 bg-white border border-bible-200 rounded-md focus-visible:outline-2 focus-visible:outline-bible-700"
+                        />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onSaveVerseNote(v, noteDraft);
+                                setEditingNoteVerse(null);
+                              }}
+                              className="h-8 px-3 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap"
+                            >
+                              {ui.saveNoteButton}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingNoteVerse(null)}
+                              className="h-8 px-3 text-xs font-medium text-bible-700 bg-white border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"
+                            >
+                              {ui.cancelNoteButton}
+                            </button>
+                          </div>
+                          {savedNote && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onDeleteVerseNote(v.verse);
+                                setEditingNoteVerse(null);
+                              }}
+                              className="h-8 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap"
+                            >
+                              {ui.deleteNoteButton}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : savedNote ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingNoteVerse(v.verse);
+                          setNoteDraft(savedNote.note);
+                        }}
+                        className="no-print mx-2 block w-[calc(100%-1rem)] text-left p-2.5 rounded-lg bg-[#FAFAF9] border border-bible-200 hover:border-bible-400 font-sans transition-colors"
+                      >
+                        <span className="block text-[11px] uppercase tracking-wider text-bible-500 font-medium">
+                          {ui.personalNoteLabel}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-bible-800 whitespace-pre-line">
+                          {savedNote.note}
+                        </span>
+                      </button>
+                    ) : null}
+                  </div>
                 );
               })}
             </blockquote>

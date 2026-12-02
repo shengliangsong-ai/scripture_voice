@@ -167,12 +167,39 @@ export interface UiStrings {
   audioModeScripture: string;
   autoNextLabel: string;
   sleepTimerOff: string;
+  sleepTimerChapter: string;
   sleepTimerActive: (minutes: number) => string;
   sleepTimerAria: string;
   downloadAllBooksButton: string;
   downloadingAllProgress: (done: number, total: number) => string;
   allBooksCachedLabel: string;
   allBooksCachedNotice: (count: number) => string;
+  readingPlansButton: string;
+  readingPlansTitle: string;
+  readingPlansSubtitle: string;
+  planDayLabel: (day: number) => string;
+  planProgressSummary: (done: number, total: number) => string;
+  planNextUpLabel: string;
+  planMarkDone: string;
+  planCompletedBadge: string;
+  planSelectAria: (title: string) => string;
+  planMetadata: Record<'gospels_30' | 'psalms_proverbs_31' | 'nt_90' | 'bible_year', { title: string; subtitle: string }>;
+  noteVerseAria: (verse: number, hasNote: boolean) => string;
+  notePlaceholder: string;
+  saveNoteButton: string;
+  deleteNoteButton: string;
+  cancelNoteButton: string;
+  personalNoteLabel: string;
+  notesTab: string;
+  emptyNotes: string;
+  clearNotesAria: string;
+  removeNoteAria: string;
+  exportBackupButton: string;
+  importBackupButton: string;
+  backupExportedNotice: string;
+  backupImportedNotice: (itemsCount: number) => string;
+  backupInvalidNotice: string;
+  seoChapterDescription: (ref: string, translation: string) => string;
   historyTab: string;
   bookmarksTab: string;
   emptyBookmarks: string;
@@ -343,12 +370,45 @@ const EN_STRINGS: UiStrings = {
   audioModeScripture: 'Scripture Only',
   autoNextLabel: 'Auto-Next',
   sleepTimerOff: 'Sleep',
+  sleepTimerChapter: 'End of Ch.',
   sleepTimerActive: (minutes) => `${minutes}m`,
   sleepTimerAria: 'Sleep timer',
   downloadAllBooksButton: 'Download All 66 Books Offline',
   downloadingAllProgress: (done, total) => `Caching ${done} / ${total}…`,
   allBooksCachedLabel: 'All 66 Books Saved Offline',
   allBooksCachedNotice: (count) => `Cached ${count} offline archive files across all 66 books.`,
+  readingPlansButton: 'Reading Plans',
+  readingPlansTitle: 'Guided Reading Plans',
+  readingPlansSubtitle: 'Follow a structured daily schedule across the offline archive. Progress stays private in your browser.',
+  planDayLabel: (day) => `Day ${day}`,
+  planProgressSummary: (done, total) => `${done} / ${total} days completed`,
+  planNextUpLabel: 'Up next',
+  planMarkDone: 'Mark Complete',
+  planCompletedBadge: 'Completed',
+  planSelectAria: (title) => `Select reading plan ${title}`,
+  planMetadata: {
+    gospels_30: { title: 'Gospels in 30 Days', subtitle: 'Matthew, Mark, Luke & John (~3 chapters/day)' },
+    psalms_proverbs_31: { title: 'Psalms & Proverbs Daily', subtitle: 'All 150 Psalms & 31 Proverbs in a month' },
+    nt_90: { title: 'New Testament in 90 Days', subtitle: 'Matthew through Revelation (~3 chapters/day)' },
+    bible_year: { title: 'Whole Bible in 365 Days', subtitle: 'All 66 books & 1,189 chapters in one year' },
+  },
+  noteVerseAria: (verse, hasNote) => (hasNote ? `Edit study note for verse ${verse}` : `Add study note for verse ${verse}`),
+  notePlaceholder: 'Write a personal study reflection or cross-reference…',
+  saveNoteButton: 'Save Note',
+  deleteNoteButton: 'Delete',
+  cancelNoteButton: 'Cancel',
+  personalNoteLabel: 'Study Note',
+  notesTab: 'Notes',
+  emptyNotes: 'Click the note icon next to any verse to record personal study reflections privately in your browser.',
+  clearNotesAria: 'Clear all study notes',
+  removeNoteAria: 'Remove study note',
+  exportBackupButton: 'Export Backup (.json)',
+  importBackupButton: 'Import Backup',
+  backupExportedNotice: 'Study library backup exported as JSON.',
+  backupImportedNotice: (count) => `Restored ${count} study items from backup.`,
+  backupInvalidNotice: 'Invalid backup file. Please choose a Scripture Voice JSON backup.',
+  seoChapterDescription: (ref, translation) =>
+    `Read ${ref} (${translation}), explore multi-length devotionals, listen with on-device voice narration, and take offline study notes in Scripture Voice.`,
   historyTab: 'History',
   bookmarksTab: 'Bookmarks',
   emptyBookmarks: 'Click the bookmark icon next to any verse to save favorite passages privately in your browser.',
@@ -601,12 +661,45 @@ const ZH_TW_STRINGS: UiStrings = {
   audioModeScripture: '僅讀經文',
   autoNextLabel: '連播下一章',
   sleepTimerOff: '定時',
+  sleepTimerChapter: '本章結束',
   sleepTimerActive: (minutes) => `${minutes}分`,
   sleepTimerAria: '睡眠定時器',
   downloadAllBooksButton: '下載全本 66 卷離線',
   downloadingAllProgress: (done, total) => `正在快取 ${done} / ${total}…`,
   allBooksCachedLabel: '全本 66 卷已離線儲存',
   allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份離線檔案快取。`,
+  readingPlansButton: '讀經計畫',
+  readingPlansTitle: '每日讀經計畫',
+  readingPlansSubtitle: '依照系統化進度離線研讀聖經，所有打卡進度皆私密儲存在您的瀏覽器本機。',
+  planDayLabel: (day) => `第 ${day} 天`,
+  planProgressSummary: (done, total) => `已完成 ${done} / ${total} 天`,
+  planNextUpLabel: '今日進度',
+  planMarkDone: '標記完成',
+  planCompletedBadge: '已完成',
+  planSelectAria: (title) => `選擇讀經計畫：${title}`,
+  planMetadata: {
+    gospels_30: { title: '30 天四福音書', subtitle: '馬太、馬可、路加、約翰福音（每日約 3 章）' },
+    psalms_proverbs_31: { title: '31 天詩篇與箴言', subtitle: '一個月讀完 150 篇詩篇與 31 章箴言' },
+    nt_90: { title: '90 天新約全書', subtitle: '馬太福音至啟示錄（每日約 3 章）' },
+    bible_year: { title: '365 天全年讀經', subtitle: '一年讀遍全本 66 卷、1,189 章聖經' },
+  },
+  noteVerseAria: (verse, hasNote) => (hasNote ? `編輯第 ${verse} 節研經筆記` : `新增第 ${verse} 節研經筆記`),
+  notePlaceholder: '寫下本節經文的個人靈修筆記或串珠參考…',
+  saveNoteButton: '儲存筆記',
+  deleteNoteButton: '刪除',
+  cancelNoteButton: '取消',
+  personalNoteLabel: '研經筆記',
+  notesTab: '筆記',
+  emptyNotes: '點擊任意經節旁的筆記圖示，即可在本機瀏覽器私密保存個人研經心得。',
+  clearNotesAria: '清除所有筆記',
+  removeNoteAria: '移除筆記',
+  exportBackupButton: '匯出備份 (.json)',
+  importBackupButton: '匯入備份',
+  backupExportedNotice: '已將閱讀紀錄、書籤、筆記與讀經計畫匯出為 JSON 備份。',
+  backupImportedNotice: (count) => `已從備份檔還原 ${count} 筆研經資料。`,
+  backupInvalidNotice: '備份檔格式無效，請選擇聖經之音匯出的 JSON 檔案。',
+  seoChapterDescription: (ref, translation) =>
+    `在聖經之音離線閱讀 ${ref}（${translation}）、多篇幅靈修導讀、裝置自然語音朗讀與個人研經筆記。`,
   historyTab: '閱讀紀錄',
   bookmarksTab: '經文書籤',
   emptyBookmarks: '點擊任意經節旁的書籤圖示，即可在瀏覽器本機私密收藏喜愛的經文。',
@@ -859,12 +952,45 @@ const ZH_CN_STRINGS: UiStrings = {
   audioModeScripture: '仅读经文',
   autoNextLabel: '连播下一章',
   sleepTimerOff: '定时',
+  sleepTimerChapter: '本章结束',
   sleepTimerActive: (minutes) => `${minutes}分`,
   sleepTimerAria: '睡眠定时器',
   downloadAllBooksButton: '下载全本 66 卷离线',
   downloadingAllProgress: (done, total) => `正在缓存 ${done} / ${total}…`,
   allBooksCachedLabel: '全本 66 卷已离线缓存',
   allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份离线文件缓存。`,
+  readingPlansButton: '读经计划',
+  readingPlansTitle: '每日读经计划',
+  readingPlansSubtitle: '按照系统化进度离线研读圣经，所有打卡进度均私密保存在您的浏览器本地。',
+  planDayLabel: (day) => `第 ${day} 天`,
+  planProgressSummary: (done, total) => `已完成 ${done} / ${total} 天`,
+  planNextUpLabel: '今日进度',
+  planMarkDone: '标记完成',
+  planCompletedBadge: '已完成',
+  planSelectAria: (title) => `选择读经计划：${title}`,
+  planMetadata: {
+    gospels_30: { title: '30 天四福音书', subtitle: '马太、马可、路加、约翰福音（每日约 3 章）' },
+    psalms_proverbs_31: { title: '31 天诗篇与箴言', subtitle: '一个月读完 150 篇诗篇与 31 章箴言' },
+    nt_90: { title: '90 天新约全书', subtitle: '马太福音至启示录（每日约 3 章）' },
+    bible_year: { title: '365 天全年读经', subtitle: '一年读遍全本 66 卷、1,189 章圣经' },
+  },
+  noteVerseAria: (verse, hasNote) => (hasNote ? `编辑第 ${verse} 节研经笔记` : `添加第 ${verse} 节研经笔记`),
+  notePlaceholder: '写下本节经文的个人灵修笔记或串珠参考…',
+  saveNoteButton: '保存笔记',
+  deleteNoteButton: '删除',
+  cancelNoteButton: '取消',
+  personalNoteLabel: '研经笔记',
+  notesTab: '笔记',
+  emptyNotes: '点击任意经节旁的笔记图标，即可在本地浏览器私密保存个人研经心得。',
+  clearNotesAria: '清除所有笔记',
+  removeNoteAria: '移除笔记',
+  exportBackupButton: '导出备份 (.json)',
+  importBackupButton: '导入备份',
+  backupExportedNotice: '已将阅读记录、书签、笔记与读经计划导出为 JSON 备份。',
+  backupImportedNotice: (count) => `已从备份文件恢复 ${count} 笔研经资料。`,
+  backupInvalidNotice: '备份文件格式无效，请选择圣经之音导出的 JSON 文件。',
+  seoChapterDescription: (ref, translation) =>
+    `在圣经之音离线阅读 ${ref}（${translation}）、多篇幅灵修导读、设备自然语音朗读与个人研经笔记。`,
   historyTab: '阅读记录',
   bookmarksTab: '经文书签',
   emptyBookmarks: '点击任意经节旁的书签图标，即可在浏览器本地私密收藏喜爱的经文。',

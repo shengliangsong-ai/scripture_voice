@@ -164,3 +164,43 @@ export interface VerseBookmark {
   lang: SupportedLang;
   savedAt: number;
 }
+
+export interface VerseNote {
+  id: string;
+  bookSlug: string;
+  chapter: number;
+  verse: number;
+  reference: string;
+  note: string;
+  lang: SupportedLang;
+  updatedAt: number;
+}
+
+export type ReadingPlanId = 'gospels_30' | 'psalms_proverbs_31' | 'nt_90' | 'bible_year';
+
+export interface ReadingPlanDay {
+  day: number;
+  passages: Array<{ bookSlug: string; chapter: number }>;
+}
+
+export interface ReadingPlanDefinition {
+  id: ReadingPlanId;
+  totalDays: number;
+  days: ReadingPlanDay[];
+}
+
+export interface ReadingPlanProgressState {
+  activePlanId: ReadingPlanId;
+  completedDayKeys: string[];
+  startedAt: number;
+}
+
+export interface StudyBackupPayload {
+  version: 1;
+  exportedAt: string;
+  history: ReadingHistoryItem[];
+  bookmarks: VerseBookmark[];
+  notes: VerseNote[];
+  readingPlans: ReadingPlanProgressState;
+}
+

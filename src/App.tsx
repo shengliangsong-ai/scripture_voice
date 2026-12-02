@@ -1,3 +1,4 @@
+import { CalendarCheck } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BibleSidebar } from './components/BibleSidebar';
 import { Header } from './components/Header';
@@ -13,6 +14,9 @@ const HistoryDrawer = lazy(() =>
 );
 const HowItWorksModal = lazy(() =>
   import('./components/HowItWorksModal').then((m) => ({ default: m.HowItWorksModal }))
+);
+const ReadingPlansModal = lazy(() =>
+  import('./components/ReadingPlansModal').then((m) => ({ default: m.ReadingPlansModal }))
 );
 import {
   DEFAULT_UI_LANGS,
@@ -39,13 +43,19 @@ import {
   DevotionalLength,
   ReaderFontSize,
   ReadingHistoryItem,
+  ReadingPlanId,
+  ReadingPlanProgressState,
+  StudyBackupPayload,
   SupportedLang,
   VerseBookmark,
+  VerseNote,
 } from './types/scripture';
 import {
+  buildChapterShareUrl,
   parseChapterSessionFromUrl,
   syncUrlToChapterSession,
 } from './utils/deepLink';
+import { syncChapterSeoMeta } from './utils/seoMeta';
 import {
   getNaturalVoicesForLanguage,
   pickNaturalOsVoice,
@@ -56,6 +66,8 @@ import {
 
 const HISTORY_STORAGE_KEY = 'scripture_voice_history_v1';
 const BOOKMARKS_STORAGE_KEY = 'scripture_voice_bookmarks_v1';
+const NOTES_STORAGE_KEY = 'scripture_voice_notes_v1';
+const READING_PLANS_STORAGE_KEY = 'scripture_voice_reading_plans_v1';
 const PREFS_STORAGE_KEY = 'scripture_voice_prefs_v1';
 
 interface StoredPrefs {
@@ -113,6 +125,46 @@ function readStoredBookmarks(): VerseBookmark[] {
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
+  }
+}
+
+function readStoredNotes(): VerseNote[] {
+  try {
+    const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+const DEFAULT_PLAN_PROGRESS: ReadingPlanProgressState = {
+  activePlanId: 'gospels_30',
+  completedDayKeys: [],
+  startedAt: Date.now(),
+};
+
+function readStoredReadingPlanProgress(): ReadingPlanProgressState {
+  try {
+    const raw = localStorage.getItem(READING_PLANS_STORAGE_KEY);
+    if (!raw) return DEFAULT_PLAN_PROGRESS;
+    const parsed = JSON.parse(raw) as Partial<ReadingPlanProgressState>;
+    const validIds: ReadingPlanId[] = ['gospels_30', 'psalms_proverbs_31', 'nt_90', 'bible_year'];
+    const activePlanId =
+      parsed.activePlanId && validIds.includes(parsed.activePlanId)
+        ? parsed.activePlanId
+        : 'gospels_30';
+    const completedDayKeys = Array.isArray(parsed.completedDayKeys)
+      ? parsed.completedDayKeys.filter((k): k is string => typeof k === 'string')
+      : [];
+    return {
+      activePlanId,
+      completedDayKeys,
+      startedAt: typeof parsed.startedAt === 'number' ? parsed.startedAt : Date.now(),
+    };
+  } catch {
+    return DEFAULT_PLAN_PROGRESS;
   }
 }
 
@@ -257,9 +309,21 @@ export default function App() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState<boolean>(false);
+  const [isReadingPlansOpen, setIsReadingPlansOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return new URLSearchParams(window.location.search).get('view') === 'plans';
+    } catch {
+      return false;
+    }
+  });
 
   const [history, setHistory] = useState<ReadingHistoryItem[]>(() => readStoredHistory());
   const [bookmarks, setBookmarks] = useState<VerseBookmark[]>(() => readStoredBookmarks());
+  const [notes, setNotes] = useState<VerseNote[]>(() => readStoredNotes());
+  const [readingPlanProgress, setReadingPlanProgress] = useState<ReadingPlanProgressState>(() =>
+    readStoredReadingPlanProgress()
+  );
 
   const [activeAudio, setActiveAudio] = useState<{
     chapterKey: string;
@@ -503,8 +567,19 @@ export default function App() {
   useEffect(() => {
     const book = getBookBySlug(activeBookSlug);
     const uiStrings = getUiStrings(lang);
+    const langOpt = getLanguageOption(lang);
     const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}`;
-    document.title = `${ref} — ${uiStrings.appName}`;
+    const shareUrl = buildChapterShareUrl({
+      bookSlug: activeBookSlug,
+      chapter: activeChapter,
+      verse: highlightVerse,
+      lang,
+    });
+    syncChapterSeoMeta({
+      title: `${ref} — ${uiStrings.appName}`,
+      description: uiStrings.seoChapterDescription(ref, langOpt.translationName),
+      canonicalUrl: shareUrl,
+    });
     syncUrlToChapterSession(
       { bookSlug: activeBookSlug, chapter: activeChapter, verse: highlightVerse, lang },
       'replace'
@@ -646,6 +721,146 @@ export default function App() {
     persistBookmarks([]);
   };
 
+  const persistNotes = (next: VerseNote[]) => {
+    setNotes(next);
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleSaveVerseNote = (v: { verse: number; text: string }, rawNote: string) => {
+    const trimmed = rawNote.trim();
+    const id = `${activeBookSlug}_${activeChapter}_${v.verse}_${lang}`;
+    if (!trimmed) {
+      persistNotes(notes.filter((n) => n.id !== id));
+      return;
+    }
+    const book = getBookBySlug(activeBookSlug);
+    const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}:${v.verse}`;
+    const nextItem: VerseNote = {
+      id,
+      bookSlug: activeBookSlug,
+      chapter: activeChapter,
+      verse: v.verse,
+      reference: ref,
+      note: trimmed,
+      lang,
+      updatedAt: Date.now(),
+    };
+    persistNotes([nextItem, ...notes.filter((n) => n.id !== id)].slice(0, 300));
+  };
+
+  const handleDeleteVerseNote = (verseNumber: number) => {
+    const id = `${activeBookSlug}_${activeChapter}_${verseNumber}_${lang}`;
+    persistNotes(notes.filter((n) => n.id !== id));
+  };
+
+  const handleRemoveNoteById = (id: string) => {
+    persistNotes(notes.filter((n) => n.id !== id));
+  };
+
+  const handleClearNotes = () => {
+    persistNotes([]);
+  };
+
+  const persistReadingPlanProgress = (next: ReadingPlanProgressState) => {
+    setReadingPlanProgress(next);
+    try {
+      localStorage.setItem(READING_PLANS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleSelectReadingPlan = (planId: ReadingPlanId) => {
+    persistReadingPlanProgress({
+      ...readingPlanProgress,
+      activePlanId: planId,
+    });
+  };
+
+  const handleTogglePlanDayCompleted = (planId: ReadingPlanId, day: number) => {
+    const key = `${planId}:${day}`;
+    const exists = readingPlanProgress.completedDayKeys.includes(key);
+    const completedDayKeys = exists
+      ? readingPlanProgress.completedDayKeys.filter((k) => k !== key)
+      : [...readingPlanProgress.completedDayKeys, key];
+    persistReadingPlanProgress({
+      ...readingPlanProgress,
+      completedDayKeys,
+    });
+  };
+
+  const handleExportStudyBackup = () => {
+    const payload: StudyBackupPayload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      history,
+      bookmarks,
+      notes,
+      readingPlans: readingPlanProgress,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `scripture_voice_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportStudyBackup = (jsonText: string): { ok: boolean; count: number } => {
+    try {
+      const parsed = JSON.parse(jsonText) as Partial<StudyBackupPayload>;
+      if (!parsed || parsed.version !== 1) return { ok: false, count: 0 };
+
+      let restoredCount = 0;
+      if (Array.isArray(parsed.history)) {
+        const mergedHistory = [...parsed.history, ...history]
+          .filter((item, idx, arr) => item?.id && arr.findIndex((x) => x.id === item.id) === idx)
+          .slice(0, 30);
+        setHistory(mergedHistory);
+        localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(mergedHistory));
+        restoredCount += parsed.history.length;
+      }
+      if (Array.isArray(parsed.bookmarks)) {
+        const mergedBookmarks = [...parsed.bookmarks, ...bookmarks]
+          .filter((bm, idx, arr) => bm?.id && arr.findIndex((x) => x.id === bm.id) === idx)
+          .slice(0, 100);
+        persistBookmarks(mergedBookmarks);
+        restoredCount += parsed.bookmarks.length;
+      }
+      if (Array.isArray(parsed.notes)) {
+        const mergedNotes = [...parsed.notes, ...notes]
+          .filter((n, idx, arr) => n?.id && arr.findIndex((x) => x.id === n.id) === idx)
+          .slice(0, 300);
+        persistNotes(mergedNotes);
+        restoredCount += parsed.notes.length;
+      }
+      if (parsed.readingPlans && Array.isArray(parsed.readingPlans.completedDayKeys)) {
+        const mergedKeys = Array.from(
+          new Set([
+            ...readingPlanProgress.completedDayKeys,
+            ...parsed.readingPlans.completedDayKeys.filter((k): k is string => typeof k === 'string'),
+          ])
+        );
+        persistReadingPlanProgress({
+          activePlanId: parsed.readingPlans.activePlanId ?? readingPlanProgress.activePlanId,
+          completedDayKeys: mergedKeys,
+          startedAt: parsed.readingPlans.startedAt ?? readingPlanProgress.startedAt,
+        });
+        restoredCount += parsed.readingPlans.completedDayKeys.length;
+      }
+      return { ok: true, count: restoredCount };
+    } catch {
+      return { ok: false, count: 0 };
+    }
+  };
+
   const handleCacheBookOffline = async () => {
     if (isCachingBook) return;
     setIsCachingBook(true);
@@ -683,6 +898,16 @@ export default function App() {
       .filter((b) => b.bookSlug === activeBookSlug && b.chapter === activeChapter && b.lang === lang)
       .map((b) => b.verse)
   );
+
+  const activeVerseNotes = useMemo(() => {
+    const map: Record<number, VerseNote> = {};
+    for (const n of notes) {
+      if (n.bookSlug === activeBookSlug && n.chapter === activeChapter && n.lang === lang) {
+        map[n.verse] = n;
+      }
+    }
+    return map;
+  }, [notes, activeBookSlug, activeChapter, lang]);
 
   const ui = getUiStrings(lang);
 
@@ -759,9 +984,20 @@ export default function App() {
                 );
               })}
             </div>
-            <span className="text-[11px] text-bible-500 tabular-nums">
-              {ui.offlineArchiveBadge} · v{__APP_VERSION__} ({__BUILD_TIME__})
-            </span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsReadingPlansOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 hover:text-bible-900 underline decoration-bible-400 underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                <CalendarCheck className="w-3.5 h-3.5 text-bible-700" />
+                <span>{ui.readingPlansButton}</span>
+              </button>
+              <span aria-hidden="true">·</span>
+              <span className="text-[11px] text-bible-500 tabular-nums">
+                {ui.offlineArchiveBadge} · v{__APP_VERSION__} ({__BUILD_TIME__})
+              </span>
+            </div>
           </div>
 
           {audioNotice && (
@@ -813,6 +1049,9 @@ export default function App() {
                 onFontSizeChange={setFontSize}
                 bookmarkedVerses={activeBookmarkedVerses}
                 onToggleBookmarkVerse={handleToggleBookmarkVerse}
+                verseNotes={activeVerseNotes}
+                onSaveVerseNote={handleSaveVerseNote}
+                onDeleteVerseNote={handleDeleteVerseNote}
                 onCacheBookOffline={handleCacheBookOffline}
                 isCachingBook={isCachingBook}
                 onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
@@ -839,6 +1078,7 @@ export default function App() {
             lang={lang}
             chapterKey={activeAudio.chapterKey}
             title={activeAudio.title}
+            artworkUrl={bundle?.artwork?.url}
             segments={activeAudio.segments}
             startVerse={activeAudio.startVerse}
             playRequestId={activeAudio.playRequestId}
@@ -867,6 +1107,7 @@ export default function App() {
             isOpen={isHistoryOpen}
             items={history}
             bookmarks={bookmarks}
+            notes={notes}
             onClose={() => setIsHistoryOpen(false)}
             onSelect={(item) => {
               setLang(item.lang);
@@ -876,9 +1117,29 @@ export default function App() {
               setLang(bm.lang);
               navigateToChapter(bm.bookSlug, bm.chapter, bm.verse);
             }}
+            onSelectNote={(n) => {
+              setLang(n.lang);
+              navigateToChapter(n.bookSlug, n.chapter, n.verse);
+            }}
             onRemoveBookmark={handleRemoveBookmark}
+            onRemoveNote={handleRemoveNoteById}
             onClear={handleClearHistory}
             onClearBookmarks={handleClearBookmarks}
+            onClearNotes={handleClearNotes}
+            onExportBackup={handleExportStudyBackup}
+            onImportBackup={handleImportStudyBackup}
+          />
+        )}
+
+        {isReadingPlansOpen && (
+          <ReadingPlansModal
+            lang={lang}
+            isOpen={isReadingPlansOpen}
+            progress={readingPlanProgress}
+            onSelectPlan={handleSelectReadingPlan}
+            onToggleDayCompleted={handleTogglePlanDayCompleted}
+            onOpenPassage={(slug, ch) => navigateToChapter(slug, ch)}
+            onClose={() => setIsReadingPlansOpen(false)}
           />
         )}
 
