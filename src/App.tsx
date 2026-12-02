@@ -25,10 +25,11 @@ import {
 } from './data/bibleBooks';
 import { getUiStrings } from './data/uiStrings';
 import {
-  ALL_BOOKS_CACHED_STORAGE_KEY,
   LoadedChapterBundle,
   bibleDataService,
+  clearContentCaches,
   getAvailableLanguagesFromManifest,
+  hasAllBooksCachedForCurrentVersion,
   loadChapterBundle,
   precacheBookChapters,
   precacheEntireBible,
@@ -246,13 +247,9 @@ export default function App() {
     completed: number;
     total: number;
   } | null>(null);
-  const [allBooksCached, setAllBooksCached] = useState<boolean>(() => {
-    try {
-      return Boolean(localStorage.getItem(ALL_BOOKS_CACHED_STORAGE_KEY));
-    } catch {
-      return false;
-    }
-  });
+  const [allBooksCached, setAllBooksCached] = useState<boolean>(() =>
+    hasAllBooksCachedForCurrentVersion()
+  );
   const [loadError, setLoadError] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
@@ -789,7 +786,10 @@ export default function App() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => setReloadNonce((n) => n + 1)}
+                  onClick={() => {
+                    clearContentCaches();
+                    setReloadNonce((n) => n + 1);
+                  }}
                   className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium bg-bible-800 text-white rounded-md hover:bg-bible-900 transition-colors"
                 >
                   {ui.retryButton}

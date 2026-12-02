@@ -21,13 +21,16 @@ import {
 } from '../types/scripture';
 import {
   bibleDataService,
+  clearAllBibleDataCaches,
   getAvailableChapterKeysFromManifest,
   getAvailableLanguagesFromManifest,
   getCachedBook,
   getCachedManifest,
+  getDataVersion,
   loadBook,
   loadFullSearchIndex,
   loadManifest,
+  withDataVersion,
 } from './bibleDataService';
 
 export {
@@ -59,6 +62,12 @@ const bookContentInFlight = new Map<string, Promise<BookContentBundle | null>>()
 const chapterBundleCache = new Map<string, LoadedChapterBundle>();
 const chapterBundleInFlight = new Map<string, Promise<LoadedChapterBundle>>();
 
+export function clearContentCaches(): void {
+  bookContentCache.clear();
+  chapterBundleCache.clear();
+  clearAllBibleDataCaches();
+}
+
 async function loadBookContent(
   bookSlug: string,
   lang: SupportedLang
@@ -74,7 +83,7 @@ async function loadBookContent(
   const promise = (async (): Promise<BookContentBundle | null> => {
     try {
       const res = await fetch(
-        `/data/content/${encodeURIComponent(lang)}/${encodeURIComponent(bookSlug)}.json`
+        withDataVersion(`/data/content/${encodeURIComponent(lang)}/${encodeURIComponent(bookSlug)}.json`)
       );
       if (!res.ok) {
         if (res.status === 404) {
@@ -488,9 +497,9 @@ export async function loadChapterBundle(
         // Legacy fallback ONLY if per-book content file did not exist
         if (bookContent === null) {
           const [bibleRes, devRes, lyricsRes] = await Promise.all([
-            fetch(`/data/bible/${lang}/${key}.json`),
-            fetch(`/data/devotionals/${lang}/${key}.json`),
-            fetch(`/data/lyrics/${lang}/${key}.json`),
+            fetch(withDataVersion(`/data/bible/${lang}/${key}.json`)),
+            fetch(withDataVersion(`/data/devotionals/${lang}/${key}.json`)),
+            fetch(withDataVersion(`/data/lyrics/${lang}/${key}.json`)),
           ]);
 
           if (bibleRes.ok && devRes.ok && lyricsRes.ok) {
@@ -571,7 +580,6 @@ export async function loadChapterBundle(
         lyrics: fallbackLyrics,
         artwork,
       };
-      chapterBundleCache.set(cacheKey, fallbackBundle);
       return fallbackBundle;
     } finally {
       chapterBundleInFlight.delete(cacheKey);
@@ -667,6 +675,17 @@ export async function loadCompleteBookForExport(
 
 export const ALL_BOOKS_CACHED_STORAGE_KEY = 'scripture_voice_all_books_cached_v1';
 
+export function hasAllBooksCachedForCurrentVersion(): boolean {
+  try {
+    const raw = localStorage.getItem(ALL_BOOKS_CACHED_STORAGE_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as { dataVersion?: string };
+    return parsed?.dataVersion === getDataVersion();
+  } catch {
+    return false;
+  }
+}
+
 async function cacheFetchUrl(url: string, cacheName: string): Promise<boolean> {
   try {
     const res = await fetch(url);
@@ -689,7 +708,7 @@ export async function precacheEntireBible(
   const targetLangs = langs.length > 0 ? langs : (['en', 'zh-CN'] as SupportedLang[]);
 
   const tasks: Array<{ url: string; cacheName: string }> = [
-    { url: '/data/books-manifest.json', cacheName: 'scripture-data-cache' },
+    { url: withDataVersion('/data/books-manifest.json'), cacheName: 'scripture-books-cache' },
   ];
 
   const seenArtworkUrls = new Set<string>();
@@ -712,11 +731,14 @@ export async function precacheEntireBible(
 
   for (const book of manifest.books) {
     const slug = encodeURIComponent(book.bookSlug);
-    tasks.push({ url: `/data/books/${slug}.json`, cacheName: 'scripture-books-cache' });
+    tasks.push({
+      url: withDataVersion(`/data/books/${slug}.json`),
+      cacheName: 'scripture-books-cache',
+    });
     tasks.push({ url: `/data/images/books/${slug}.svg`, cacheName: 'scripture-data-cache' });
     for (const lang of targetLangs) {
       tasks.push({
-        url: `/data/content/${encodeURIComponent(lang)}/${slug}.json`,
+        url: withDataVersion(`/data/content/${encodeURIComponent(lang)}/${slug}.json`),
         cacheName: 'scripture-data-cache',
       });
     }
@@ -742,7 +764,12 @@ export async function precacheEntireBible(
     try {
       localStorage.setItem(
         ALL_BOOKS_CACHED_STORAGE_KEY,
-        JSON.stringify({ cachedAt: Date.now(), langs: targetLangs, cachedFiles })
+        JSON.stringify({
+          cachedAt: Date.now(),
+          dataVersion: getDataVersion(),
+          langs: targetLangs,
+          cachedFiles,
+        })
       );
     } catch {
       // Ignore storage quota errors

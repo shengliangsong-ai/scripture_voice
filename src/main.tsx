@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
+import { cleanupStaleDataCaches } from './utils/appRefresh';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -68,6 +69,7 @@ if (import.meta.env.DEV) {
     });
   }
 } else {
+  void cleanupStaleDataCaches();
   if ('serviceWorker' in navigator) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let refreshing = false;

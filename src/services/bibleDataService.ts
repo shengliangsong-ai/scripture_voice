@@ -26,6 +26,15 @@ const bookInFlight = new Map<string, Promise<BibleChapter[]>>();
 let fullIndexCache: SearchIndexEntry[] | null = null;
 let fullIndexInFlight: Promise<SearchIndexEntry[]> | null = null;
 
+export function getDataVersion(): string {
+  return typeof __DATA_VERSION__ === 'string' && __DATA_VERSION__ ? __DATA_VERSION__ : '1';
+}
+
+export function withDataVersion(url: string): string {
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}v=${encodeURIComponent(getDataVersion())}`;
+}
+
 async function fetchJsonChecked<T>(url: string, label: string): Promise<T> {
   const res = await fetch(url);
   if (!res.ok) {
@@ -120,7 +129,7 @@ export async function loadManifest(): Promise<BibleManifest> {
 
   manifestInFlight = (async () => {
     try {
-      const res = await fetch('/data/books-manifest.json');
+      const res = await fetch(withDataVersion('/data/books-manifest.json'));
       if (res.ok) {
         let parsed: BibleManifest;
         try {
@@ -183,7 +192,7 @@ export async function loadBook(bookSlug: string): Promise<BibleChapter[]> {
 
   const requestPromise = (async () => {
     try {
-      const url = `/data/books/${encodeURIComponent(slug)}.json`;
+      const url = withDataVersion(`/data/books/${encodeURIComponent(slug)}.json`);
       const res = await fetch(url);
       if (!res.ok) {
         // Legacy fallback when manifest came from monolithic index.json
