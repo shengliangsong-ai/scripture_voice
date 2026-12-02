@@ -42,6 +42,10 @@ import {
   VerseBookmark,
 } from './types/scripture';
 import {
+  parseChapterSessionFromUrl,
+  syncUrlToChapterSession,
+} from './utils/deepLink';
+import {
   getNaturalVoicesForLanguage,
   pickNaturalOsVoice,
   readSavedOsVoices,
@@ -112,11 +116,15 @@ function readStoredBookmarks(): VerseBookmark[] {
 }
 
 export default function App() {
+  const [initialUrlSession] = useState(() => parseChapterSessionFromUrl());
   const [initialPrefs] = useState<StoredPrefs>(() => readStoredPrefs());
   const [availableLangs, setAvailableLangs] = useState<SupportedLang[]>(DEFAULT_UI_LANGS);
-  const [lang, setLang] = useState<SupportedLang>(() =>
-    DEFAULT_UI_LANGS.includes(initialPrefs.lang as SupportedLang) ? initialPrefs.lang! : 'en'
-  );
+  const [lang, setLang] = useState<SupportedLang>(() => {
+    if (initialUrlSession.lang && DEFAULT_UI_LANGS.includes(initialUrlSession.lang)) {
+      return initialUrlSession.lang;
+    }
+    return DEFAULT_UI_LANGS.includes(initialPrefs.lang as SupportedLang) ? initialPrefs.lang! : 'en';
+  });
   const [devotionalLength, setDevotionalLength] = useState<DevotionalLength>(() =>
     DEVOTIONAL_LENGTHS.includes(initialPrefs.devotionalLength as DevotionalLength)
       ? initialPrefs.devotionalLength!
@@ -180,13 +188,14 @@ export default function App() {
         if (cancelled) return;
         const manifestLangs = getAvailableLanguagesFromManifest(manifest);
         setAvailableLangs(manifestLangs);
+        const preferredLang = initialUrlSession.lang ?? initialPrefs.lang;
         if (
-          initialPrefs.lang &&
-          SUPPORTED_LANGUAGES.some((l) => l.code === initialPrefs.lang) &&
-          manifestLangs.includes(initialPrefs.lang)
+          preferredLang &&
+          SUPPORTED_LANGUAGES.some((l) => l.code === preferredLang) &&
+          manifestLangs.includes(preferredLang)
         ) {
-          setLang(initialPrefs.lang);
-        } else if (manifestLangs.length > 0 && !manifestLangs.includes(initialPrefs.lang ?? 'en')) {
+          setLang(preferredLang);
+        } else if (manifestLangs.length > 0 && !manifestLangs.includes(preferredLang ?? 'en')) {
           setLang(manifestLangs[0]);
         }
       })
@@ -196,7 +205,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [initialPrefs.lang]);
+  }, [initialPrefs.lang, initialUrlSession.lang]);
 
   useEffect(() => {
     try {
@@ -217,9 +226,15 @@ export default function App() {
     }
   }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext]);
 
-  const [activeBookSlug, setActiveBookSlug] = useState<string>('john');
-  const [activeChapter, setActiveChapter] = useState<number>(3);
-  const [highlightVerse, setHighlightVerse] = useState<number | undefined>(undefined);
+  const [activeBookSlug, setActiveBookSlug] = useState<string>(
+    () => initialUrlSession.bookSlug ?? 'john'
+  );
+  const [activeChapter, setActiveChapter] = useState<number>(
+    () => initialUrlSession.chapter ?? 3
+  );
+  const [highlightVerse, setHighlightVerse] = useState<number | undefined>(
+    () => initialUrlSession.verse
+  );
   const [spokenVerse, setSpokenVerse] = useState<number | undefined>(undefined);
 
   const [bundle, setBundle] = useState<LoadedChapterBundle | null>(null);
@@ -488,13 +503,45 @@ export default function App() {
     }
   }, [lang, devotionalLength, audioMode, bundle, activeBookSlug, activeChapter, buildLiveSegments]);
 
-  const navigateToChapter = useCallback((bookSlug: string, chapter: number, verse?: number) => {
-    setActiveBookSlug(bookSlug);
-    setActiveChapter(chapter);
-    setHighlightVerse(verse);
-    setSpokenVerse(undefined);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  useEffect(() => {
+    const book = getBookBySlug(activeBookSlug);
+    const uiStrings = getUiStrings(lang);
+    const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}`;
+    document.title = `${ref} — ${uiStrings.appName}`;
+    syncUrlToChapterSession(
+      { bookSlug: activeBookSlug, chapter: activeChapter, verse: highlightVerse, lang },
+      'replace'
+    );
+  }, [activeBookSlug, activeChapter, highlightVerse, lang]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const parsed = parseChapterSessionFromUrl();
+      if (parsed.bookSlug) {
+        setActiveBookSlug(parsed.bookSlug);
+        setActiveChapter(parsed.chapter ?? 1);
+        setHighlightVerse(parsed.verse);
+        setSpokenVerse(undefined);
+      }
+      if (parsed.lang) {
+        setLang(parsed.lang);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  const navigateToChapter = useCallback(
+    (bookSlug: string, chapter: number, verse?: number) => {
+      setActiveBookSlug(bookSlug);
+      setActiveChapter(chapter);
+      setHighlightVerse(verse);
+      setSpokenVerse(undefined);
+      syncUrlToChapterSession({ bookSlug, chapter, verse, lang }, 'push');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [lang]
+  );
 
   const handleChapterFinishedNext = useCallback(() => {
     const next = getAdjacentChapter(activeBookSlug, activeChapter, 'next');

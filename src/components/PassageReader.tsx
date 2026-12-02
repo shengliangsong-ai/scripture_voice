@@ -13,6 +13,7 @@ import {
   Headphones,
   Image,
   Languages,
+  Link2,
   Music,
   Play,
   Share2,
@@ -24,6 +25,7 @@ import { getAdjacentChapter, getChapterArtwork, getChapterVideo, getLanguageOpti
 import { getUiStrings } from '../data/uiStrings';
 import { loadCompleteBookForExport, LoadedChapterBundle } from '../services/offlineDataService';
 import { DevotionalLength, ReaderFontSize } from '../types/scripture';
+import { buildChapterShareUrl } from '../utils/deepLink';
 import { pickNaturalOsVoice } from '../utils/speechVoices';
 import {
   buildPlainTextPassage,
@@ -121,6 +123,16 @@ export function PassageReader({
   const programmaticSeekAtRef = useRef<number>(0);
   const wasPodcastPlayingRef = useRef<boolean>(false);
   const reference = `${scripture.bookName} ${scripture.chapter}`;
+  const shareUrl = useMemo(
+    () =>
+      buildChapterShareUrl({
+        bookSlug: scripture.bookSlug,
+        chapter: scripture.chapter,
+        verse: highlightVerse,
+        lang: scripture.lang,
+      }),
+    [scripture.bookSlug, scripture.chapter, highlightVerse, scripture.lang]
+  );
   const localizedCaption =
     ui.artworkCaptions[artworkKey] ?? `${ui.offlinePlateLabel} · ${reference}`;
   const activeDevotional =
@@ -417,6 +429,16 @@ export function PassageReader({
     }
   };
 
+  const handleCopyLink = async () => {
+    setShareMenuOpen(false);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      notify(ui.copiedLinkNotice(shareUrl));
+    } catch {
+      notify(ui.clipboardUnavailableNotice);
+    }
+  };
+
   const handleNativeShare = async () => {
     setShareMenuOpen(false);
     const plain = buildPlainTextPassage(
@@ -430,6 +452,7 @@ export function PassageReader({
         await navigator.share({
           title: `${reference} — ${ui.appName}`,
           text: plain.slice(0, 800),
+          url: shareUrl,
         });
         return;
       } catch {
@@ -563,6 +586,17 @@ export function PassageReader({
                 <span>{ui.nextButton}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
+
+              <button
+                type="button"
+                onClick={() => void handleCopyLink()}
+                title={shareUrl}
+                aria-label={`${ui.copyLinkButton}: ${shareUrl}`}
+                className="no-print inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-700 bg-white border border-bible-200 rounded-md hover:bg-bible-100 transition-colors whitespace-nowrap"
+              >
+                <Link2 className="w-3.5 h-3.5 text-bible-600" />
+                <span>{ui.copyLinkButton}</span>
+              </button>
             </div>
 
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-bible-900 text-balance">
@@ -638,7 +672,21 @@ export function PassageReader({
               </button>
 
               {shareMenuOpen && (
-                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-56 bg-white border border-bible-200 rounded-lg shadow-lg py-1 z-30">
+                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-64 bg-white border border-bible-200 rounded-lg shadow-lg py-1 z-30">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyLink()}
+                    className="w-full flex items-start gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-900 hover:bg-bible-50 transition-colors"
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-bible-700 mt-0.5 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block font-medium">{ui.copySessionLink}</span>
+                      <span className="block text-[11px] font-mono text-bible-500 truncate">
+                        {shareUrl.replace(/^https?:\/\/[^/]+/, '')}
+                      </span>
+                    </span>
+                  </button>
+                  <div className="my-1 border-t border-bible-100" />
                   <button
                     type="button"
                     onClick={() => void handleCopyRich()}

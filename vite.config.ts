@@ -58,6 +58,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           skipWaiting: true,
           clientsClaim: true,
+          ignoreURLParametersMatching: [/^book$/, /^chapter$/, /^verse$/, /^lang$/, /^ref$/, /^utm_/, /^fbclid$/],
           globPatterns: [
             '**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2}',
             'data/books-manifest.json',

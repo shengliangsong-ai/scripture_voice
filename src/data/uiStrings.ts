@@ -103,6 +103,9 @@ export interface UiStrings {
   copyRichText: string;
   copyPlainText: string;
   shareViaDevice: string;
+  copyLinkButton: string;
+  copySessionLink: string;
+  copiedLinkNotice: (url: string) => string;
   exportPdf: string;
   downloadBookPdfButton: string;
   exportBookPdf: (bookName: string) => string;
@@ -271,6 +274,9 @@ const EN_STRINGS: UiStrings = {
   copyRichText: 'Copy Rich Text & Image',
   copyPlainText: 'Copy Plain Text',
   shareViaDevice: 'Share via Device…',
+  copyLinkButton: 'Copy Link',
+  copySessionLink: 'Copy Session Link (URI)',
+  copiedLinkNotice: (url) => `Copied shareable link: ${url}`,
   exportPdf: 'Export Study Sheet (PDF)',
   downloadBookPdfButton: 'Book PDF',
   exportBookPdf: (bookName) => `Download Complete ${bookName} (PDF)`,
@@ -526,6 +532,9 @@ const ZH_TW_STRINGS: UiStrings = {
   copyRichText: '複製富文本與插畫',
   copyPlainText: '複製純文字',
   shareViaDevice: '透過裝置分享…',
+  copyLinkButton: '複製連結',
+  copySessionLink: '複製章節分享連結 (URI)',
+  copiedLinkNotice: (url) => `已複製章節分享連結：${url}`,
   exportPdf: '匯出靈修講義 (PDF)',
   downloadBookPdfButton: '整卷 PDF',
   exportBookPdf: (bookName) => `下載完整《${bookName}》(PDF)`,
@@ -781,6 +790,9 @@ const ZH_CN_STRINGS: UiStrings = {
   copyRichText: '复制富文本与插画',
   copyPlainText: '复制纯文本',
   shareViaDevice: '通过设备分享…',
+  copyLinkButton: '复制链接',
+  copySessionLink: '复制章节分享链接 (URI)',
+  copiedLinkNotice: (url) => `已复制章节分享链接：${url}`,
   exportPdf: '导出灵修讲义 (PDF)',
   downloadBookPdfButton: '整卷 PDF',
   exportBookPdf: (bookName) => `下载完整《${bookName}》(PDF)`,
