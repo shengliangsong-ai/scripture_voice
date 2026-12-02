@@ -14,9 +14,13 @@ export function usePWAInstall() {
 
   useEffect(() => {
     const standaloneMq = window.matchMedia('(display-mode: standalone)');
+    const minimalUiMq = window.matchMedia('(display-mode: minimal-ui)');
+    const wcoMq = window.matchMedia('(display-mode: window-controls-overlay)');
     const checkStandalone = () => {
       const standalone =
         standaloneMq.matches ||
+        minimalUiMq.matches ||
+        wcoMq.matches ||
         (window.navigator as unknown as { standalone?: boolean }).standalone === true;
       setIsInstalled(standalone);
     };

@@ -1,6 +1,8 @@
-import { BookOpen, Cpu, Globe2, HardDrive, Headphones, Search, X } from 'lucide-react';
+import { BookOpen, Cpu, Globe2, HardDrive, Headphones, RefreshCw, Search, X } from 'lucide-react';
+import { useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { SupportedLang } from '../types/scripture';
+import { reloadLatestAppVersion } from '../utils/appRefresh';
 
 interface HowItWorksModalProps {
   lang: SupportedLang;
@@ -9,10 +11,21 @@ interface HowItWorksModalProps {
 }
 
 export function HowItWorksModal({ lang, isOpen, onClose }: HowItWorksModalProps) {
+  const [isRefreshing, setIsRefreshing] = useState(false);
   if (!isOpen) return null;
   const ui = getUiStrings(lang);
   const hw = ui.howItWorks;
   const cardIcons = [BookOpen, Search, Headphones, HardDrive];
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await reloadLatestAppVersion();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -88,9 +101,22 @@ export function HowItWorksModal({ lang, isOpen, onClose }: HowItWorksModalProps)
             </pre>
           </div>
 
-          <p className="text-[11px] text-bible-500 text-right font-mono tabular-nums pt-1">
-            v{__APP_VERSION__} · {__BUILD_TIME__}
-          </p>
+          <div className="flex items-center justify-end gap-3 pt-1">
+            <span className="text-[11px] text-bible-500 font-mono tabular-nums">
+              v{__APP_VERSION__} · {__BUILD_TIME__}
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleRefresh()}
+              disabled={isRefreshing}
+              aria-label={ui.refreshAppAria}
+              title={ui.refreshAppTooltip}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 disabled:opacity-60 rounded-md transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-bible-700 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span>{isRefreshing ? ui.refreshingAppLabel : ui.refreshAppButton}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,8 +1,9 @@
-import { Download, ExternalLink, Laptop, Share, Smartphone, X } from 'lucide-react';
+import { Download, ExternalLink, Laptop, RefreshCw, Share, Smartphone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { SupportedLang } from '../types/scripture';
+import { reloadLatestAppVersion } from '../utils/appRefresh';
 
 interface PWAInstallButtonProps {
   lang: SupportedLang;
@@ -11,6 +12,7 @@ interface PWAInstallButtonProps {
 export function PWAInstallButton({ lang }: PWAInstallButtonProps) {
   const { isInstallable, isInstalled, isIOS, isInIframe, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'desktop' | 'mobile'>(isIOS ? 'mobile' : 'desktop');
   const ui = getUiStrings(lang);
 
@@ -29,8 +31,30 @@ export function PWAInstallButton({ lang }: PWAInstallButtonProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showGuide]);
 
+  const handleRefreshApp = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await reloadLatestAppVersion();
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
   if (isInstalled) {
-    return null;
+    return (
+      <button
+        type="button"
+        onClick={() => void handleRefreshApp()}
+        disabled={isRefreshing}
+        aria-label={ui.refreshAppAria}
+        title={ui.refreshAppTooltip}
+        className="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 text-xs font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 text-bible-700 shrink-0 ${isRefreshing ? 'animate-spin' : ''}`} />
+        <span>{isRefreshing ? ui.refreshingAppLabel : ui.refreshAppButton}</span>
+      </button>
+    );
   }
 
   const handleClick = () => {

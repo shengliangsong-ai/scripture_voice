@@ -182,6 +182,10 @@ export interface UiStrings {
   offlineBanner: string;
   installApp: string;
   addToHome: string;
+  refreshAppButton: string;
+  refreshingAppLabel: string;
+  refreshAppAria: string;
+  refreshAppTooltip: string;
   voiceTimbres: Record<NarratorVoice, string>;
   artworkCaptions: Record<string, string>;
   howItWorks: HowItWorksStrings;
@@ -351,6 +355,10 @@ const EN_STRINGS: UiStrings = {
   offlineBanner: 'Offline Mode · Using local cached scripture',
   installApp: 'Install App',
   addToHome: 'Add to Home',
+  refreshAppButton: 'Refresh',
+  refreshingAppLabel: 'Updating…',
+  refreshAppAria: 'Reload latest app version',
+  refreshAppTooltip: 'Check for updates and reload the latest version',
   voiceTimbres: {
     Fenrir: 'Warm Baritone',
     Kore: 'Clear Alto',
@@ -602,6 +610,10 @@ const ZH_TW_STRINGS: UiStrings = {
   offlineBanner: '離線模式 · 正在使用本地快取經文',
   installApp: '安裝應用程式',
   addToHome: '加入主畫面',
+  refreshAppButton: '重新整理',
+  refreshingAppLabel: '更新中…',
+  refreshAppAria: '檢查並重新載入最新版本',
+  refreshAppTooltip: '檢查應用程式更新並重新載入最新版本',
   voiceTimbres: {
     Fenrir: '沉穩男中音',
     Kore: '清澈女中音',
@@ -853,6 +865,10 @@ const ZH_CN_STRINGS: UiStrings = {
   offlineBanner: '离线模式 · 正在使用本地缓存经文',
   installApp: '安装应用',
   addToHome: '添加到主屏幕',
+  refreshAppButton: '刷新版本',
+  refreshingAppLabel: '更新中…',
+  refreshAppAria: '检查并加载最新版本',
+  refreshAppTooltip: '检查应用更新并刷新加载最新版本',
   voiceTimbres: {
     Fenrir: '沉稳男中音',
     Kore: '清澈女中音',

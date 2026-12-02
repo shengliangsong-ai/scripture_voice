@@ -84,6 +84,13 @@ if (import.meta.env.DEV) {
     onRegisteredSW(_swUrl, registration) {
       if (registration) {
         void registration.update();
+        let lastCheck = Date.now();
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && Date.now() - lastCheck > 60_000) {
+            lastCheck = Date.now();
+            void registration.update();
+          }
+        });
       }
     },
   });
