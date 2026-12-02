@@ -1,4 +1,4 @@
-import { BookOpen, Clock, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Bookmark, BookOpen, Clock, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import {
   DEFAULT_UI_LANGS,
   DEVOTIONAL_LENGTHS,
@@ -22,8 +22,10 @@ interface HeaderProps {
   onToggleDesktopSidebar: () => void;
   onOpenMobileSidebar: () => void;
   onOpenHistory: () => void;
+  onOpenBookmarks: () => void;
   onOpenHowItWorks: () => void;
   historyCount: number;
+  bookmarksCount: number;
 }
 
 export function Header({
@@ -40,8 +42,10 @@ export function Header({
   onToggleDesktopSidebar,
   onOpenMobileSidebar,
   onOpenHistory,
+  onOpenBookmarks,
   onOpenHowItWorks,
   historyCount,
+  bookmarksCount,
 }: HeaderProps) {
   const ui = getUiStrings(lang);
   const visibleLanguages = SUPPORTED_LANGUAGES.filter(
@@ -150,17 +154,33 @@ export function Header({
             </label>
           </div>
 
-          {/* Right: Install, History & Architecture Modal */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: Install, Bookmarks, History & Architecture Modal */}
+          <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton lang={lang} />
 
             <button
               type="button"
+              onClick={onOpenBookmarks}
+              aria-label={ui.bookmarksButton}
+              title={ui.bookmarksButton}
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+            >
+              <Bookmark className="w-4 h-4 text-bible-700" />
+              <span className="hidden sm:inline">{ui.bookmarksButton}</span>
+              {bookmarksCount > 0 && (
+                <span className="text-bible-500 tabular-nums">({bookmarksCount})</span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={onOpenHistory}
-              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-bible-800 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              aria-label={ui.historyButton}
+              title={ui.historyButton}
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               <Clock className="w-4 h-4 text-bible-700" />
-              <span>{ui.historyButton}</span>
+              <span className="hidden sm:inline">{ui.historyButton}</span>
               {historyCount > 0 && (
                 <span className="text-bible-500 tabular-nums">({historyCount})</span>
               )}
@@ -169,10 +189,12 @@ export function Header({
             <button
               type="button"
               onClick={onOpenHowItWorks}
-              className="inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium text-bible-800 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              aria-label={ui.howItWorksButton}
+              title={ui.howItWorksButton}
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               <HelpCircle className="w-4 h-4 text-bible-700" />
-              <span className="hidden sm:inline">{ui.howItWorksButton}</span>
+              <span className="hidden xl:inline">{ui.howItWorksButton}</span>
             </button>
           </div>
         </div>

@@ -11,6 +11,7 @@ import {
   Film,
   HardDriveDownload,
   Headphones,
+  Highlighter,
   Image,
   Languages,
   Link2,
@@ -25,7 +26,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getAdjacentChapter, getChapterArtwork, getChapterVideo, getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { loadCompleteBookForExport, LoadedChapterBundle } from '../services/offlineDataService';
-import { DevotionalLength, ReaderFontSize, VerseNote } from '../types/scripture';
+import {
+  DevotionalLength,
+  HighlightColor,
+  ReaderFontSize,
+  VerseHighlight,
+  VerseNote,
+} from '../types/scripture';
 import { buildChapterShareUrl } from '../utils/deepLink';
 import { pickNaturalOsVoice } from '../utils/speechVoices';
 import {
@@ -52,6 +59,8 @@ interface PassageReaderProps {
   onFontSizeChange: (size: ReaderFontSize) => void;
   bookmarkedVerses: Set<number>;
   onToggleBookmarkVerse: (verse: { verse: number; text: string }) => void;
+  verseHighlights: Record<number, VerseHighlight>;
+  onSetVerseHighlight: (verse: { verse: number; text: string }, color: HighlightColor | null) => void;
   verseNotes: Record<number, VerseNote>;
   onSaveVerseNote: (verse: { verse: number; text: string }, note: string) => void;
   onDeleteVerseNote: (verseNumber: number) => void;
@@ -91,6 +100,8 @@ export function PassageReader({
   onFontSizeChange,
   bookmarkedVerses,
   onToggleBookmarkVerse,
+  verseHighlights,
+  onSetVerseHighlight,
   verseNotes,
   onSaveVerseNote,
   onDeleteVerseNote,
@@ -122,6 +133,8 @@ export function PassageReader({
   const [videoNarratedVerseIndex, setVideoNarratedVerseIndex] = useState<number | null>(null);
   const [editingNoteVerse, setEditingNoteVerse] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+  const [highlightPickerVerse, setHighlightPickerVerse] = useState<number | null>(null);
+  const [copiedVerseNum, setCopiedVerseNum] = useState<number | null>(null);
 
   const printableRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
@@ -317,6 +330,8 @@ export function PassageReader({
     setIsVideoPlaying(false);
     setEditingNoteVerse(null);
     setNoteDraft('');
+    setHighlightPickerVerse(null);
+    setCopiedVerseNum(null);
     cancelStandaloneVideoSpeech();
   }, [artwork?.url, videoAsset, scripture.bookSlug, scripture.chapter, cancelStandaloneVideoSpeech]);
 
@@ -398,8 +413,12 @@ export function PassageReader({
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
-      if (shareMenuRef.current && !shareMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as HTMLElement | null;
+      if (shareMenuRef.current && !shareMenuRef.current.contains(target)) {
         setShareMenuOpen(false);
+      }
+      if (target && !target.closest('[data-highlight-picker]')) {
+        setHighlightPickerVerse(null);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -411,6 +430,26 @@ export function PassageReader({
     window.setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 2800);
+  };
+
+  const handleCopySingleVerse = async (v: { verse: number; text: string }) => {
+    const verseUrl = buildChapterShareUrl({
+      bookSlug: scripture.bookSlug,
+      chapter: scripture.chapter,
+      verse: v.verse,
+      lang: scripture.lang,
+    });
+    const formatted = `“${v.text}” — ${reference}:${v.verse} (${scripture.translation})\n${verseUrl}`;
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedVerseNum(v.verse);
+      notify(ui.copiedVerseNotice);
+      window.setTimeout(() => {
+        setCopiedVerseNum((prev) => (prev === v.verse ? null : prev));
+      }, 2000);
+    } catch {
+      notify(ui.clipboardUnavailableNotice);
+    }
   };
 
   const handleCopyRich = async () => {
@@ -1072,9 +1111,23 @@ export function PassageReader({
                 const isSearchHit = highlightVerse === v.verse;
                 const isSpoken = activeSpokenVerse === v.verse;
                 const isBookmarked = bookmarkedVerses.has(v.verse);
+                const savedHighlight = verseHighlights[v.verse];
                 const savedNote = verseNotes[v.verse];
                 const isEditingNote = editingNoteVerse === v.verse;
+                const isPickerOpen = highlightPickerVerse === v.verse;
                 const secondaryText = isBilingual ? secondaryVerseMap.get(v.verse) : undefined;
+                const highlightBgClass = isSpoken
+                  ? 'bg-bible-100 ring-1 ring-bible-300'
+                  : savedHighlight?.color === 'amber'
+                  ? 'bg-amber-100/75 ring-1 ring-amber-300/70'
+                  : savedHighlight?.color === 'sage'
+                  ? 'bg-emerald-50/90 ring-1 ring-emerald-200/80'
+                  : savedHighlight?.color === 'sky'
+                  ? 'bg-sky-50/90 ring-1 ring-sky-200/80'
+                  : isSearchHit
+                  ? 'bg-bible-100 ring-1 ring-bible-200'
+                  : 'hover:bg-bible-50/70';
+                const hasAnySavedAction = Boolean(isBookmarked || savedNote || savedHighlight);
                 return (
                   <div
                     key={v.verse}
@@ -1084,13 +1137,7 @@ export function PassageReader({
                       ref={(el) => {
                         verseRefs.current[v.verse] = el;
                       }}
-                      className={`group relative rounded px-2 py-1 pr-24 transition-colors ${
-                        isSpoken
-                          ? 'bg-bible-100 ring-1 ring-bible-300'
-                          : isSearchHit
-                          ? 'bg-bible-100'
-                          : 'hover:bg-bible-50/70'
-                      } ${
+                      className={`group relative rounded px-2.5 py-1.5 pr-36 sm:pr-40 transition-colors ${highlightBgClass} ${
                         idx === 0
                           ? 'first-letter:text-4xl first-letter:font-display first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:text-bible-800'
                           : ''
@@ -1105,51 +1152,140 @@ export function PassageReader({
                           {secondaryText}
                         </span>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => onPlayPodcast(v.verse)}
-                        aria-label={ui.playFromVerseAria(v.verse)}
-                        title={ui.playFromVerseAria(v.verse)}
-                        className="no-print absolute right-14 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded opacity-45 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-opacity focus-visible:outline-2 focus-visible:outline-bible-700"
-                      >
-                        <Play className="w-3 h-3 fill-current" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isEditingNote) {
-                            setEditingNoteVerse(null);
-                          } else {
-                            setEditingNoteVerse(v.verse);
-                            setNoteDraft(savedNote?.note ?? '');
-                          }
-                        }}
-                        aria-label={ui.noteVerseAria(v.verse, Boolean(savedNote))}
-                        aria-expanded={isEditingNote}
-                        title={ui.noteVerseAria(v.verse, Boolean(savedNote))}
-                        className={`no-print absolute right-8 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-bible-700 ${
-                          savedNote
-                            ? 'opacity-100 text-bible-800 hover:bg-bible-100'
-                            : 'opacity-40 sm:opacity-0 group-hover:opacity-100 text-bible-400 hover:text-bible-800 hover:bg-bible-100'
+                      <span
+                        className={`no-print absolute right-1.5 top-1 inline-flex items-center gap-0.5 transition-opacity ${
+                          hasAnySavedAction || isPickerOpen
+                            ? 'opacity-100'
+                            : 'opacity-70 sm:opacity-65 group-hover:opacity-100 focus-within:opacity-100'
                         }`}
                       >
-                        <StickyNote className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleBookmarkVerse(v)}
-                        aria-label={ui.bookmarkVerseAria(v.verse, isBookmarked)}
-                        aria-pressed={isBookmarked}
-                        className={`no-print absolute right-1.5 top-1.5 inline-flex items-center justify-center w-7 h-7 rounded transition-opacity focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-bible-700 ${
-                          isBookmarked
-                            ? 'opacity-100 text-bible-800 hover:bg-bible-100'
-                            : 'opacity-40 sm:opacity-0 group-hover:opacity-100 text-bible-400 hover:text-bible-800 hover:bg-bible-100'
-                        }`}
-                      >
-                        <Bookmark
-                          className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
-                        />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onPlayPodcast(v.verse)}
+                          aria-label={ui.playFromVerseAria(v.verse)}
+                          title={ui.playFromVerseAria(v.verse)}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
+                        >
+                          <Play className="w-3 h-3 fill-current" />
+                        </button>
+
+                        <span className="relative inline-flex" data-highlight-picker>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setHighlightPickerVerse((prev) => (prev === v.verse ? null : v.verse))
+                            }
+                            aria-label={ui.highlightVerseAria(v.verse)}
+                            aria-expanded={isPickerOpen}
+                            title={ui.highlightVerseAria(v.verse)}
+                            className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                              savedHighlight
+                                ? 'text-bible-900 bg-white/80 hover:bg-bible-100'
+                                : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                            }`}
+                          >
+                            <Highlighter className="w-3.5 h-3.5" />
+                          </button>
+
+                          {isPickerOpen && (
+                            <span
+                              role="group"
+                              aria-label={ui.highlightVerseAria(v.verse)}
+                              className="absolute right-0 top-8 z-20 flex items-center gap-1.5 px-2 py-1.5 bg-white border border-bible-200 rounded-lg shadow-md"
+                            >
+                              {(['amber', 'sage', 'sky'] as const).map((color) => {
+                                const swatchClass =
+                                  color === 'amber'
+                                    ? 'bg-amber-200 border-amber-400'
+                                    : color === 'sage'
+                                    ? 'bg-emerald-200 border-emerald-400'
+                                    : 'bg-sky-200 border-sky-400';
+                                const isActiveColor = savedHighlight?.color === color;
+                                return (
+                                  <button
+                                    key={color}
+                                    type="button"
+                                    onClick={() => {
+                                      onSetVerseHighlight(v, isActiveColor ? null : color);
+                                      setHighlightPickerVerse(null);
+                                    }}
+                                    aria-label={ui.highlightColors[color]}
+                                    title={ui.highlightColors[color]}
+                                    className={`w-5 h-5 rounded-full border transition-transform hover:scale-110 ${swatchClass} ${
+                                      isActiveColor ? 'ring-2 ring-bible-800 ring-offset-1' : ''
+                                    }`}
+                                  />
+                                );
+                              })}
+                              {savedHighlight && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    onSetVerseHighlight(v, null);
+                                    setHighlightPickerVerse(null);
+                                  }}
+                                  className="pl-1 text-[11px] font-sans font-medium text-bible-600 hover:text-bible-900 whitespace-nowrap"
+                                >
+                                  {ui.clearHighlightLabel}
+                                </button>
+                              )}
+                            </span>
+                          )}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isEditingNote) {
+                              setEditingNoteVerse(null);
+                            } else {
+                              setEditingNoteVerse(v.verse);
+                              setNoteDraft(savedNote?.note ?? '');
+                            }
+                          }}
+                          aria-label={ui.noteVerseAria(v.verse, Boolean(savedNote))}
+                          aria-expanded={isEditingNote}
+                          title={ui.noteVerseAria(v.verse, Boolean(savedNote))}
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                            savedNote
+                              ? 'text-bible-900 hover:bg-bible-100'
+                              : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                          }`}
+                        >
+                          <StickyNote className="w-3.5 h-3.5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onToggleBookmarkVerse(v)}
+                          aria-label={ui.bookmarkVerseAria(v.verse, isBookmarked)}
+                          aria-pressed={isBookmarked}
+                          title={ui.bookmarkVerseAria(v.verse, isBookmarked)}
+                          className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                            isBookmarked
+                              ? 'text-bible-900 hover:bg-bible-100'
+                              : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                          }`}
+                        >
+                          <Bookmark
+                            className={`w-3.5 h-3.5 ${isBookmarked ? 'fill-current' : ''}`}
+                          />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => void handleCopySingleVerse(v)}
+                          aria-label={ui.copyVerseAria(v.verse)}
+                          title={ui.copyVerseAria(v.verse)}
+                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
+                        >
+                          {copiedVerseNum === v.verse ? (
+                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                          ) : (
+                            <Copy className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      </span>
                     </p>
 
                     {isEditingNote ? (

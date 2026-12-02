@@ -1,4 +1,4 @@
-import { Moon, Pause, Play, SkipBack, SkipForward, Volume2, X } from 'lucide-react';
+import { Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { AudioSegment, SupportedLang } from '../types/scripture';
@@ -142,6 +142,10 @@ export function AudioPlayer({
   const [isPlaying, setIsPlaying] = useState(true);
   const [sleepMode, setSleepMode] = useState<SleepTimerMode>('off');
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
+  const [keepScreenOn, setKeepScreenOn] = useState<boolean>(true);
+  const supportsWakeLock =
+    typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [localSavedByLocale, setLocalSavedByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
   );
@@ -280,6 +284,63 @@ export function AudioPlayer({
     }, 8000);
     return () => window.clearInterval(keepAlive);
   }, [supportsSpeech, isPlaying]);
+
+  // Listen for keyboard Spacebar play/pause toggle
+  useEffect(() => {
+    const onToggleEvent = () => {
+      setAudioError(null);
+      setIsPlaying((prev) => !prev);
+    };
+    window.addEventListener('scripture-voice:toggle-play', onToggleEvent);
+    return () => window.removeEventListener('scripture-voice:toggle-play', onToggleEvent);
+  }, []);
+
+  // Screen Wake Lock during active playback so mobile devices do not sleep mid-chapter
+  useEffect(() => {
+    if (!supportsWakeLock) return;
+    const navWake = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    let cancelled = false;
+
+    const releaseCurrent = async () => {
+      const sentinel = wakeLockRef.current;
+      wakeLockRef.current = null;
+      if (sentinel) {
+        await sentinel.release().catch(() => undefined);
+      }
+    };
+
+    const requestLock = async () => {
+      if (!isPlaying || !keepScreenOn || document.visibilityState !== 'visible') {
+        await releaseCurrent();
+        return;
+      }
+      if (wakeLockRef.current || !navWake.wakeLock) return;
+      try {
+        const sentinel = await navWake.wakeLock.request('screen');
+        if (cancelled) {
+          await sentinel.release().catch(() => undefined);
+          return;
+        }
+        wakeLockRef.current = sentinel;
+      } catch {
+        // Silently ignore battery/visibility rejection
+      }
+    };
+
+    void requestLock();
+    const onVisChange = () => {
+      void requestLock();
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisChange);
+      void releaseCurrent();
+    };
+  }, [supportsWakeLock, isPlaying, keepScreenOn]);
 
   const speakCurrentChunk = useCallback(
     (segIdx: number, chunkIdx: number) => {
@@ -698,6 +759,24 @@ export function AudioPlayer({
                 : ui.sleepTimerActive(Math.max(1, Math.ceil(sleepSecondsLeft / 60)))}
             </span>
           </button>
+
+          {supportsWakeLock && (
+            <button
+              type="button"
+              onClick={() => setKeepScreenOn((v) => !v)}
+              aria-label={keepScreenOn ? ui.wakeLockActiveAria : ui.wakeLockInactiveAria}
+              aria-pressed={keepScreenOn}
+              title={keepScreenOn ? ui.wakeLockActiveAria : ui.wakeLockInactiveAria}
+              className={`inline-flex items-center gap-1 h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
+                keepScreenOn
+                  ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
+                  : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+              }`}
+            >
+              <Sun className="w-3 h-3" />
+              <span className="hidden xl:inline">{ui.wakeLockLabel}</span>
+            </button>
+          )}
 
           {supportsSpeech && (
             <select

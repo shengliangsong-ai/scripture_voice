@@ -53,6 +53,7 @@ export interface UiStrings {
   narratorLabel: string;
   minuteUnit: string;
   historyButton: string;
+  bookmarksButton: string;
   howItWorksButton: string;
   openIndexAria: string;
   collapseIndexAria: string;
@@ -202,9 +203,30 @@ export interface UiStrings {
   seoChapterDescription: (ref: string, translation: string) => string;
   historyTab: string;
   bookmarksTab: string;
+  highlightsTab: string;
   emptyBookmarks: string;
+  emptyHighlights: string;
   clearBookmarksAria: string;
+  clearHighlightsAria: string;
   removeBookmarkAria: string;
+  removeHighlightAria: string;
+  highlightVerseAria: (verse: number) => string;
+  highlightColors: Record<'amber' | 'sage' | 'sky', string>;
+  clearHighlightLabel: string;
+  copyVerseAria: (verse: number) => string;
+  copiedVerseNotice: string;
+  filterLibraryPlaceholder: string;
+  noMatchingLibraryItems: string;
+  exportMarkdownButton: string;
+  markdownExportedNotice: string;
+  wakeLockLabel: string;
+  wakeLockActiveAria: string;
+  wakeLockInactiveAria: string;
+  streakDaysLabel: (days: number) => string;
+  longestStreakLabel: (days: number) => string;
+  continueReadingPrefix: string;
+  resumeReadingButton: string;
+  dismissBannerAria: string;
   historyTitle: string;
   emptyHistory: string;
   clearHistoryAria: string;
@@ -250,6 +272,7 @@ const EN_STRINGS: UiStrings = {
   narratorLabel: 'Narrator',
   minuteUnit: 'min',
   historyButton: 'History',
+  bookmarksButton: 'Bookmarks',
   howItWorksButton: 'How it works',
   openIndexAria: 'Open Bible index',
   collapseIndexAria: 'Collapse Bible index',
@@ -411,13 +434,38 @@ const EN_STRINGS: UiStrings = {
     `Read ${ref} (${translation}), explore multi-length devotionals, listen with on-device voice narration, and take offline study notes in Scripture Voice.`,
   historyTab: 'History',
   bookmarksTab: 'Bookmarks',
-  emptyBookmarks: 'Click the bookmark icon next to any verse to save favorite passages privately in your browser.',
+  highlightsTab: 'Highlights',
+  emptyBookmarks: 'Click the bookmark icon next to any verse to save favorite passages in IndexedDB.',
+  emptyHighlights: 'Click the highlight icon next to any verse to color-mark key scripture.',
   clearBookmarksAria: 'Clear all bookmarks',
+  clearHighlightsAria: 'Clear all highlights',
   removeBookmarkAria: 'Remove bookmark',
+  removeHighlightAria: 'Remove highlight',
+  highlightVerseAria: (verse) => `Highlight verse ${verse}`,
+  highlightColors: {
+    amber: 'Warm Gold',
+    sage: 'Olive Sage',
+    sky: 'Slate Blue',
+  },
+  clearHighlightLabel: 'Clear',
+  copyVerseAria: (verse) => `Copy verse ${verse} and link`,
+  copiedVerseNotice: 'Copied verse & direct link to clipboard.',
+  filterLibraryPlaceholder: 'Filter notes, bookmarks, highlights…',
+  noMatchingLibraryItems: 'No saved entries match your filter.',
+  exportMarkdownButton: 'Export Notes (.md)',
+  markdownExportedNotice: 'Study notes & highlights exported as Markdown.',
+  wakeLockLabel: 'Screen On',
+  wakeLockActiveAria: 'Screen wake lock active during playback (click to turn off)',
+  wakeLockInactiveAria: 'Keep screen awake during playback (click to turn on)',
+  streakDaysLabel: (days) => `${days}-day streak`,
+  longestStreakLabel: (days) => `Best: ${days}d`,
+  continueReadingPrefix: 'Continue reading:',
+  resumeReadingButton: 'Resume',
+  dismissBannerAria: 'Dismiss continue reading banner',
   historyTitle: 'Study Library',
-  emptyHistory: 'Your local reading history will appear here as you explore chapters. Saved privately in your browser.',
+  emptyHistory: 'Your reading history will appear here as you explore chapters, saved locally in IndexedDB.',
   clearHistoryAria: 'Clear reading history',
-  closeHistoryAria: 'Close history drawer',
+  closeHistoryAria: 'Close study library drawer',
   offlineBanner: 'Offline Mode · Using local cached scripture',
   installApp: 'Install App',
   addToHome: 'Add to Home',
@@ -542,6 +590,7 @@ const ZH_TW_STRINGS: UiStrings = {
   narratorLabel: '朗讀',
   minuteUnit: '分鐘',
   historyButton: '閱讀紀錄',
+  bookmarksButton: '書籤',
   howItWorksButton: '離線原理',
   openIndexAria: '開啟聖經目錄',
   collapseIndexAria: '收合聖經目錄',
@@ -700,15 +749,40 @@ const ZH_TW_STRINGS: UiStrings = {
   backupInvalidNotice: '備份檔格式無效，請選擇聖經之音匯出的 JSON 檔案。',
   seoChapterDescription: (ref, translation) =>
     `在聖經之音離線閱讀 ${ref}（${translation}）、多篇幅靈修導讀、裝置自然語音朗讀與個人研經筆記。`,
-  historyTab: '閱讀紀錄',
-  bookmarksTab: '經文書籤',
-  emptyBookmarks: '點擊任意經節旁的書籤圖示，即可在瀏覽器本機私密收藏喜愛的經文。',
+  historyTab: '紀錄',
+  bookmarksTab: '書籤',
+  highlightsTab: '螢光標註',
+  emptyBookmarks: '點擊任意經節旁的書籤圖示，即可於瀏覽器 IndexedDB 私密收藏喜愛的經文。',
+  emptyHighlights: '點擊任意經節旁的螢光筆圖示，即可標記重點經文色彩。',
   clearBookmarksAria: '清除所有書籤',
+  clearHighlightsAria: '清除所有標註',
   removeBookmarkAria: '移除書籤',
+  removeHighlightAria: '移除標註',
+  highlightVerseAria: (verse) => `為第 ${verse} 節標記重點色彩`,
+  highlightColors: {
+    amber: '暖金',
+    sage: '青綠',
+    sky: '藍灰',
+  },
+  clearHighlightLabel: '清除',
+  copyVerseAria: (verse) => `複製第 ${verse} 節經文與直達連結`,
+  copiedVerseNotice: '已複製該節經文與直達分享連結。',
+  filterLibraryPlaceholder: '搜尋筆記、書籤或標註內容…',
+  noMatchingLibraryItems: '找不到符合條件的紀錄。',
+  exportMarkdownButton: '匯出筆記 (.md)',
+  markdownExportedNotice: '已將筆記、書籤與標註匯出為 Markdown 文件。',
+  wakeLockLabel: '螢幕常亮',
+  wakeLockActiveAria: '播放期間保持螢幕常亮中（點擊關閉）',
+  wakeLockInactiveAria: '播放期間保持螢幕常亮（點擊開啟）',
+  streakDaysLabel: (days) => `連續研讀 ${days} 天`,
+  longestStreakLabel: (days) => `最佳 ${days} 天`,
+  continueReadingPrefix: '繼續上次閱讀：',
+  resumeReadingButton: '繼續閱讀',
+  dismissBannerAria: '關閉繼續閱讀提示',
   historyTitle: '研經紀錄與書籤',
-  emptyHistory: '瀏覽過的章節將會儲存在您的瀏覽器本地紀錄中，完全離線私密保存。',
+  emptyHistory: '瀏覽過的章節將會儲存在瀏覽器 IndexedDB 本地資料庫中，完全離線私密保存。',
   clearHistoryAria: '清除閱讀紀錄',
-  closeHistoryAria: '關閉閱讀紀錄',
+  closeHistoryAria: '關閉研經抽屜',
   offlineBanner: '離線模式 · 正在使用本地快取經文',
   installApp: '安裝應用程式',
   addToHome: '加入主畫面',
@@ -833,6 +907,7 @@ const ZH_CN_STRINGS: UiStrings = {
   narratorLabel: '朗读',
   minuteUnit: '分钟',
   historyButton: '阅读记录',
+  bookmarksButton: '书签',
   howItWorksButton: '离线原理',
   openIndexAria: '打开圣经目录',
   collapseIndexAria: '收起圣经目录',
@@ -991,15 +1066,40 @@ const ZH_CN_STRINGS: UiStrings = {
   backupInvalidNotice: '备份文件格式无效，请选择圣经之音导出的 JSON 文件。',
   seoChapterDescription: (ref, translation) =>
     `在圣经之音离线阅读 ${ref}（${translation}）、多篇幅灵修导读、设备自然语音朗读与个人研经笔记。`,
-  historyTab: '阅读记录',
-  bookmarksTab: '经文书签',
-  emptyBookmarks: '点击任意经节旁的书签图标，即可在浏览器本地私密收藏喜爱的经文。',
+  historyTab: '记录',
+  bookmarksTab: '书签',
+  highlightsTab: '高亮',
+  emptyBookmarks: '点击任意经节旁的书签图标，即可在浏览器 IndexedDB 中私密收藏喜爱的经文。',
+  emptyHighlights: '点击任意经节旁的高亮图标，即可用不同颜色标记重点经文。',
   clearBookmarksAria: '清除所有书签',
+  clearHighlightsAria: '清除所有高亮',
   removeBookmarkAria: '移除书签',
+  removeHighlightAria: '移除高亮',
+  highlightVerseAria: (verse) => `为第 ${verse} 节标记高亮颜色`,
+  highlightColors: {
+    amber: '暖金',
+    sage: '浅绿',
+    sky: '青灰',
+  },
+  clearHighlightLabel: '清除',
+  copyVerseAria: (verse) => `复制第 ${verse} 节经文与直达链接`,
+  copiedVerseNotice: '已复制该节经文与直达分享链接。',
+  filterLibraryPlaceholder: '筛选笔记、书签或高亮内容…',
+  noMatchingLibraryItems: '找不到匹配的保存内容。',
+  exportMarkdownButton: '导出笔记 (.md)',
+  markdownExportedNotice: '已将笔记、书签与高亮导出为 Markdown 文档。',
+  wakeLockLabel: '防息屏',
+  wakeLockActiveAria: '播放期间保持屏幕常亮中（点击关闭）',
+  wakeLockInactiveAria: '播放期间保持屏幕常亮（点击开启）',
+  streakDaysLabel: (days) => `连续阅读 ${days} 天`,
+  longestStreakLabel: (days) => `最高 ${days} 天`,
+  continueReadingPrefix: '继续上次阅读：',
+  resumeReadingButton: '继续阅读',
+  dismissBannerAria: '关闭继续阅读提示',
   historyTitle: '研经记录与书签',
-  emptyHistory: '浏览过的章节将会保存在您的浏览器本地记录中，完全离线私密保存。',
+  emptyHistory: '浏览过的章节将会保存在浏览器 IndexedDB 本地数据库中，完全离线私密保存。',
   clearHistoryAria: '清除阅读记录',
-  closeHistoryAria: '关闭阅读记录',
+  closeHistoryAria: '关闭研经抽屉',
   offlineBanner: '离线模式 · 正在使用本地缓存经文',
   installApp: '安装应用',
   addToHome: '添加到主屏幕',

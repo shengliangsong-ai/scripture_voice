@@ -176,6 +176,38 @@ export interface VerseNote {
   updatedAt: number;
 }
 
+export type HighlightColor = 'amber' | 'sage' | 'sky';
+
+export interface VerseHighlight {
+  id: string;
+  bookSlug: string;
+  chapter: number;
+  verse: number;
+  reference: string;
+  text: string;
+  color: HighlightColor;
+  lang: SupportedLang;
+  updatedAt: number;
+}
+
+export interface StudyStreakState {
+  currentStreak: number;
+  longestStreak: number;
+  lastReadDate: string;
+  activeDates: string[];
+}
+
+export interface LastSessionState {
+  bookSlug: string;
+  chapter: number;
+  verse?: number;
+  lang: SupportedLang;
+  reference: string;
+  updatedAt: number;
+}
+
+export type StudyDrawerTab = 'history' | 'bookmarks' | 'highlights' | 'notes';
+
 export type ReadingPlanId = 'gospels_30' | 'psalms_proverbs_31' | 'nt_90' | 'bible_year';
 
 export interface ReadingPlanDay {
@@ -200,7 +232,10 @@ export interface StudyBackupPayload {
   exportedAt: string;
   history: ReadingHistoryItem[];
   bookmarks: VerseBookmark[];
+  highlights?: VerseHighlight[];
   notes: VerseNote[];
   readingPlans: ReadingPlanProgressState;
+  streak?: StudyStreakState;
 }
+
 

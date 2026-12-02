@@ -6,6 +6,7 @@ import { getUiStrings } from '../data/uiStrings';
 import {
   ReadingPlanId,
   ReadingPlanProgressState,
+  StudyStreakState,
   SupportedLang,
 } from '../types/scripture';
 
@@ -13,6 +14,7 @@ interface ReadingPlansModalProps {
   lang: SupportedLang;
   isOpen: boolean;
   progress: ReadingPlanProgressState;
+  streak: StudyStreakState;
   onSelectPlan: (planId: ReadingPlanId) => void;
   onToggleDayCompleted: (planId: ReadingPlanId, day: number) => void;
   onOpenPassage: (bookSlug: string, chapter: number) => void;
@@ -23,6 +25,7 @@ export function ReadingPlansModal({
   lang,
   isOpen,
   progress,
+  streak,
   onSelectPlan,
   onToggleDayCompleted,
   onOpenPassage,
@@ -93,6 +96,12 @@ export function ReadingPlansModal({
                 {ui.readingPlansTitle}
               </h2>
               <p className="text-xs text-bible-600 mt-0.5">{ui.readingPlansSubtitle}</p>
+              {streak.currentStreak > 0 && (
+                <p className="text-xs text-bible-700 font-medium mt-1 tabular-nums">
+                  {ui.streakDaysLabel(streak.currentStreak)} ·{' '}
+                  {ui.longestStreakLabel(streak.longestStreak)}
+                </p>
+              )}
             </div>
           </div>
           <button

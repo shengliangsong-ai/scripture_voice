@@ -159,6 +159,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
         <Search className="w-4 h-4 text-bible-500 absolute left-4 pointer-events-none" />
         <input
           type="text"
+          data-search-input="true"
           value={query}
           onChange={(e) => void runSearch(e.target.value)}
           onFocus={() => {

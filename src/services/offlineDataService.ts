@@ -32,6 +32,7 @@ import {
   loadManifest,
   withDataVersion,
 } from './bibleDataService';
+import { requestPersistentStorage } from './studyStorageService';
 
 export {
   bibleDataService,
@@ -594,6 +595,7 @@ export async function precacheBookChapters(
   bookSlug: string,
   lang: SupportedLang
 ): Promise<number> {
+  void requestPersistentStorage();
   const manifest = await loadManifest();
   const bookEntry = manifest.books.find((b) => b.bookSlug === bookSlug);
   const chaptersToCache =
@@ -704,6 +706,7 @@ export async function precacheEntireBible(
   langs: SupportedLang[],
   onProgress?: (completed: number, total: number) => void
 ): Promise<{ cachedFiles: number; totalFiles: number }> {
+  void requestPersistentStorage();
   const manifest = await loadManifest();
   const targetLangs = langs.length > 0 ? langs : (['en', 'zh-CN'] as SupportedLang[]);
 
