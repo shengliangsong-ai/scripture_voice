@@ -782,5 +782,69 @@
   "john_16": {
     "url": "/src/assets/images/john_dawn_after_night_1796186620293.jpg",
     "caption": "Classical Study — Night Clouds Parting Into Dawn Over Olivet (John 16)"
+  },
+  "john_17": {
+    "url": "/src/assets/images/john_high_priestly_sky_1796186704599.jpg",
+    "caption": "Classical Study — Starlit Kidron Hillside & Walls of Jerusalem (John 17)"
+  },
+  "john_18": {
+    "url": "/src/assets/images/john_kidron_olive_1796186704929.jpg",
+    "caption": "Classical Study — Kidron Stone Bridge & Lantern-Lit Olive Grove (John 18)"
+  },
+  "john_19": {
+    "url": "/src/assets/images/john_finished_lily_1796186705874.jpg",
+    "caption": "Classical Study — Golden Sunbeams Over Lilies Outside Jerusalem (John 19)"
+  },
+  "john_20": {
+    "url": "/src/assets/images/john_mary_garden_1796186707183.jpg",
+    "caption": "Classical Study — Dawn Light & Folded Linen in the Garden Tomb (John 20)"
+  },
+  "acts_2": {
+    "url": "/src/assets/images/acts_pentecost_tongues_1796186707408.jpg",
+    "caption": "Classical Study — Pentecost Morning Light Pouring Into the Upper Room (Acts 2)"
+  },
+  "acts_3": {
+    "url": "/src/assets/images/acts_beautiful_gate_1796186708298.jpg",
+    "caption": "Classical Study — Bronze Archway of the Temple Gate Beautiful (Acts 3)"
+  },
+  "acts_4": {
+    "url": "/src/assets/images/acts_sanhedrin_cornerstone_1796186861922.jpg",
+    "caption": "Classical Study — Hewn Cornerstone & Morning Arches in Jerusalem (Acts 4)"
+  },
+  "acts_5": {
+    "url": "/src/assets/images/acts_solomon_portico_1796186862028.jpg",
+    "caption": "Classical Study — Dawn Shadows Across Solomon’s Portico (Acts 5)"
+  },
+  "acts_6": {
+    "url": "/src/assets/images/acts_seven_tables_1796186862722.jpg",
+    "caption": "Classical Study — Courtyard Table of Barley Loaves & Lamps (Acts 6)"
+  },
+  "acts_7": {
+    "url": "/src/assets/images/acts_open_heavens_1796186863633.jpg",
+    "caption": "Classical Study — Radiant Heavens Opening Over the Kidron Valley (Acts 7)"
+  },
+  "acts_8": {
+    "url": "/src/assets/images/acts_gaza_road_stream_1796186864026.jpg",
+    "caption": "Classical Study — Desert Road & Clear Spring Stream Toward Gaza (Acts 8)"
+  },
+  "acts_9": {
+    "url": "/src/assets/images/acts_damascus_light_1796186864104.jpg",
+    "caption": "Classical Study — Heavenly Sunbeam Breaking Over the Damascus Road (Acts 9)"
+  },
+  "acts_10": {
+    "url": "/src/assets/images/acts_joppa_rooftop_1796187195837.jpg",
+    "caption": "Classical Study — Sunlit Joppa Rooftop & Mediterranean Harbor at Noon (Acts 10)"
+  },
+  "acts_11": {
+    "url": "/src/assets/images/acts_antioch_harbor_1796187196427.jpg",
+    "caption": "Classical Study — Golden Dawn Along Antioch’s Orontes Colonnade (Acts 11)"
+  },
+  "acts_12": {
+    "url": "/src/assets/images/acts_open_iron_gate_1796187196697.jpg",
+    "caption": "Classical Study — Open Wrought-Iron Gate & Amber Lantern at Night (Acts 12)"
+  },
+  "acts_13": {
+    "url": "/src/assets/images/acts_pisidian_road_1796187197804.jpg",
+    "caption": "Classical Study — Sunlit Anatolian Road Toward Pisidian Antioch (Acts 13)"
   }
 }

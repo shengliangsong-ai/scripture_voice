@@ -546,6 +546,76 @@ export const NT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/john_dawn_after_night_1796186620293.jpg',
     caption: 'Classical Study — Night Clouds Parting Into Dawn Over Olivet (John 16)',
   },
+
+  // High-resolution classical oil paintings (Day 2 Batch 6: John 17–20 [all 4 Gospels 89/89 complete] & Acts 2–3)
+  john_17: {
+    url: '/src/assets/images/john_high_priestly_sky_1796186704599.jpg',
+    caption: 'Classical Study — Starlit Kidron Hillside & Walls of Jerusalem (John 17)',
+  },
+  john_18: {
+    url: '/src/assets/images/john_kidron_olive_1796186704929.jpg',
+    caption: 'Classical Study — Kidron Stone Bridge & Lantern-Lit Olive Grove (John 18)',
+  },
+  john_19: {
+    url: '/src/assets/images/john_finished_lily_1796186705874.jpg',
+    caption: 'Classical Study — Golden Sunbeams Over Lilies Outside Jerusalem (John 19)',
+  },
+  john_20: {
+    url: '/src/assets/images/john_mary_garden_1796186707183.jpg',
+    caption: 'Classical Study — Dawn Light & Folded Linen in the Garden Tomb (John 20)',
+  },
+  acts_2: {
+    url: '/src/assets/images/acts_pentecost_tongues_1796186707408.jpg',
+    caption: 'Classical Study — Pentecost Morning Light Pouring Into the Upper Room (Acts 2)',
+  },
+  acts_3: {
+    url: '/src/assets/images/acts_beautiful_gate_1796186708298.jpg',
+    caption: 'Classical Study — Bronze Archway of the Temple Gate Beautiful (Acts 3)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 7: Acts 4–9)
+  acts_4: {
+    url: '/src/assets/images/acts_sanhedrin_cornerstone_1796186861922.jpg',
+    caption: 'Classical Study — Hewn Cornerstone & Morning Arches in Jerusalem (Acts 4)',
+  },
+  acts_5: {
+    url: '/src/assets/images/acts_solomon_portico_1796186862028.jpg',
+    caption: 'Classical Study — Dawn Shadows Across Solomon’s Portico (Acts 5)',
+  },
+  acts_6: {
+    url: '/src/assets/images/acts_seven_tables_1796186862722.jpg',
+    caption: 'Classical Study — Courtyard Table of Barley Loaves & Lamps (Acts 6)',
+  },
+  acts_7: {
+    url: '/src/assets/images/acts_open_heavens_1796186863633.jpg',
+    caption: 'Classical Study — Radiant Heavens Opening Over the Kidron Valley (Acts 7)',
+  },
+  acts_8: {
+    url: '/src/assets/images/acts_gaza_road_stream_1796186864026.jpg',
+    caption: 'Classical Study — Desert Road & Clear Spring Stream Toward Gaza (Acts 8)',
+  },
+  acts_9: {
+    url: '/src/assets/images/acts_damascus_light_1796186864104.jpg',
+    caption: 'Classical Study — Heavenly Sunbeam Breaking Over the Damascus Road (Acts 9)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 8: Acts 10–13 — hits 50/day rolling cap)
+  acts_10: {
+    url: '/src/assets/images/acts_joppa_rooftop_1796187195837.jpg',
+    caption: 'Classical Study — Sunlit Joppa Rooftop & Mediterranean Harbor at Noon (Acts 10)',
+  },
+  acts_11: {
+    url: '/src/assets/images/acts_antioch_harbor_1796187196427.jpg',
+    caption: 'Classical Study — Golden Dawn Along Antioch’s Orontes Colonnade (Acts 11)',
+  },
+  acts_12: {
+    url: '/src/assets/images/acts_open_iron_gate_1796187196697.jpg',
+    caption: 'Classical Study — Open Wrought-Iron Gate & Amber Lantern at Night (Acts 12)',
+  },
+  acts_13: {
+    url: '/src/assets/images/acts_pisidian_road_1796187197804.jpg',
+    caption: 'Classical Study — Sunlit Anatolian Road Toward Pisidian Antioch (Acts 13)',
+  },
 };
 
 export const NT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -679,6 +749,22 @@ export const NT_CAPTIONS_ZH_TW: Record<string, string> = {
   john_14: '古典油畫研經圖版 — 星夜寧靜露臺與遠方燈火居所（約翰福音 14）',
   john_15: '古典油畫研經圖版 — 陽光石牆上結果纍纍的真葡萄樹（約翰福音 15）',
   john_16: '古典油畫研經圖版 — 橄欖山黑夜散盡破曉而出之晨輝（約翰福音 16）',
+  john_17: '古典油畫研經圖版 — 汲淪溪畔星夜橄欖坡與耶路撒冷（約翰福音 17）',
+  john_18: '古典油畫研經圖版 — 夜渡汲淪溪石橋與橄欖園燈火（約翰福音 18）',
+  john_19: '古典油畫研經圖版 — 聖城外暮雲恩光與潔白百合園（約翰福音 19）',
+  john_20: '古典油畫研經圖版 — 清晨墓園門開與捲好放置的細麻布（約翰福音 20）',
+  acts_2: '古典油畫研經圖版 — 五旬節榮光晨輝傾降馬可樓（使徒行傳 2）',
+  acts_3: '古典油畫研經圖版 — 午後禱告時分陽光映照聖殿美門（使徒行傳 3）',
+  acts_4: '古典油畫研經圖版 — 耶路撒冷清晨石拱與房角磐石（使徒行傳 4）',
+  acts_5: '古典油畫研經圖版 — 黎明長影映照所羅門廊石柱列（使徒行傳 5）',
+  acts_6: '古典油畫研經圖版 — 陽光庭院木桌上的餅籃與油燈（使徒行傳 6）',
+  acts_7: '古典油畫研經圖版 — 汲淪溪谷上空天開榮耀金光（使徒行傳 7）',
+  acts_8: '古典油畫研經圖版 — 通往迦薩曠野古道旁的清澈活水泉（使徒行傳 8）',
+  acts_9: '古典油畫研經圖版 — 大馬色古道雲層破曉而下的天上大光（使徒行傳 9）',
+  acts_10: '古典油畫研經圖版 — 正午陽光下的約帕屋頂露臺與地中海港灣（使徒行傳 10）',
+  acts_11: '古典油畫研經圖版 — 俄龍得河畔安提阿柱廊的金色晨曦（使徒行傳 11）',
+  acts_12: '古典油畫研經圖版 — 月夜靜街敞開的鐵門與暖色燈火（使徒行傳 12）',
+  acts_13: '古典油畫研經圖版 — 夕陽餘暉映照通往彼西底安提阿的古道（使徒行傳 13）',
 };
 
 export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -808,4 +894,20 @@ export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
   john_14: '古典油画研经图版 — 星夜宁静露台与远方灯火居所（约翰福音 14）',
   john_15: '古典油画研经图版 — 阳光石墙上结果累累的真葡萄树（约翰福音 15）',
   john_16: '古典油画研经图版 — 橄榄山黑夜散尽破晓而出之晨辉（约翰福音 16）',
+  john_17: '古典油画研经图版 — 汲沦溪畔星夜橄榄坡与耶路撒冷（约翰福音 17）',
+  john_18: '古典油画研经图版 — 夜渡汲沦溪石桥与橄榄园灯火（约翰福音 18）',
+  john_19: '古典油画研经图版 — 圣城外暮云恩光与洁白百合园（约翰福音 19）',
+  john_20: '古典油画研经图版 — 清晨墓园门开与卷好放置的细麻布（约翰福音 20）',
+  acts_2: '古典油画研经图版 — 五旬节荣光晨辉倾降马可楼（使徒行传 2）',
+  acts_3: '古典油画研经图版 — 午后祷告时分阳光映照圣殿美门（使徒行传 3）',
+  acts_4: '古典油画研经图版 — 耶路撒冷清晨石拱与房角磐石（使徒行传 4）',
+  acts_5: '古典油画研经图版 — 黎明长影映照所罗门廊石柱列（使徒行传 5）',
+  acts_6: '古典油画研经图版 — 阳光庭院木桌上的饼篮与油灯（使徒行传 6）',
+  acts_7: '古典油画研经图版 — 汲沦溪谷上空天开荣耀金光（使徒行传 7）',
+  acts_8: '古典油画研经图版 — 通往迦萨旷野古道旁的清澈活水泉（使徒行传 8）',
+  acts_9: '古典油画研经图版 — 大马色古道云层破晓而下的天上大光（使徒行传 9）',
+  acts_10: '古典油画研经图版 — 正午阳光下的约帕屋顶露台与地中海港湾（使徒行传 10）',
+  acts_11: '古典油画研经图版 — 俄龙得河畔安提阿柱廊的金色晨曦（使徒行传 11）',
+  acts_12: '古典油画研经图版 — 月夜静街敞开的铁门与暖色灯火（使徒行传 12）',
+  acts_13: '古典油画研经图版 — 夕阳余晖映照通往彼西底安提阿的古道（使徒行传 13）',
 };
