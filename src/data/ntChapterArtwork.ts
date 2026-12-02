@@ -416,6 +416,136 @@ export const NT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/luke_capernaum_mercy_1796099714430.jpg',
     caption: 'Classical Study — Capernaum Archway & Alabaster Vessel at Dusk (Luke 7)',
   },
+
+  // High-resolution classical oil paintings (Day 2 Batch 1: Luke 8–13)
+  luke_8: {
+    url: '/src/assets/images/luke_sower_storm_1796186174210.jpg',
+    caption: 'Classical Study — Sunlit Wheat Slope & Calmed Galilean Waters (Luke 8)',
+  },
+  luke_9: {
+    url: '/src/assets/images/luke_tabor_summit_1796186175297.jpg',
+    caption: 'Classical Study — Luminous Glory Above Mount Tabor & Galilean Valley (Luke 9)',
+  },
+  luke_10: {
+    url: '/src/assets/images/luke_jericho_inn_1796186175606.jpg',
+    caption: 'Classical Study — Jericho Road Courtyard & Clay Oil Flask (Luke 10)',
+  },
+  luke_11: {
+    url: '/src/assets/images/luke_midnight_lamp_1796186176531.jpg',
+    caption: 'Classical Study — Warm Threshold Lantern & Loaves at Midnight (Luke 11)',
+  },
+  luke_12: {
+    url: '/src/assets/images/luke_ravens_lilies_1796186177523.jpg',
+    caption: 'Classical Study — Meadow Lilies & Birds Beneath Golden Sunbeams (Luke 12)',
+  },
+  luke_13: {
+    url: '/src/assets/images/luke_mustard_vineyard_1796186177735.jpg',
+    caption: 'Classical Study — Terraced Vineyard & Flourishing Mustard Tree (Luke 13)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 2: Luke 14–19)
+  luke_14: {
+    url: '/src/assets/images/luke_great_banquet_1796186273754.jpg',
+    caption: 'Classical Study — Candlelit Colonnade & Great Banquet Feast (Luke 14)',
+  },
+  luke_15: {
+    url: '/src/assets/images/luke_prodigal_return_1796186273729.jpg',
+    caption: 'Classical Study — Open Homestead Gate & Prodigal Embrace at Sunset (Luke 15)',
+  },
+  luke_16: {
+    url: '/src/assets/images/luke_chasm_scroll_1796186275216.jpg',
+    caption: 'Classical Study — Ancient Parchment Scroll & Oil Lamp by Twilight Colonnade (Luke 16)',
+  },
+  luke_17: {
+    url: '/src/assets/images/luke_ten_lepers_1796186276041.jpg',
+    caption: 'Classical Study — Samarian Hillside Road & Village Spring at Dawn (Luke 17)',
+  },
+  luke_18: {
+    url: '/src/assets/images/luke_temple_prayer_1796186275817.jpg',
+    caption: 'Classical Study — Sunbeams Across Quiet Temple Portico (Luke 18)',
+  },
+  luke_19: {
+    url: '/src/assets/images/luke_jericho_sycamore_1796186276037.jpg',
+    caption: 'Classical Study — Great Sycamore Tree Along the Jericho Palm Road (Luke 19)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 3: Luke 20–23 [Book of Luke 24/24 complete] & John 2, 4)
+  luke_20: {
+    url: '/src/assets/images/luke_cornerstone_arch_1796186355371.jpg',
+    caption: 'Classical Study — Carved Cornerstone Arch & Vineyard Terrace (Luke 20)',
+  },
+  luke_21: {
+    url: '/src/assets/images/luke_widow_treasury_1796186355714.jpg',
+    caption: 'Classical Study — Two Bronze Coins & Budding Fig Branch Overlooking Olivet (Luke 21)',
+  },
+  luke_22: {
+    url: '/src/assets/images/luke_upper_chalice_1796186356640.jpg',
+    caption: 'Classical Study — Candlelit Upper Room Table, Bread & Cup (Luke 22)',
+  },
+  luke_23: {
+    url: '/src/assets/images/luke_garden_tomb_1796186357919.jpg',
+    caption: 'Classical Study — Sunbeams Over Jerusalem & Quiet Garden Tomb (Luke 23)',
+  },
+  john_2: {
+    url: '/src/assets/images/john_cana_jars_1796186358451.jpg',
+    caption: 'Classical Study — Six Stone Waterpots Under Cana Grapevines (John 2)',
+  },
+  john_4: {
+    url: '/src/assets/images/john_jacobs_well_1796186359013.jpg',
+    caption: 'Classical Study — Jacob’s Well & Samarian Hills at Midday (John 4)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 4: John 5–10)
+  john_5: {
+    url: '/src/assets/images/john_bethesda_pool_1796186525048.jpg',
+    caption: 'Classical Study — Five Colonnades & Pool of Bethesda (John 5)',
+  },
+  john_6: {
+    url: '/src/assets/images/john_bread_galilee_1796186524954.jpg',
+    caption: 'Classical Study — Five Barley Loaves Above the Sea of Galilee (John 6)',
+  },
+  john_7: {
+    url: '/src/assets/images/john_feast_rivers_1796186525289.jpg',
+    caption: 'Classical Study — Feast of Tabernacles Courtyard & Living Water Basin (John 7)',
+  },
+  john_8: {
+    url: '/src/assets/images/john_courtyard_dawn_1796186525648.jpg',
+    caption: 'Classical Study — First Rays Across the Temple Courtyard (John 8)',
+  },
+  john_9: {
+    url: '/src/assets/images/john_siloam_pool_1796186526876.jpg',
+    caption: 'Classical Study — Spring-Fed Stone Pool of Siloam (John 9)',
+  },
+  john_10: {
+    url: '/src/assets/images/john_sheepfold_gate_1796186526321.jpg',
+    caption: 'Classical Study — Open Sheepfold Gate & Green Pastures (John 10)',
+  },
+
+  // High-resolution classical oil paintings (Day 2 Batch 5: John 11–16)
+  john_11: {
+    url: '/src/assets/images/john_bethany_tomb_1796186617274.jpg',
+    caption: 'Classical Study — Morning Rays at Bethany Stone Tomb (John 11)',
+  },
+  john_12: {
+    url: '/src/assets/images/john_bethany_nard_1796186617937.jpg',
+    caption: 'Classical Study — Alabaster Nard & Palm Fronds in Bethany (John 12)',
+  },
+  john_13: {
+    url: '/src/assets/images/john_towel_basin_1796186618626.jpg',
+    caption: 'Classical Study — Copper Pitcher, Basin & Linen Towel (John 13)',
+  },
+  john_14: {
+    url: '/src/assets/images/john_mansions_peace_1796186618992.jpg',
+    caption: 'Classical Study — Tranquil Starlit Terrace & Many Dwellings (John 14)',
+  },
+  john_15: {
+    url: '/src/assets/images/john_true_vine_1796186619397.jpg',
+    caption: 'Classical Study — Living Vine & Fruitful Trellis in Golden Light (John 15)',
+  },
+  john_16: {
+    url: '/src/assets/images/john_dawn_after_night_1796186620293.jpg',
+    caption: 'Classical Study — Night Clouds Parting Into Dawn Over Olivet (John 16)',
+  },
 };
 
 export const NT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -519,6 +649,36 @@ export const NT_CAPTIONS_ZH_TW: Record<string, string> = {
   luke_5: '古典油畫研經圖版 — 革尼撒勒湖晨舟與滿載漁網（路加福音 5）',
   luke_6: '古典油畫研經圖版 — 加利利平坦草地與清晨橄欖山坡（路加福音 6）',
   luke_7: '古典油畫研經圖版 — 迦百農石拱門與暮色玉瓶香膏（路加福音 7）',
+  luke_8: '古典油畫研經圖版 — 撒種麥田與風浪止息的加利利海（路加福音 8）',
+  luke_9: '古典油畫研經圖版 — 他泊山巔的榮光雲彩與加利利山谷（路加福音 9）',
+  luke_10: '古典油畫研經圖版 — 耶利哥古道旁客店庭院與油瓶（路加福音 10）',
+  luke_11: '古典油畫研經圖版 — 午夜叩門的門廊暖燈與餅盤（路加福音 11）',
+  luke_12: '古典油畫研經圖版 — 野地百合花與晨光中飛翔的群鳥（路加福音 12）',
+  luke_13: '古典油畫研經圖版 — 梯田葡萄園中繁茂的芥菜樹與無花果樹（路加福音 13）',
+  luke_14: '古典油畫研經圖版 — 燭火輝煌的石柱廊大筵席（路加福音 14）',
+  luke_15: '古典油畫研經圖版 — 夕陽敞開的家門與浪子歸回相擁（路加福音 15）',
+  luke_16: '古典油畫研經圖版 — 暮色迴廊旁的古卷與明燈（路加福音 16）',
+  luke_17: '古典油畫研經圖版 — 撒瑪利亞清晨山道與村泉（路加福音 17）',
+  luke_18: '古典油畫研經圖版 — 晨光斜照的聖殿石柱迴廊禱告處（路加福音 18）',
+  luke_19: '古典油畫研經圖版 — 耶利哥棕櫚古道旁繁茂的桑樹（路加福音 19）',
+  luke_20: '古典油畫研經圖版 — 聖殿房角石拱門與葡萄園石臺（路加福音 20）',
+  luke_21: '古典油畫研經圖版 — 兩個小銅錢與橄欖山前發嫩的無花果枝（路加福音 21）',
+  luke_22: '古典油畫研經圖版 — 馬可樓燭光下的擘餅與立約之杯（路加福音 22）',
+  luke_23: '古典油畫研經圖版 — 聖城暮雲天光與園中新石墓（路加福音 23）',
+  john_2: '古典油畫研經圖版 — 迦拿葡萄架下的六口石水缸（約翰福音 2）',
+  john_4: '古典油畫研經圖版 — 雅各井旁的水罐與基利心山（約翰福音 4）',
+  john_5: '古典油畫研經圖版 — 畢士大池五個石柱廊與清澈池水（約翰福音 5）',
+  john_6: '古典油畫研經圖版 — 加利利海高崗上的五個大麥餅（約翰福音 6）',
+  john_7: '古典油畫研經圖版 — 住棚節夜間聖殿燈火與活水石盆（約翰福音 7）',
+  john_8: '古典油畫研經圖版 — 黎明晨光照耀聖殿院宇（約翰福音 8）',
+  john_9: '古典油畫研經圖版 — 西羅亞石階清泉池水（約翰福音 9）',
+  john_10: '古典油畫研經圖版 — 敞開的羊圈木門與青翠草場（約翰福音 10）',
+  john_11: '古典油畫研經圖版 — 伯大尼滾石洞墓與破曉晨光（約翰福音 11）',
+  john_12: '古典油畫研經圖版 — 伯大尼玉瓶哪噠香膏與棕樹枝（約翰福音 12）',
+  john_13: '古典油畫研經圖版 — 銅水壺、洗腳石盆與束腰手巾（約翰福音 13）',
+  john_14: '古典油畫研經圖版 — 星夜寧靜露臺與遠方燈火居所（約翰福音 14）',
+  john_15: '古典油畫研經圖版 — 陽光石牆上結果纍纍的真葡萄樹（約翰福音 15）',
+  john_16: '古典油畫研經圖版 — 橄欖山黑夜散盡破曉而出之晨輝（約翰福音 16）',
 };
 
 export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -618,4 +778,34 @@ export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
   luke_5: '古典油画研经图版 — 革尼撒勒湖晨舟与满载渔网（路加福音 5）',
   luke_6: '古典油画研经图版 — 加利利平坦草地与清晨橄榄山坡（路加福音 6）',
   luke_7: '古典油画研经图版 — 迦百农石拱门与暮色玉瓶香膏（路加福音 7）',
+  luke_8: '古典油画研经图版 — 撒种麦田与风浪止息的加利利海（路加福音 8）',
+  luke_9: '古典油画研经图版 — 他泊山巅的荣光云彩与加利利山谷（路加福音 9）',
+  luke_10: '古典油画研经图版 — 耶利哥古道旁客店庭院与油瓶（路加福音 10）',
+  luke_11: '古典油画研经图版 — 午夜叩门的门廊暖灯与饼盘（路加福音 11）',
+  luke_12: '古典油画研经图版 — 野地百合花与晨光中飞翔的群鸟（路加福音 12）',
+  luke_13: '古典油画研经图版 — 梯田葡萄园中繁茂的芥菜树与无花果树（路加福音 13）',
+  luke_14: '古典油画研经图版 — 烛火辉煌的石柱廊大筵席（路加福音 14）',
+  luke_15: '古典油画研经图版 — 夕阳敞开的家门与浪子归回相拥（路加福音 15）',
+  luke_16: '古典油画研经图版 — 暮色回廊旁的古卷与明灯（路加福音 16）',
+  luke_17: '古典油画研经图版 — 撒玛利亚清晨山道与村泉（路加福音 17）',
+  luke_18: '古典油画研经图版 — 晨光斜照的圣殿石柱回廊祷告处（路加福音 18）',
+  luke_19: '古典油画研经图版 — 耶利哥棕榈古道旁繁茂的桑树（路加福音 19）',
+  luke_20: '古典油画研经图版 — 圣殿房角石拱门与葡萄园石台（路加福音 20）',
+  luke_21: '古典油画研经图版 — 两个小铜钱与橄榄山前发嫩的无花果枝（路加福音 21）',
+  luke_22: '古典油画研经图版 — 马可楼烛光下的擘饼与立约之杯（路加福音 22）',
+  luke_23: '古典油画研经图版 — 圣城暮云天光与园中新石墓（路加福音 23）',
+  john_2: '古典油画研经图版 — 迦拿葡萄架下的六口石水缸（约翰福音 2）',
+  john_4: '古典油画研经图版 — 雅各井旁的水罐与基利心山（约翰福音 4）',
+  john_5: '古典油画研经图版 — 毕士大池五个石柱廊与清澈池水（约翰福音 5）',
+  john_6: '古典油画研经图版 — 加利利海高岗上的五个大麦饼（约翰福音 6）',
+  john_7: '古典油画研经图版 — 住棚节夜间圣殿灯火与活水石盆（约翰福音 7）',
+  john_8: '古典油画研经图版 — 黎明晨光照耀圣殿院宇（约翰福音 8）',
+  john_9: '古典油画研经图版 — 西罗亚石阶清泉池水（约翰福音 9）',
+  john_10: '古典油画研经图版 — 敞开的羊圈木门与青翠草场（约翰福音 10）',
+  john_11: '古典油画研经图版 — 伯大尼滚石洞墓与破晓晨光（约翰福音 11）',
+  john_12: '古典油画研经图版 — 伯大尼玉瓶哪哒香膏与棕树枝（约翰福音 12）',
+  john_13: '古典油画研经图版 — 铜水壶、洗脚石盆与束腰手巾（约翰福音 13）',
+  john_14: '古典油画研经图版 — 星夜宁静露台与远方灯火居所（约翰福音 14）',
+  john_15: '古典油画研经图版 — 阳光石墙上结果累累的真葡萄树（约翰福音 15）',
+  john_16: '古典油画研经图版 — 橄榄山黑夜散尽破晓而出之晨辉（约翰福音 16）',
 };

@@ -11,7 +11,7 @@
 - **Real-Time OS Voice Synthesis & Follow-Along Highlighting**: Reads localized scripture verses, devotional commentary, and worship lyrics aloud in real time via **`window.speechSynthesis`** matched to the active locale (`en-US`, `zh-CN`, etc.)—with a direct **installed OS voice picker**, narrator timbre tuning (`Fenrir`, `Kore`, `Puck`, `Charon`, `Zephyr`), playback speed control (`0.85×`–`1.3×`), live spoken subtitles, lock-screen Media Session controls, and automatic verse-by-verse highlighting & scrolling as audio plays. **Zero pre-generated `.wav`/`.mp3` files are shipped.**
 - **Default English & Simplified Chinese (`en`, `zh-CN`) + On-Demand Languages**: Ships streamlined with English and Simplified Chinese (`~197` tracked files, `~8.3 MB` working tree), while supporting on-demand generation of 9 additional languages (`zh`, `es`, `fr`, `de`, `pt`, `it`, `ja`, `ko`, `hi`) via `scripts/pregenerate.ts`.
 - **Per-Book Content Bundles (`content/{lang}/{bookSlug}.json`)**: Each book packs scripture, multi-length devotionals, and worship lyrics into a single minified JSON file per language (`66` files per language across all `1,189` chapters—`132` files for `en` + `zh-CN` instead of `7,134` chapter files), cutting chapter navigation inside a book to zero extra requests.
-- **Artwork Plates**: Features **100 classical oil paintings** (`Genesis 1`, `Psalm 23`, `John 3`, `1 Corinthians 13`, **50/50** New Testament opening/closing chapters, **28/28** complete Book of Matthew, **16/16** complete Book of Mark, and `Luke 2–7` in `src/assets/images/`) and **66 bespoke archival SVG book plates** (`public/data/images/books/{book}.svg`).
+- **Artwork Plates**: Features **130 classical oil paintings** (`Genesis 1`, `Psalm 23`, `1 Corinthians 13`, **50/50** New Testament opening/closing chapters, **28/28** complete Book of Matthew, **16/16** complete Book of Mark, **24/24** complete Book of Luke, and `John 2–16` in `src/assets/images/`) and **66 bespoke archival SVG book plates** (`public/data/images/books/{book}.svg`).
 - **Study Library, Font Sizing & Installable PWA**: Includes a reader font-size toggle (`Compact` / `Standard` / `Large`), bilingual side-by-side mode, per-verse bookmarks & reading history stored privately in `localStorage`, one-tap **Save Book / Entire Bible Offline** precaching via Workbox, Mac/Desktop & iPhone **Add to Home Screen** guidance, clipboard copy, Web Share, and printable PDF study sheets via `html2canvas` and `jspdf`.
 
 ## Current Offline Content Coverage
@@ -19,15 +19,15 @@
 | Tier | Scope | Details |
 | --- | --- | --- |
 | **Canonical Index** | **66 books / 1,189 chapters** navigable (`en`, `zh-CN`) | Full per-book JSON bundles & search indexes (`public/data/books-manifest.json` + `public/data/books/*.json`) |
-| **Artwork Plates** | **100 oil paintings** + **66 book SVG plates** | `166` manifest entries wired via `src/data/ntChapterArtwork.ts`, `src/data/bibleBooks.ts`, and `public/data/images/manifest.json` |
-| **Full Canon Artwork Expansion** | `1,089` remaining chapters across 66 books | **22 days** for 1 Google AI account (`50/day`), or **1 day** across **23 contributors** (see guide below) |
+| **Artwork Plates** | **130 oil paintings** + **66 book SVG plates** | `196` manifest entries wired via `src/data/ntChapterArtwork.ts`, `src/data/bibleBooks.ts`, and `public/data/images/manifest.json` |
+| **Full Canon Artwork Expansion** | `1,059` remaining chapters across 66 books | **22 days** for 1 Google AI account (`50/day`), or **1 day** across **23 contributors** (see guide below) |
 
 ## Repository Structure
 
 ```text
 scripture_voice/
 ├── src/
-│   ├── assets/images/          # Classical 16:9 oil-painting JPEG plates (100 generated so far)
+│   ├── assets/images/          # Classical 16:9 oil-painting JPEG plates (130 generated so far)
 │   ├── components/             # AudioPlayer, BibleSidebar, Header, PassageReader, SearchBar, modals
 │   ├── data/                   # 66-book metadata (bibleBooks.ts), ntChapterArtwork.ts, uiStrings.ts
 │   ├── services/               # bibleDataService.ts (lazy manifest/book loader) & offlineDataService.ts
@@ -174,9 +174,9 @@ Google AI Studio's image-generation quota allows **50 images per day per Google 
 
 | Scope | Total Chapters | Completed (Oil Paintings) | Remaining | Account-Days (@ 50/day) |
 | :--- | :---: | :---: | :---: | :---: |
-| **New Testament (27 books)** | 260 | 98 *(50/50 1st & Last + Matthew 2–27 + Mark 2–15 + Luke 2–7)* | 162 | 4 account-days *(Slot 01 daily quota reached)* |
+| **New Testament (27 books)** | 260 | 128 *(50/50 1st & Last + Matthew 2–27 + Mark 2–15 + Luke 2–23 + John 2–16)* | 132 | 3 account-days *(Slot 02 in progress: 30/50)* |
 | **Old Testament (39 books)** | 929 | 2 (`Genesis 1`, `Psalm 23`) | 927 | 19 account-days (combined) |
-| **Entire Bible (66 books)** | **1,189** | **100** | **1,089** | **22 account-days (or 23 people × 1 day)** |
+| **Entire Bible (66 books)** | **1,189** | **130** | **1,059** | **22 account-days (or 23 people × 1 day)** |
 
 > **Lighter Milestone Alternative (2 Account-Days Total):** Now that all **50/50 NT opening & closing chapters** are complete, only **76 OT images** (`39` books × 2 − single-chapter `Obadiah 1` − `Genesis 1`) remain to give every book matching oil paintings for its 1st & last chapter — just **2 account-days** (`50 + 26`).
 
@@ -187,7 +187,7 @@ Google AI Studio's image-generation quota allows **50 images per day per Google 
 | Slot / Day | Images | Chapters Assigned |
 | :---: | :---: | :--- |
 | **Slot 01** | 49 *(Day 1 complete — 50/day rolling cap hit)* | ~~3 John 1, Jude 1, Revelation 1, Matthew 2–27, Mark 2–15, Luke 2–7~~ *(Batches 1–9 done)* |
-| **Slot 02** | 50 | **Luke 8–23** (16) + **John 2, 4–20** (18) + **Acts 2–17** (16) |
+| **Slot 02** | 50 *(30 done, 20 remaining)* | ~~Luke 8–23, John 2, 4–16~~ *(Batches 1–5 done; Luke 24/24 complete!)* + **John 17–20** (4) + **Acts 2–17** (16) |
 | **Slot 03** | 50 | **Acts 18–27** (10) + **Romans 2–15** (14) + **1 Corinthians 2–12, 14–15** (13) + **2 Corinthians 2–12** (11) + **Galatians 2–3** (2) |
 | **Slot 04** | 50 | **Galatians 4–5** (2) + **Ephesians 2–5** (4) + **Philippians 2–3** (2) + **Colossians 2–3** (2) + **1 Thess 2–4** (3) + **2 Thess 2** (1) + **1 Tim 2–5** (4) + **2 Tim 2–3** (2) + **Titus 2** (1) + **Hebrews 2–12** (11) + **James 2–4** (3) + **1 Peter 2–4** (3) + **2 Peter 2** (1) + **1 John 2–4** (3) + **Revelation 2–9** (8) |
 | **Slot 05** | 50 | **Revelation 10–21** (12 — *NT 100% Complete*) + **Genesis 2–39** (38) |
