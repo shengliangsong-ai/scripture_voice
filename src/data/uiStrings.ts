@@ -355,6 +355,9 @@ export interface UiStrings {
     shortsPrevAria: string;
     shortsNextAria: string;
     shortsCloseFilterAria: string;
+    shortsCaptionsButton: string;
+    shortsStopButton: string;
+    shortsResumeButton: string;
   };
 }
 
@@ -770,6 +773,9 @@ const EN_STRINGS: UiStrings = {
     shortsPrevAria: 'Previous chapter card',
     shortsNextAria: 'Next chapter card',
     shortsCloseFilterAria: 'Close deck options',
+    shortsCaptionsButton: 'Words',
+    shortsStopButton: 'Stop',
+    shortsResumeButton: 'Resume',
   },
 };
 
@@ -1184,6 +1190,9 @@ const ZH_TW_STRINGS: UiStrings = {
     shortsPrevAria: '上一張閃卡',
     shortsNextAria: '下一張閃卡',
     shortsCloseFilterAria: '關閉篩選視窗',
+    shortsCaptionsButton: '經文',
+    shortsStopButton: '停止',
+    shortsResumeButton: '繼續',
   },
 };
 
@@ -1598,6 +1607,9 @@ const ZH_CN_STRINGS: UiStrings = {
     shortsPrevAria: '上一张闪卡',
     shortsNextAria: '下一张闪卡',
     shortsCloseFilterAria: '关闭筛选弹窗',
+    shortsCaptionsButton: '经文',
+    shortsStopButton: '停止',
+    shortsResumeButton: '继续',
   },
 };
 

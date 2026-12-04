@@ -2,9 +2,11 @@ import {
   ArrowUpRight,
   Bookmark,
   BookOpen,
+  Captions,
   ChevronDown,
   ChevronUp,
   Moon,
+  Play,
   Shuffle,
   SlidersHorizontal,
   Square,
@@ -23,7 +25,7 @@ import {
   getChapterArtwork,
 } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
-import { loadChapterBundle } from '../services/offlineDataService';
+import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
 import { SupportedLang, VerseBookmark } from '../types/scripture';
 
 type DeckScope = 'NT' | 'OT' | 'ALL' | 'BOOKMARKED';
@@ -37,6 +39,11 @@ export interface ShortsCardItem {
   chaptersInBook: number;
   testament: 'OT' | 'NT';
   artworkUrl?: string;
+}
+
+interface ChapterSpeechChunk {
+  text: string;
+  verse: number;
 }
 
 interface FlashcardFrontPageProps {
@@ -59,6 +66,70 @@ function getNtSection(bookId: number): Exclude<NtSectionFilter, 'ALL'> {
   if (bookId <= 57) return 'PAUL';
   if (bookId <= 65) return 'GENERAL';
   return 'REVELATION';
+}
+
+function splitTextForSpeech(text: string, isCjk: boolean): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  const maxLen = isCjk ? 55 : 135;
+  if (trimmed.length <= maxLen) return [trimmed];
+
+  const sentenceParts = trimmed
+    .split(/(?<=[。！？.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  for (const sentence of sentenceParts) {
+    if (sentence.length <= maxLen) {
+      chunks.push(sentence);
+      continue;
+    }
+    const clauseParts = sentence
+      .split(/(?<=[，、；：,;:])\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    let buf = '';
+    for (const part of clauseParts) {
+      if ((buf + (isCjk ? '' : ' ') + part).trim().length > maxLen && buf.length > 0) {
+        chunks.push(buf.trim());
+        buf = part;
+      } else {
+        buf = buf ? `${buf}${isCjk ? '' : ' '}${part}` : part;
+      }
+    }
+    if (buf.trim()) chunks.push(buf.trim());
+  }
+
+  return chunks.length > 0 ? chunks : [trimmed];
+}
+
+function buildChapterSpeechChunks(
+  bundle: LoadedChapterBundle,
+  bookName: string,
+  chapter: number,
+  lang: SupportedLang,
+  includeIntro = true
+): ChapterSpeechChunk[] {
+  const isCjk = lang === 'zh' || lang === 'zh-CN';
+  const chunks: ChapterSpeechChunk[] = [];
+  const firstVerseNum = bundle.scripture.verses[0]?.verse ?? 1;
+
+  if (includeIntro) {
+    const intro = isCjk
+      ? `${bookName}第${chapter}章。`
+      : `${bookName}, chapter ${chapter}.`;
+    chunks.push({ text: intro, verse: firstVerseNum });
+  }
+
+  for (const v of bundle.scripture.verses) {
+    for (const part of splitTextForSpeech(v.text, isCjk)) {
+      chunks.push({ text: part, verse: v.verse });
+    }
+  }
+
+  return chunks;
 }
 
 export function FlashcardFrontPage({
@@ -85,11 +156,37 @@ export function FlashcardFrontPage({
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState<boolean>(false);
   const [failedArtKeys, setFailedArtKeys] = useState<Record<string, boolean>>({});
+  const [showCaptions, setShowCaptions] = useState<boolean>(true);
+  const [loadedBundles, setLoadedBundles] = useState<Record<string, LoadedChapterBundle>>({});
+
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [speakingCardKey, setSpeakingCardKey] = useState<string | null>(null);
+  const [activeSpokenVerse, setActiveSpokenVerse] = useState<number | undefined>(undefined);
+  const [activeSpokenText, setActiveSpokenText] = useState<string>('');
+  const [pausedPreviewByCard, setPausedPreviewByCard] = useState<
+    Record<string, { verse: number; text: string }>
+  >({});
 
   const feedRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const prefetchedUrlsRef = useRef<Set<string>>(new Set());
+  const bundleCacheRef = useRef<Map<string, LoadedChapterBundle>>(new Map());
+  const speechSessionRef = useRef<number>(0);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const speechWatchdogRef = useRef<number | null>(null);
+  const pausedChunkByCardRef = useRef<Map<string, number>>(new Map());
+  const currentPlaybackRef = useRef<{
+    resumeKey: string;
+    chunkIdx: number;
+    verse: number;
+    text: string;
+  } | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+
+  const activeOsVoiceRef = useRef<SpeechSynthesisVoice | null | undefined>(activeOsVoice);
+  activeOsVoiceRef.current = activeOsVoice;
+  const playbackRateRef = useRef<number>(playbackRate);
+  playbackRateRef.current = playbackRate;
 
   const bookmarkedChapterKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -176,16 +273,92 @@ export function FlashcardFrontPage({
   const safeIndex = deck.length > 0 ? Math.min(activeIndex, deck.length - 1) : 0;
   const activeCard = deck[safeIndex] ?? null;
 
-  const stopSpeech = useCallback(() => {
+  const stopSpeech = useCallback((preserveResume = true) => {
+    speechSessionRef.current += 1;
+    activeUtteranceRef.current = null;
+    if (speechWatchdogRef.current !== null) {
+      window.clearInterval(speechWatchdogRef.current);
+      speechWatchdogRef.current = null;
+    }
+    const activePos = currentPlaybackRef.current;
+    if (preserveResume && activePos) {
+      pausedChunkByCardRef.current.set(activePos.resumeKey, activePos.chunkIdx);
+      setPausedPreviewByCard((prev) => ({
+        ...prev,
+        [activePos.resumeKey]: { verse: activePos.verse, text: activePos.text },
+      }));
+    } else if (!preserveResume && activePos) {
+      pausedChunkByCardRef.current.delete(activePos.resumeKey);
+      setPausedPreviewByCard((prev) => {
+        if (!prev[activePos.resumeKey]) return prev;
+        const next = { ...prev };
+        delete next[activePos.resumeKey];
+        return next;
+      });
+    }
+    currentPlaybackRef.current = null;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
     }
     setIsSpeaking(false);
+    setSpeakingCardKey(null);
+    setActiveSpokenVerse(undefined);
+    setActiveSpokenText('');
   }, []);
 
   useEffect(() => {
-    return () => stopSpeech();
+    return () => stopSpeech(false);
   }, [stopSpeech]);
+
+  // Safari / mobile SpeechSynthesis keep-alive while speaking a full chapter
+  useEffect(() => {
+    if (!isSpeaking || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const keepAlive = window.setInterval(() => {
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }, 5000);
+    return () => window.clearInterval(keepAlive);
+  }, [isSpeaking]);
+
+  // Screen Wake Lock during active chapter playback so mobile screen stays awake
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
+    const navWake = navigator as Navigator & {
+      wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> };
+    };
+    let cancelled = false;
+
+    const releaseCurrent = async () => {
+      const sentinel = wakeLockRef.current;
+      wakeLockRef.current = null;
+      if (sentinel) {
+        await sentinel.release().catch(() => undefined);
+      }
+    };
+
+    if (isSpeaking && document.visibilityState === 'visible' && navWake.wakeLock) {
+      void navWake.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          if (cancelled) {
+            void sentinel.release().catch(() => undefined);
+            return;
+          }
+          wakeLockRef.current = sentinel;
+        })
+        .catch(() => undefined);
+    } else {
+      void releaseCurrent();
+    }
+
+    return () => {
+      cancelled = true;
+      void releaseCurrent();
+    };
+  }, [isSpeaking]);
 
   // Reset scroll position when deck filters change
   const resetToTop = useCallback(() => {
@@ -225,21 +398,55 @@ export function FlashcardFrontPage({
     return () => observer.disconnect();
   }, [deck]);
 
-  // Stop speech & prefetch upcoming 2 slides whenever active slide changes
+  // Preload active & neighboring chapter bundles (for synchronous iOS speech + words overlay) and artwork
   useEffect(() => {
-    stopSpeech();
     if (!activeCard) return;
+    let cancelled = false;
 
-    for (const offset of [1, 2]) {
-      const next = deck[(safeIndex + offset) % deck.length];
-      if (next?.artworkUrl && !prefetchedUrlsRef.current.has(next.artworkUrl)) {
-        prefetchedUrlsRef.current.add(next.artworkUrl);
+    const candidateIndices = [safeIndex, safeIndex + 1, safeIndex - 1];
+    for (const idx of candidateIndices) {
+      if (idx < 0 || idx >= deck.length) continue;
+      const target = deck[idx];
+      if (!target) continue;
+
+      if (target.artworkUrl && !prefetchedUrlsRef.current.has(target.artworkUrl)) {
+        prefetchedUrlsRef.current.add(target.artworkUrl);
         const img = new window.Image();
         img.decoding = 'async';
-        img.src = next.artworkUrl;
+        img.src = target.artworkUrl;
+      }
+
+      const cacheKey = `${target.bookSlug}_${target.chapter}_${lang}`;
+      if (!bundleCacheRef.current.has(cacheKey)) {
+        void loadChapterBundle(target.bookSlug, target.chapter, lang)
+          .then((loaded) => {
+            if (cancelled) return;
+            bundleCacheRef.current.set(cacheKey, loaded);
+            setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: loaded }));
+          })
+          .catch(() => undefined);
+      } else {
+        const cached = bundleCacheRef.current.get(cacheKey)!;
+        setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: cached }));
       }
     }
-  }, [safeIndex, activeCard, deck, stopSpeech]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [safeIndex, activeCard, deck, lang]);
+
+  // Stop speech cleanly when user scrolls to a different slide or changes language
+  useEffect(() => {
+    if (!activeCard) return;
+    if (speakingCardKey && speakingCardKey !== activeCard.key) {
+      stopSpeech();
+    }
+  }, [activeCard, speakingCardKey, stopSpeech]);
+
+  useEffect(() => {
+    stopSpeech();
+  }, [lang, stopSpeech]);
 
   const goToIndex = useCallback(
     (nextIndex: number) => {
@@ -251,47 +458,263 @@ export function FlashcardFrontPage({
     [deck.length]
   );
 
-  const handleToggleAudio = useCallback(async () => {
-    if (isSpeaking) {
-      stopSpeech();
-      return;
-    }
-    if (
-      !activeCard ||
-      typeof window === 'undefined' ||
-      !('speechSynthesis' in window) ||
-      typeof SpeechSynthesisUtterance === 'undefined'
-    ) {
-      return;
-    }
-
-    setIsSpeaking(true);
-    try {
-      const bundle = await loadChapterBundle(activeCard.bookSlug, activeCard.chapter, lang);
-      const book = getBookBySlug(activeCard.bookSlug);
-      const bookName = book ? getBookName(book, lang) : activeCard.bookSlug;
-      const intro = lang.startsWith('zh')
-        ? `${bookName}第${activeCard.chapter}章。`
-        : `${bookName}, chapter ${activeCard.chapter}.`;
-      const opening = bundle.scripture.verses[0]?.text ?? '';
-      const text = `${intro} ${opening}`.trim();
-
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      if (activeOsVoice) {
-        utterance.voice = activeOsVoice;
-        utterance.lang = activeOsVoice.lang;
-      } else {
-        utterance.lang = lang === 'zh' ? 'zh-TW' : lang === 'zh-CN' ? 'zh-CN' : 'en-US';
+  const speakChunkAt = useCallback(
+    (
+      chunks: ChapterSpeechChunk[],
+      chunkIdx: number,
+      session: number,
+      cardLang: SupportedLang,
+      cardKey: string
+    ) => {
+      if (speechWatchdogRef.current !== null) {
+        window.clearInterval(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
       }
-      utterance.rate = playbackRate;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
+      if (speechSessionRef.current !== session) return;
+
+      const resumeKey = `${cardKey}_${cardLang}`;
+      if (chunkIdx >= chunks.length) {
+        activeUtteranceRef.current = null;
+        currentPlaybackRef.current = null;
+        pausedChunkByCardRef.current.delete(resumeKey);
+        setPausedPreviewByCard((prev) => {
+          if (!prev[resumeKey]) return prev;
+          const next = { ...prev };
+          delete next[resumeKey];
+          return next;
+        });
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+        setActiveSpokenVerse(undefined);
+        setActiveSpokenText('');
+        return;
+      }
+
+      const chunk = chunks[chunkIdx];
+      pausedChunkByCardRef.current.set(resumeKey, chunkIdx);
+      currentPlaybackRef.current = {
+        resumeKey,
+        chunkIdx,
+        verse: chunk.verse,
+        text: chunk.text,
+      };
+      setActiveSpokenVerse(chunk.verse);
+      setActiveSpokenText(chunk.text);
+
+      const bcp47 = cardLang === 'zh' ? 'zh-TW' : cardLang === 'zh-CN' ? 'zh-CN' : 'en-US';
+      const utterance = new SpeechSynthesisUtterance(chunk.text);
+      activeUtteranceRef.current = utterance;
+
+      const voice = activeOsVoiceRef.current;
+      if (voice) {
+        utterance.voice = voice;
+        utterance.lang = voice.lang || bcp47;
+      } else {
+        utterance.lang = bcp47;
+      }
+      utterance.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+      utterance.pitch = 1;
+      utterance.volume = 1;
+
+      let finished = false;
+      let started = false;
+      const queuedAt = Date.now();
+
+      const advance = () => {
+        if (finished || speechSessionRef.current !== session) return;
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
+        speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey);
+      };
+
+      utterance.onstart = () => {
+        if (speechSessionRef.current === session) {
+          started = true;
+        }
+      };
+
+      utterance.onend = () => {
+        advance();
+      };
+
+      utterance.onerror = (ev) => {
+        if (finished || speechSessionRef.current !== session) return;
+        if (ev.error === 'interrupted' || ev.error === 'canceled') {
+          finished = true;
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
+          activeUtteranceRef.current = null;
+          setIsSpeaking(false);
+          setSpeakingCardKey(null);
+          return;
+        }
+        if (voice) {
+          finished = true;
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
+          const retry = new SpeechSynthesisUtterance(chunk.text);
+          activeUtteranceRef.current = retry;
+          retry.lang = bcp47;
+          retry.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+          retry.onend = () => {
+            if (speechSessionRef.current !== session) return;
+            speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey);
+          };
+          retry.onerror = () => {
+            if (speechSessionRef.current !== session) return;
+            activeUtteranceRef.current = null;
+            setIsSpeaking(false);
+            setSpeakingCardKey(null);
+          };
+          window.speechSynthesis.speak(retry);
+          return;
+        }
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
+        activeUtteranceRef.current = null;
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+      };
+
       window.speechSynthesis.speak(utterance);
-    } catch {
-      setIsSpeaking(false);
-    }
-  }, [isSpeaking, stopSpeech, activeCard, lang, activeOsVoice, playbackRate]);
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      // Guard against Safari / Chrome silently finishing a chunk without firing onend
+      speechWatchdogRef.current = window.setInterval(() => {
+        if (finished || speechSessionRef.current !== session) {
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
+          return;
+        }
+        const elapsed = Date.now() - queuedAt;
+        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (started && !synthBusy && !window.speechSynthesis.paused && elapsed > 800) {
+          advance();
+        }
+      }, 900);
+    },
+    []
+  );
+
+  // Synchronous onClick entry point: guaranteed to start inside iOS Safari's user gesture stack
+  const handleToggleAudio = useCallback(
+    (targetCard?: ShortsCardItem) => {
+      const card = targetCard ?? activeCard;
+      if (!card) return;
+
+      if (isSpeaking && speakingCardKey === card.key) {
+        stopSpeech(true);
+        return;
+      }
+
+      if (
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof SpeechSynthesisUtterance === 'undefined'
+      ) {
+        return;
+      }
+
+      const session = ++speechSessionRef.current;
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+
+      setIsSpeaking(true);
+      setSpeakingCardKey(card.key);
+
+      const cacheKey = `${card.bookSlug}_${card.chapter}_${lang}`;
+      const resumeKey = `${card.key}_${lang}`;
+      const savedChunkIdx = pausedChunkByCardRef.current.get(resumeKey) ?? 0;
+      const cachedBundle = bundleCacheRef.current.get(cacheKey);
+      const book = getBookBySlug(card.bookSlug);
+      const bookName = book ? getBookName(book, lang) : card.bookSlug;
+
+      if (cachedBundle) {
+        const chunks = buildChapterSpeechChunks(cachedBundle, bookName, card.chapter, lang, true);
+        const startIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
+        speakChunkAt(chunks, startIdx, session, lang, card.key);
+        return;
+      }
+
+      // Cold-tap fallback: unlock iOS WebKit immediately by speaking chapter title synchronously,
+      // while full chapter verses fetch in parallel and chain in onend.
+      const introText = lang.startsWith('zh')
+        ? `${bookName}第${card.chapter}章。`
+        : `${bookName}, chapter ${card.chapter}.`;
+      const bcp47 = lang === 'zh' ? 'zh-TW' : lang === 'zh-CN' ? 'zh-CN' : 'en-US';
+
+      let loadedChunks: ChapterSpeechChunk[] | null = null;
+      let introDone = false;
+
+      setActiveSpokenVerse(1);
+      setActiveSpokenText(introText);
+
+      const introUtterance = new SpeechSynthesisUtterance(introText);
+      activeUtteranceRef.current = introUtterance;
+      const voice = activeOsVoiceRef.current;
+      if (voice) {
+        introUtterance.voice = voice;
+        introUtterance.lang = voice.lang || bcp47;
+      } else {
+        introUtterance.lang = bcp47;
+      }
+      introUtterance.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+
+      introUtterance.onend = () => {
+        if (speechSessionRef.current !== session) return;
+        introDone = true;
+        if (loadedChunks && loadedChunks.length > 0) {
+          speakChunkAt(loadedChunks, 0, session, lang, card.key);
+        }
+      };
+
+      introUtterance.onerror = () => {
+        if (speechSessionRef.current !== session) return;
+        activeUtteranceRef.current = null;
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+      };
+
+      window.speechSynthesis.speak(introUtterance);
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+
+      void loadChapterBundle(card.bookSlug, card.chapter, lang)
+        .then((bundle) => {
+          bundleCacheRef.current.set(cacheKey, bundle);
+          setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: bundle }));
+          if (speechSessionRef.current !== session) return;
+          const chunks = buildChapterSpeechChunks(bundle, bookName, card.chapter, lang, false);
+          loadedChunks = chunks;
+          if (introDone) {
+            speakChunkAt(chunks, 0, session, lang, card.key);
+          }
+        })
+        .catch(() => {
+          if (speechSessionRef.current === session && introDone) {
+            setIsSpeaking(false);
+            setSpeakingCardKey(null);
+          }
+        });
+    },
+    [activeCard, isSpeaking, speakingCardKey, lang, speakChunkAt, stopSpeech]
+  );
 
   // Keyboard navigation for Shorts feed
   useEffect(() => {
@@ -331,12 +754,12 @@ export function FlashcardFrontPage({
 
   return (
     <div className="relative h-[calc(100dvh-3.5rem)] w-full overflow-hidden bg-[#100e0d] text-white select-none">
-      {/* Minimal Top-Left Testament Quick Switch (New Bible default vs Old) */}
-      <div className="pointer-events-none absolute top-3 left-3 sm:left-6 z-20 flex items-center gap-2">
+      {/* Top Bar Inside Shorts Viewport: Testament Quick Switch + Words Overlay Toggle */}
+      <div className="pointer-events-none absolute top-3 left-3 right-3 sm:left-6 sm:right-6 z-20 flex items-center justify-between gap-2">
         <div
           role="group"
           aria-label={ui.flashcards.eyebrow}
-          className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-xl bg-black/45 backdrop-blur-md border border-white/15"
+          className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/15"
         >
           {(
             [
@@ -363,6 +786,21 @@ export function FlashcardFrontPage({
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCaptions((v) => !v)}
+          aria-pressed={showCaptions}
+          aria-label={ui.flashcards.shortsCaptionsButton}
+          className={`pointer-events-auto inline-flex items-center gap-1.5 min-h-[36px] px-3 text-xs font-medium rounded-xl backdrop-blur-md border transition-colors whitespace-nowrap shrink-0 ${
+            showCaptions
+              ? 'bg-white/95 text-[#1a1614] border-white'
+              : 'bg-black/50 text-white/85 border-white/15 hover:text-white'
+          }`}
+        >
+          <Captions className="w-4 h-4" />
+          <span>{ui.flashcards.shortsCaptionsButton}</span>
+        </button>
       </div>
 
       {/* Empty Deck Fallback */}
@@ -402,6 +840,21 @@ export function FlashcardFrontPage({
             const reference = `${bookName} ${card.chapter}`;
             const isNearActive = Math.abs(idx - safeIndex) <= 3;
             const isBookmarked = bookmarkedChapterKeys.has(card.key);
+            const isThisSpeaking = isSpeaking && speakingCardKey === card.key;
+
+            const bundle = loadedBundles[`${card.bookSlug}_${card.chapter}_${lang}`];
+            const verses = bundle?.scripture.verses ?? [];
+            const totalVerses = verses.length;
+            const firstVerse = verses[0];
+            const resumeKey = `${card.key}_${lang}`;
+            const pausedPreview = pausedPreviewByCard[resumeKey];
+            const hasPausedResume = !isThisSpeaking && Boolean(pausedPreview);
+            const overlayVerseNum = isThisSpeaking
+              ? activeSpokenVerse ?? firstVerse?.verse ?? 1
+              : pausedPreview?.verse ?? firstVerse?.verse;
+            const overlayWords = isThisSpeaking
+              ? activeSpokenText || firstVerse?.text || ''
+              : pausedPreview?.text ?? firstVerse?.text ?? '';
 
             return (
               <section
@@ -424,12 +877,12 @@ export function FlashcardFrontPage({
                   />
                 )}
 
-                {/* Tap-to-Open Full Detail Page Hit Area */}
+                {/* Tap-to-Open Full Detail Page Hit Area + Words Overlay on Artwork */}
                 <button
                   type="button"
                   onClick={() => onOpenChapter(card.bookSlug, card.chapter)}
                   aria-label={`${reference} — ${ui.flashcards.openChapter}`}
-                  className="group relative z-10 w-full h-full flex items-center justify-center px-0 sm:px-16 lg:px-24 py-14 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
+                  className="group relative z-10 w-full h-full flex flex-col items-center justify-center px-0 sm:px-16 lg:px-24 py-14 focus-visible:outline-2 focus-visible:outline-white cursor-pointer"
                 >
                   <div className="relative w-full max-w-[960px] aspect-[16/9] sm:rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/15 bg-[#1a1614]">
                     {isNearActive && card.artworkUrl && !failedArtKeys[card.key] ? (
@@ -449,16 +902,66 @@ export function FlashcardFrontPage({
                         <span className="font-display text-lg font-semibold">{reference}</span>
                       </div>
                     )}
+
+                    {/* Desktop / Tablet Words Overlay directly over lower edge of painting */}
+                    {showCaptions && overlayWords && (
+                      <div className="hidden sm:block pointer-events-none absolute inset-x-4 bottom-4 z-10 text-left">
+                        <div className="max-w-2xl bg-black/65 backdrop-blur-md border border-white/15 rounded-xl px-4 py-2.5 shadow-lg">
+                          <div className="flex items-center gap-2 text-[11px] font-medium text-white/75 mb-0.5 tabular-nums">
+                            {isThisSpeaking && (
+                              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                            )}
+                            <span>
+                              {reference}
+                              {overlayVerseNum ? `:${overlayVerseNum}` : ''}
+                            </span>
+                            {totalVerses > 0 && isThisSpeaking && (
+                              <span>
+                                · {overlayVerseNum ?? 1} / {totalVerses}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm leading-snug text-white line-clamp-3">
+                            {overlayWords}
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
+
+                  {/* Mobile Words Overlay anchored cleanly over/below painting, clearing right thumb rail */}
+                  {showCaptions && overlayWords && (
+                    <div className="sm:hidden pointer-events-none relative z-10 w-full pl-3 pr-20 -mt-5 text-left">
+                      <div className="bg-black/70 backdrop-blur-md border border-white/15 rounded-xl px-3.5 py-2.5 shadow-lg">
+                        <div className="flex items-center gap-2 text-[11px] font-medium text-white/75 mb-0.5 tabular-nums">
+                          {isThisSpeaking && (
+                            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                          )}
+                          <span>
+                            {reference}
+                            {overlayVerseNum ? `:${overlayVerseNum}` : ''}
+                          </span>
+                          {totalVerses > 0 && isThisSpeaking && (
+                            <span>
+                              · {overlayVerseNum ?? 1} / {totalVerses}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[13px] leading-snug text-white line-clamp-3">
+                          {overlayWords}
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </button>
 
                 {/* Subtle Bottom Scrim for Minimal Reference Label */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/85 via-black/35 to-transparent z-10"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/85 via-black/35 to-transparent z-10"
                 />
 
-                {/* Minimal Text Overlay (Image-First, Less Words) */}
+                {/* Minimal Bottom-Left Reference Overlay */}
                 <div className="pointer-events-none absolute bottom-5 left-4 sm:left-8 right-20 z-20 space-y-0.5 text-left">
                   <h2 className="font-display text-xl sm:text-3xl font-semibold text-white tracking-wide drop-shadow">
                     {reference}
@@ -488,31 +991,44 @@ export function FlashcardFrontPage({
                     <ChevronUp className="w-5 h-5" />
                   </button>
 
-                  {/* Listen Audio */}
+                  {/* Listen / Stop / Resume Full Chapter Audio */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      void handleToggleAudio();
+                      handleToggleAudio(card);
                     }}
-                    aria-label={ui.flashcards.shortsAudioButton}
+                    aria-pressed={isThisSpeaking}
+                    aria-label={
+                      isThisSpeaking
+                        ? ui.flashcards.shortsStopButton
+                        : hasPausedResume
+                        ? ui.flashcards.shortsResumeButton
+                        : ui.flashcards.shortsAudioButton
+                    }
                     className="flex flex-col items-center gap-1 group"
                   >
                     <span
                       className={`inline-flex items-center justify-center w-12 h-12 rounded-full backdrop-blur-md border transition-colors ${
-                        isSpeaking && idx === safeIndex
+                        isThisSpeaking
                           ? 'bg-white text-[#1a1614] border-white'
                           : 'bg-black/45 border-white/15 text-white group-hover:bg-black/70'
                       }`}
                     >
-                      {isSpeaking && idx === safeIndex ? (
-                        <Square className="w-4 h-4" />
+                      {isThisSpeaking ? (
+                        <Square className="w-4 h-4 fill-current" />
+                      ) : hasPausedResume ? (
+                        <Play className="w-4 h-4 fill-current ml-0.5" />
                       ) : (
                         <Volume2 className="w-5 h-5" />
                       )}
                     </span>
                     <span className="text-[11px] font-medium text-white/90 drop-shadow">
-                      {ui.flashcards.shortsAudioButton}
+                      {isThisSpeaking
+                        ? ui.flashcards.shortsStopButton
+                        : hasPausedResume
+                        ? ui.flashcards.shortsResumeButton
+                        : ui.flashcards.shortsAudioButton}
                     </span>
                   </button>
 

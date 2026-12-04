@@ -130,6 +130,7 @@ export function AudioPlayer({
   const { supportsSpeech, voices: availableVoices } = useSpeechVoices();
 
   const utteranceSessionRef = useRef<number>(0);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const initialPos = useMemo(
     () => findPositionForVerse(segments, startVerse),
     // Only used on initial mount
@@ -353,9 +354,12 @@ export function AudioPlayer({
       if (!chunkItem?.text) return;
 
       const session = ++utteranceSessionRef.current;
-      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
 
       const utterance = new SpeechSynthesisUtterance(chunkItem.text);
+      activeUtteranceRef.current = utterance;
       utterance.lang = seg.bcp47;
 
       const voicesNow =
