@@ -122,7 +122,7 @@ export function ArtworkGalleryModal({
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-bible-900/45 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-bible-900/45 dark:bg-black/70 backdrop-blur-[1px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -130,20 +130,20 @@ export function ArtworkGalleryModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="artwork-gallery-title"
-        className="relative z-10 w-full max-w-5xl max-h-[90vh] bg-white border border-bible-200 rounded-xl shadow-xl flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-5xl max-h-[90vh] bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl shadow-xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-bible-200 bg-[#FAFAF9] flex items-start justify-between gap-4">
+        <div className="px-6 py-4 border-b border-bible-200 dark:border-[#362e29] bg-[#FAFAF9] dark:bg-[#161412] flex items-start justify-between gap-4">
           <div className="flex items-start gap-2.5 min-w-0">
-            <ImageIcon className="w-5 h-5 text-bible-700 mt-0.5 shrink-0" />
+            <ImageIcon className="w-5 h-5 text-bible-700 dark:text-[#c7b5a8] mt-0.5 shrink-0" />
             <div className="min-w-0">
               <h2
                 id="artwork-gallery-title"
-                className="font-display text-lg font-semibold text-bible-900 text-balance"
+                className="font-display text-lg font-semibold text-bible-900 dark:text-[#f3ece6] text-balance"
               >
                 {ui.galleryTitle}
               </h2>
-              <p className="text-xs text-bible-600 mt-0.5 tabular-nums">
+              <p className="text-xs text-bible-600 dark:text-[#b8a597] mt-0.5 tabular-nums">
                 {ui.gallerySubtitle(allItems.length, TOTAL_CANONICAL_CHAPTERS)}
               </p>
             </div>
@@ -153,15 +153,15 @@ export function ArtworkGalleryModal({
             type="button"
             onClick={onClose}
             aria-label={ui.closeGalleryAria}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 hover:bg-bible-100 shrink-0"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Filter Bar */}
-        <div className="px-6 py-3 border-b border-bible-200 bg-white flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-1 p-1 bg-[#F5F5F4] rounded-md">
+        <div className="px-6 py-3 border-b border-bible-200 dark:border-[#362e29] bg-white dark:bg-[#1c1917] flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#F5F5F4] dark:bg-[#241f1c] rounded-md">
             {(
               [
                 { id: 'ALL', label: `${ui.filterAll} (${allItems.length})` },
@@ -178,8 +178,8 @@ export function ArtworkGalleryModal({
                 }}
                 className={`h-7 px-2.5 text-xs font-medium rounded transition-colors whitespace-nowrap tabular-nums ${
                   testamentFilter === tab.id
-                    ? 'bg-white text-bible-900 shadow-xs'
-                    : 'text-bible-700 hover:text-bible-900'
+                    ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
+                    : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                 }`}
               >
                 {tab.label}
@@ -191,7 +191,7 @@ export function ArtworkGalleryModal({
             aria-label={ui.galleryAllBooks}
             value={selectedBookSlug}
             onChange={(e) => setSelectedBookSlug(e.target.value)}
-            className="h-9 pl-2.5 pr-7 text-xs font-medium text-bible-900 bg-[#FAFAF9] border border-bible-200 rounded-md hover:border-bible-400 cursor-pointer"
+            className="h-9 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] cursor-pointer"
           >
             <option value="ALL">{ui.galleryAllBooks}</option>
             {illustratedBooks.map(({ book, count }) => (
@@ -202,21 +202,21 @@ export function ArtworkGalleryModal({
           </select>
 
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-bible-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={ui.gallerySearchPlaceholder}
               aria-label={ui.gallerySearchPlaceholder}
-              className="w-full h-9 pl-8 pr-8 text-xs bg-[#FAFAF9] border border-bible-200 rounded-md text-bible-900 placeholder:text-bible-500 focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="w-full h-9 pl-8 pr-8 text-xs bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md text-bible-900 dark:text-[#f3ece6] placeholder:text-bible-500 dark:placeholder:text-[#9c897c] focus-visible:outline-2 focus-visible:outline-bible-700"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={ui.clearSearchAria}
-                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100"
+                className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723]"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -225,9 +225,9 @@ export function ArtworkGalleryModal({
         </div>
 
         {/* Grid */}
-        <div className="flex-1 overflow-y-auto parchment-scrollbar p-6 bg-[#FAFAF9]">
+        <div className="flex-1 overflow-y-auto parchment-scrollbar p-6 bg-[#FAFAF9] dark:bg-[#141210]">
           {filteredItems.length === 0 ? (
-            <div className="py-16 text-center text-sm text-bible-500">{ui.galleryEmpty}</div>
+            <div className="py-16 text-center text-sm text-bible-500 dark:text-[#9c897c]">{ui.galleryEmpty}</div>
           ) : (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -247,13 +247,13 @@ export function ArtworkGalleryModal({
                         onSelectChapter(item.bookSlug, item.chapter);
                         onClose();
                       }}
-                      className={`group text-left bg-white rounded-lg border overflow-hidden transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
+                      className={`group text-left bg-white dark:bg-[#1c1917] rounded-lg border overflow-hidden transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
                         isCurrent
-                          ? 'border-bible-800 ring-1 ring-bible-800'
-                          : 'border-bible-200 hover:border-bible-400'
+                          ? 'border-bible-800 dark:border-[#8e6a59] ring-1 ring-bible-800 dark:ring-[#8e6a59]'
+                          : 'border-bible-200 dark:border-[#362e29] hover:border-bible-400 dark:hover:border-[#63544b]'
                       }`}
                     >
-                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#F5F5F4]">
+                      <div className="aspect-[16/9] w-full overflow-hidden bg-[#F5F5F4] dark:bg-[#12100e]">
                         <img
                           src={item.url}
                           alt={`${refLabel} — ${caption}`}
@@ -265,14 +265,14 @@ export function ArtworkGalleryModal({
                       </div>
                       <div className="p-3.5 space-y-1">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-sm font-semibold text-bible-900 tabular-nums">
+                          <span className="font-display text-sm font-semibold text-bible-900 dark:text-[#f3ece6] tabular-nums">
                             {refLabel}
                           </span>
-                          <span className="text-[11px] text-bible-500 tabular-nums">
+                          <span className="text-[11px] text-bible-500 dark:text-[#9c897c] tabular-nums">
                             {item.testament === 'OT' ? ui.filterOld : ui.filterNew}
                           </span>
                         </div>
-                        <p className="text-xs font-serif text-bible-700 line-clamp-2 leading-relaxed">
+                        <p className="text-xs font-serif text-bible-700 dark:text-[#c7b5a8] line-clamp-2 leading-relaxed">
                           {caption}
                         </p>
                       </div>
@@ -286,7 +286,7 @@ export function ArtworkGalleryModal({
                   <button
                     type="button"
                     onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
-                    className="h-9 px-5 text-xs font-medium text-bible-900 bg-white border border-bible-200 hover:bg-bible-50 rounded-md transition-colors tabular-nums"
+                    className="h-9 px-5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-50 dark:hover:bg-[#2f2824] rounded-md transition-colors tabular-nums"
                   >
                     {ui.filterAll} · +{Math.min(PAGE_SIZE, remainingCount)} ({remainingCount})
                   </button>

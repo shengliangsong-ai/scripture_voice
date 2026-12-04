@@ -16,6 +16,8 @@ export interface HowItWorksStrings {
   leadBold: string;
   leadAfterBold: string;
   cards: Array<{ title: string; body: string; code?: string }>;
+  shortcutsTitle: string;
+  shortcuts: Array<{ keys: string[]; label: string }>;
   pipelineTitle: string;
   pipelineDesc: string;
   scopeTitle: string;
@@ -60,6 +62,14 @@ export interface UiStrings {
   historyButton: string;
   bookmarksButton: string;
   howItWorksButton: string;
+  themeDarkAria: string;
+  themeLightAria: string;
+  themeDarkLabel: string;
+  themeLightLabel: string;
+  readingProgressAria: string;
+  jumpToVerseLabel: string;
+  jumpToVerseAria: string;
+  verseOptionLabel: (verse: number) => string;
   openIndexAria: string;
   collapseIndexAria: string;
   expandIndexAria: string;
@@ -289,6 +299,14 @@ const EN_STRINGS: UiStrings = {
   historyButton: 'History',
   bookmarksButton: 'Bookmarks',
   howItWorksButton: 'How it works',
+  themeDarkAria: 'Switch to evening reading mode',
+  themeLightAria: 'Switch to daylight reading mode',
+  themeDarkLabel: 'Evening',
+  themeLightLabel: 'Daylight',
+  readingProgressAria: 'Chapter reading progress',
+  jumpToVerseLabel: 'Verse',
+  jumpToVerseAria: 'Jump to verse',
+  verseOptionLabel: (verse) => `v.${verse}`,
   openIndexAria: 'Open Bible index',
   collapseIndexAria: 'Collapse Bible index',
   expandIndexAria: 'Expand Bible index',
@@ -540,8 +558,16 @@ const EN_STRINGS: UiStrings = {
         body: 'Workbox precaches app bundles, artwork, and JSON data locally for full offline and Home Screen use.',
       },
     ],
+    shortcutsTitle: 'Desktop Keyboard Shortcuts',
+    shortcuts: [
+      { keys: ['←', '→'], label: 'Previous or next chapter' },
+      { keys: ['Space'], label: 'Play or pause spoken narration' },
+      { keys: ['/'], label: 'Jump to scripture & topic search' },
+      { keys: ['B'], label: 'Bookmark active or opening verse' },
+      { keys: ['Esc'], label: 'Close open modal or study drawer' },
+    ],
     pipelineTitle: 'Build-Time Pre-Generation Pipeline',
-    pipelineDesc: 'Expand the offline archive at any time by adding chapters to src/data/seededCorpus.ts and running:',
+    pipelineDesc: 'Expand the offline archive with additional translations or chapters by running:',
     scopeTitle: 'Offline Language Coverage',
     scopeDesc:
       'English (WEB) and Simplified Chinese (CUV) are bundled by default across all 66 books (1,189 chapters) with scripture, devotionals, worship lyrics, and voice reading. Generate additional languages anytime via npm run pregenerate -- --langs=<codes>.',
@@ -580,16 +606,16 @@ const EN_STRINGS: UiStrings = {
     otLabel: 'Old Testament',
     ntLabel: 'New Testament',
     verse1: (ref, testament, chapters) =>
-      `${ref} is part of the ${testament} canon (${chapters} chapters total). This chapter has not yet been compiled into the local static bundle.`,
+      `${ref} belongs to the ${testament} canon (${chapters} chapters total). This chapter has not yet been compiled for the selected language pack.`,
     verse2: (ref, key) =>
-      `To include ${ref} in your offline reader, add its public-domain text to the local corpus and run: npm run pregenerate -- --chapters=${key}`,
+      `Switch to English (WEB) or Simplified Chinese (CUV) for full offline text, or generate ${ref} for this language via: npm run pregenerate -- --chapters=${key}`,
     devTitle: (ref) => `${ref} — Canonical Archive Entry`,
     historicalBackground: (bookName, bookId, testament) =>
       `${bookName} is Book ${bookId} of the 66-book biblical canon (${testament}). Full offline commentary is generated at build time via scripts/pregenerate.ts.`,
     theologicalContext: () =>
-      'Pre-seeded flagship chapters with complete translations, devotionals, artwork, and worship lyrics include Genesis 1, Psalm 23, Psalm 91, Proverbs 3, Isaiah 40, Matthew 5, John 3, Romans 8, 1 Corinthians 13, and Philippians 4.',
+      'All 66 books and 1,189 chapters are pre-compiled offline in English (WEB) and Simplified Chinese (CUV), including multi-length devotionals, worship lyrics, and chapter study plates.',
     practicalApplication: (ref) =>
-      `Run the offline pre-generation script to build static JSON and TF-IDF search tokens for ${ref}. Audio plays live through your device's built-in speech engine with zero runtime AI or network APIs.`,
+      `Run the offline pre-generation script to add additional languages for ${ref}. Audio plays live through your device's built-in speech engine with zero runtime AI or network APIs.`,
     reflectionPrayer: (ref) =>
       `Lord, grant us quiet attentiveness as we study ${ref} and walk in the truth of your word. Amen.`,
     songTitle: (ref) => `Meditation on ${ref}`,
@@ -619,6 +645,14 @@ const ZH_TW_STRINGS: UiStrings = {
   historyButton: '閱讀紀錄',
   bookmarksButton: '書籤',
   howItWorksButton: '離線原理',
+  themeDarkAria: '切換至夜間深色閱讀模式',
+  themeLightAria: '切換至日間明亮閱讀模式',
+  themeDarkLabel: '夜間模式',
+  themeLightLabel: '日間模式',
+  readingProgressAria: '本章閱讀進度',
+  jumpToVerseLabel: '跳至經節',
+  jumpToVerseAria: '快速跳至指定經節',
+  verseOptionLabel: (verse) => `第 ${verse} 節`,
   openIndexAria: '開啟聖經目錄',
   collapseIndexAria: '收合聖經目錄',
   expandIndexAria: '展開聖經目錄',
@@ -869,8 +903,16 @@ const ZH_TW_STRINGS: UiStrings = {
         body: '透過 Workbox Service Worker 將網頁、插畫與靜態資料庫快取於手機本地，支援 iOS 加入主畫面離線開啟。',
       },
     ],
+    shortcutsTitle: '桌面鍵盤快捷鍵',
+    shortcuts: [
+      { keys: ['←', '→'], label: '切換上一章或下一章' },
+      { keys: ['Space'], label: '播放或暫停語音導讀' },
+      { keys: ['/'], label: '快速聚焦經文搜尋列' },
+      { keys: ['B'], label: '收藏目前朗讀節或首節書籤' },
+      { keys: ['Esc'], label: '關閉目前的對話框或側邊抽屜' },
+    ],
     pipelineTitle: '建置時離線資料產生腳本',
-    pipelineDesc: '如需擴充更多章節或語言，可編輯 src/data/seededCorpus.ts 後於本機執行：',
+    pipelineDesc: '如需擴充更多語言或章節靜態檔，可於本機執行：',
     scopeTitle: '各語言離線涵蓋說明',
     scopeDesc:
       '預設收錄英文 (WEB) 與簡體中文 (和合本) 共 66 卷書、1,189 章完整經文、五種篇幅靈修、敬拜詩歌與語音朗讀。如需其他語言，可隨時執行 npm run pregenerate -- --langs=<語言代碼> 擴充。',
@@ -909,16 +951,16 @@ const ZH_TW_STRINGS: UiStrings = {
     otLabel: '舊約聖經',
     ntLabel: '新約聖經',
     verse1: (ref, testament, chapters) =>
-      `${ref} 收錄於${testament}正典（全卷共 ${chapters} 章）。此章節尚未匯入本示範版的預製靜態資料包中。`,
+      `${ref} 收錄於${testament}正典（全卷共 ${chapters} 章）。此語言套件尚未編譯此章節的靜態資料。`,
     verse2: (ref, key) =>
-      `若要將 ${ref} 納入離線閱讀庫，請將該章節公版經文加入本地語料後執行：npm run pregenerate -- --chapters=${key}`,
+      `您可切換至英文 (WEB) 或簡體中文 (和合本) 閱讀完整 1,189 章內容，或執行 npm run pregenerate -- --chapters=${key} 產生此語言的 ${ref}。`,
     devTitle: (ref) => `${ref} — 離線正典收錄說明`,
     historicalBackground: (bookName, bookId, testament) =>
       `${bookName}為六十六卷聖經正典的第 ${bookId} 卷書（${testament}）。完整離線導讀內容係於建置時期透過 scripts/pregenerate.ts 預先編譯產生，而非執行時動態生成。`,
     theologicalContext: () =>
-      '本應用已預先完整收錄 10 個精選代表章節（創世記 1、詩篇 23、詩篇 91、箴言 3、以賽亞書 40、馬太福音 5、約翰福音 3、羅馬書 8、哥林多前書 13、腓立比書 4），均含繁簡中文與英文經文、五種篇幅靈修與詩歌。',
+      '本應用已預先在英文 (WEB) 與簡體中文 (和合本) 中完整收錄全本 66 卷、1,189 章聖經經文、五種篇幅靈修與敬拜詩歌，並可完全離線使用。',
     practicalApplication: (ref) =>
-      `本程式完全離線運作，零雲端 LLM 或即時翻譯呼叫。您可從左側目錄點選標有底線的精選章節，或執行預先生成腳本擴充 ${ref} 的靜態檔案。`,
+      `本程式完全離線運作，零雲端 LLM 或即時翻譯呼叫。您可執行預先生成腳本為其他語言補充 ${ref} 的靜態檔案。`,
     reflectionPrayer: (ref) =>
       `主啊，當我們研讀 ${ref} 與思想祢的話語時，求祢賜下安靜專注的心，引導我們行在祢的真理之中。阿們。`,
     songTitle: (ref) => `${ref} 默想詩歌`,
@@ -948,6 +990,14 @@ const ZH_CN_STRINGS: UiStrings = {
   historyButton: '阅读记录',
   bookmarksButton: '书签',
   howItWorksButton: '离线原理',
+  themeDarkAria: '切换至夜间深色阅读模式',
+  themeLightAria: '切换至日间明亮阅读模式',
+  themeDarkLabel: '夜间模式',
+  themeLightLabel: '日间模式',
+  readingProgressAria: '本章阅读进度',
+  jumpToVerseLabel: '跳至经节',
+  jumpToVerseAria: '快速跳至指定经节',
+  verseOptionLabel: (verse) => `第 ${verse} 节`,
   openIndexAria: '打开圣经目录',
   collapseIndexAria: '收起圣经目录',
   expandIndexAria: '展开圣经目录',
@@ -1198,8 +1248,16 @@ const ZH_CN_STRINGS: UiStrings = {
         body: '通过 Workbox Service Worker 将网页、插画与静态数据库缓存于手机本地，支持 iOS 添加到主屏幕离线打开。',
       },
     ],
+    shortcutsTitle: '桌面键盘快捷键',
+    shortcuts: [
+      { keys: ['←', '→'], label: '切换上一章或下一章' },
+      { keys: ['Space'], label: '播放或暂停语音导读' },
+      { keys: ['/'], label: '快速聚焦经文搜索栏' },
+      { keys: ['B'], label: '收藏当前朗读节或首节书签' },
+      { keys: ['Esc'], label: '关闭当前弹窗或研经抽屉' },
+    ],
     pipelineTitle: '构建时离线数据生成脚本',
-    pipelineDesc: '如需扩充更多章节或语言，可编辑 src/data/seededCorpus.ts 后在本机运行：',
+    pipelineDesc: '如需扩充更多语言或章节静态文件，可在本机运行：',
     scopeTitle: '各语言离线覆盖说明',
     scopeDesc:
       '默认收录英文 (WEB) 与简体中文 (和合本) 共 66 卷书、1,189 章完整经文、五种篇幅灵修、敬拜诗歌与语音朗读。如需其他语言，可随时执行 npm run pregenerate -- --langs=<语言代码> 扩充。',
@@ -1238,16 +1296,16 @@ const ZH_CN_STRINGS: UiStrings = {
     otLabel: '旧约圣经',
     ntLabel: '新约圣经',
     verse1: (ref, testament, chapters) =>
-      `${ref} 收录于${testament}正典（全卷共 ${chapters} 章）。此章节尚未导入本演示版的预制静态数据包中。`,
+      `${ref} 收录于${testament}正典（全卷共 ${chapters} 章）。当前语言包尚未编译此章节的静态数据。`,
     verse2: (ref, key) =>
-      `若要将 ${ref} 纳入离线阅读库，请将该章节公版经文加入本地语料后运行：npm run pregenerate -- --chapters=${key}`,
+      `您可切换至英文 (WEB) 或简体中文 (和合本) 阅读完整 1,189 章内容，或运行 npm run pregenerate -- --chapters=${key} 生成此语言的 ${ref}。`,
     devTitle: (ref) => `${ref} — 离线正典收录说明`,
     historicalBackground: (bookName, bookId, testament) =>
       `${bookName}为六十六卷圣经正典的第 ${bookId} 卷书（${testament}）。完整离线导读内容系于构建时期通过 scripts/pregenerate.ts 预先编译生成，而非运行时动态生成。`,
     theologicalContext: () =>
-      '本应用已预先完整收录 10 个精选代表章节（创世记 1、诗篇 23、诗篇 91、箴言 3、以赛亚书 40、马太福音 5、约翰福音 3、罗马书 8、哥林多前书 13、腓立比书 4），均含简繁中文与英文经文、五种篇幅灵修与诗歌。',
+      '本应用已在英文 (WEB) 与简体中文 (和合本) 中完整收录全本 66 卷、1,189 章圣经经文、五种篇幅灵修与敬拜诗歌，支持全离线阅读与朗读。',
     practicalApplication: (ref) =>
-      `本程序完全离线运作，零云端 LLM 或实时翻译调用。您可从左侧目录点选标有下划线的精选章节，或运行预先生成脚本扩充 ${ref} 的静态文件。`,
+      `本程序完全离线运作，零云端 LLM 或实时翻译调用。您可运行预先生成脚本为其他语言补充 ${ref} 的静态文件。`,
     reflectionPrayer: (ref) =>
       `主啊，当我们研读 ${ref} 与思想你的话语时，求你赐下安静专注的心，引导我们行在你的真理之中。阿们。`,
     songTitle: (ref) => `${ref} 默想诗歌`,

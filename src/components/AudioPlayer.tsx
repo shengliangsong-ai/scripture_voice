@@ -470,7 +470,7 @@ export function AudioPlayer({
       const isSvg = artworkUrl.toLowerCase().endsWith('.svg');
       artworkList.push({
         src: resolvedSrc,
-        sizes: isSvg ? '512x512' : '1280x720',
+        sizes: isSvg ? '512x512' : '960x540',
         type: isSvg ? 'image/svg+xml' : 'image/jpeg',
       });
     }
@@ -623,19 +623,19 @@ export function AudioPlayer({
     <div
       role="region"
       aria-label="Offline voice scripture player"
-      className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-bible-200 shadow-lg"
+      className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#1a1715]/95 backdrop-blur-md border-t border-bible-200 dark:border-[#362e29] shadow-lg"
     >
       <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
         {/* Track Info + Live Spoken Line */}
         <div className="flex items-center gap-3 min-w-0 w-full sm:w-80 shrink-0">
-          <div className="w-9 h-9 rounded-md bg-bible-100 flex items-center justify-center shrink-0 text-bible-800">
+          <div className="w-9 h-9 rounded-md bg-bible-100 dark:bg-[#2a2420] flex items-center justify-center shrink-0 text-bible-800 dark:text-[#e3d7cd]">
             <Volume2 className="w-4 h-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-xs font-semibold text-bible-900 truncate">
+            <p className="font-display text-xs font-semibold text-bible-900 dark:text-[#f3ece6] truncate">
               {title} · {activeSegment.bcp47}
             </p>
-            <p className="text-[11px] text-bible-700 truncate tabular-nums">
+            <p className="text-[11px] text-bible-700 dark:text-[#c7b5a8] truncate tabular-nums">
               {audioError
                 ? audioError
                 : currentSpokenLine
@@ -653,7 +653,7 @@ export function AudioPlayer({
               disabled={activeIndex === 0 && lineIndex === 0}
               onClick={handlePrevPart}
               aria-label="Previous segment"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 hover:bg-bible-100 disabled:opacity-35 transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] disabled:opacity-35 transition-colors"
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -662,7 +662,7 @@ export function AudioPlayer({
               type="button"
               onClick={handleTogglePlay}
               aria-label={isPlaying ? 'Pause reading' : 'Play reading'}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-bible-800 hover:bg-bible-900 text-white transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               {isPlaying ? (
                 <Pause className="w-4 h-4 fill-current" />
@@ -676,13 +676,13 @@ export function AudioPlayer({
               disabled={activeIndex >= segments.length - 1}
               onClick={handleNextPart}
               aria-label="Next segment"
-              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 hover:bg-bible-100 disabled:opacity-35 transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] disabled:opacity-35 transition-colors"
             >
               <SkipForward className="w-4 h-4" />
             </button>
           </div>
 
-          <span className="text-[11px] text-bible-700 tabular-nums w-9 text-right shrink-0">
+          <span className="text-[11px] text-bible-700 dark:text-[#c7b5a8] tabular-nums w-9 text-right shrink-0">
             {formatTime(estElapsed)}
           </span>
 
@@ -694,10 +694,10 @@ export function AudioPlayer({
             step={1}
             value={supportsSpeech ? Math.round(progressFraction * estTotal) : 0}
             onChange={(e) => handleSeek(Number(e.target.value))}
-            className="flex-1 h-1.5 accent-bible-800 cursor-pointer"
+            className="flex-1 h-1.5 accent-bible-800 dark:accent-[#b68d79] cursor-pointer"
           />
 
-          <span className="text-[11px] text-bible-500 tabular-nums w-9 shrink-0">
+          <span className="text-[11px] text-bible-500 dark:text-[#9c897c] tabular-nums w-9 shrink-0">
             {formatTime(estTotal)}
           </span>
         </div>
@@ -712,8 +712,8 @@ export function AudioPlayer({
                 aria-pressed={audioMode === 'scripture'}
                 className={`h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
                   audioMode === 'scripture'
-                    ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                    : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                    ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                    : 'bg-bible-50 dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
                 }`}
               >
                 {audioMode === 'scripture' ? ui.audioModeScripture : ui.audioModeFull}
@@ -725,8 +725,8 @@ export function AudioPlayer({
                 aria-pressed={autoNext}
                 className={`h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
                   autoNext
-                    ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                    : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                    ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                    : 'bg-bible-50 dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
                 }`}
               >
                 {ui.autoNextLabel}
@@ -746,8 +746,8 @@ export function AudioPlayer({
             aria-pressed={sleepMode !== 'off'}
             className={`inline-flex items-center gap-1 h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap tabular-nums ${
               sleepMode !== 'off'
-                ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                : 'bg-bible-50 dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
             }`}
           >
             <Moon className="w-3 h-3" />
@@ -769,8 +769,8 @@ export function AudioPlayer({
               title={keepScreenOn ? ui.wakeLockActiveAria : ui.wakeLockInactiveAria}
               className={`inline-flex items-center gap-1 h-8 px-2 text-[11px] font-medium border rounded-md transition-colors whitespace-nowrap ${
                 keepScreenOn
-                  ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                  : 'bg-bible-50 border-bible-200 text-bible-800 hover:bg-bible-100'
+                  ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                  : 'bg-bible-50 dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
               }`}
             >
               <Sun className="w-3 h-3" />
@@ -783,7 +783,7 @@ export function AudioPlayer({
               aria-label={ui.voicePickerAria}
               value={selectedVoiceURI}
               onChange={(e) => handleOsVoiceChange(e.target.value)}
-              className="h-8 max-w-[140px] sm:max-w-[175px] px-2 text-[11px] font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded-md transition-colors truncate cursor-pointer"
+              className="h-8 max-w-[140px] sm:max-w-[175px] px-2 text-[11px] font-medium text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors truncate cursor-pointer"
             >
               <option value="">
                 {autoMatchedVoice ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}` : ui.voicePickerAuto}
@@ -804,7 +804,7 @@ export function AudioPlayer({
               onPlaybackRateChange(speeds[(idx + 1) % speeds.length]);
             }}
             aria-label="Playback speed"
-            className="h-8 px-2 text-[11px] font-medium tabular-nums text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"
+            className="h-8 px-2 text-[11px] font-medium tabular-nums text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap"
           >
             {playbackRate === 1 ? '1.0×' : `${playbackRate}×`}
           </button>
@@ -813,7 +813,7 @@ export function AudioPlayer({
             type="button"
             onClick={handleClose}
             aria-label="Close audio player"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors shrink-0"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors shrink-0"
           >
             <X className="w-4 h-4" />
           </button>

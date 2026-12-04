@@ -74,7 +74,7 @@ export function ReadingPlansModal({
   return (
     <div className="no-print fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="fixed inset-0 bg-bible-900/40 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-bible-900/40 dark:bg-black/65 backdrop-blur-[1px]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -82,22 +82,22 @@ export function ReadingPlansModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="reading-plans-title"
-        className="relative z-10 w-full max-w-2xl max-h-[88vh] bg-white border border-bible-200 rounded-xl shadow-xl flex flex-col overflow-hidden"
+        className="relative z-10 w-full max-w-2xl max-h-[88vh] bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl shadow-xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-6 py-4 border-b border-bible-200 flex items-start justify-between gap-4">
+        <div className="px-6 py-4 border-b border-bible-200 dark:border-[#362e29] flex items-start justify-between gap-4">
           <div className="flex items-start gap-2.5">
-            <CalendarCheck className="w-5 h-5 text-bible-700 mt-0.5 shrink-0" />
+            <CalendarCheck className="w-5 h-5 text-bible-700 dark:text-[#c7b5a8] mt-0.5 shrink-0" />
             <div>
               <h2
                 id="reading-plans-title"
-                className="font-display text-lg font-semibold text-bible-900 text-balance"
+                className="font-display text-lg font-semibold text-bible-900 dark:text-[#f3ece6] text-balance"
               >
                 {ui.readingPlansTitle}
               </h2>
-              <p className="text-xs text-bible-600 mt-0.5">{ui.readingPlansSubtitle}</p>
+              <p className="text-xs text-bible-600 dark:text-[#b8a597] mt-0.5">{ui.readingPlansSubtitle}</p>
               {streak.currentStreak > 0 && (
-                <p className="text-xs text-bible-700 font-medium mt-1 tabular-nums">
+                <p className="text-xs text-bible-700 dark:text-[#c7b5a8] font-medium mt-1 tabular-nums">
                   {ui.streakDaysLabel(streak.currentStreak)} ·{' '}
                   {ui.longestStreakLabel(streak.longestStreak)}
                 </p>
@@ -108,7 +108,7 @@ export function ReadingPlansModal({
             type="button"
             onClick={onClose}
             aria-label={ui.closeHistoryAria}
-            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 hover:bg-bible-100 shrink-0"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -131,32 +131,32 @@ export function ReadingPlansModal({
                   aria-pressed={isSelected}
                   className={`text-left p-3.5 rounded-lg border transition-colors ${
                     isSelected
-                      ? 'bg-bible-50 border-bible-700'
-                      : 'bg-white border-bible-200 hover:bg-[#FAFAF9]'
+                      ? 'bg-bible-50 dark:bg-[#241f1c] border-bible-700 dark:border-[#8e6a59]'
+                      : 'bg-white dark:bg-[#161412] border-bible-200 dark:border-[#362e29] hover:bg-[#FAFAF9] dark:hover:bg-[#201c19]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display text-sm font-semibold text-bible-900">
+                    <span className="font-display text-sm font-semibold text-bible-900 dark:text-[#f3ece6]">
                       {meta.title}
                     </span>
-                    <span className="text-[11px] font-medium text-bible-600 tabular-nums shrink-0">
+                    <span className="text-[11px] font-medium text-bible-600 dark:text-[#b8a597] tabular-nums shrink-0">
                       {done}/{plan.totalDays}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-bible-600 leading-snug">{meta.subtitle}</p>
+                  <p className="mt-1 text-xs text-bible-600 dark:text-[#b8a597] leading-snug">{meta.subtitle}</p>
                 </button>
               );
             })}
           </div>
 
           {/* Active Plan Progress & Up Next */}
-          <div className="p-4 bg-[#FAFAF9] border border-bible-200 rounded-lg space-y-3">
+          <div className="p-4 bg-[#FAFAF9] dark:bg-[#161412] border border-bible-200 dark:border-[#362e29] rounded-lg space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-bible-500 font-medium">
+                <p className="text-[11px] uppercase tracking-wider text-bible-500 dark:text-[#9c897c] font-medium">
                   {ui.planNextUpLabel} · {ui.planDayLabel(nextDay.day)}
                 </p>
-                <p className="text-xs font-medium text-bible-800 mt-0.5 tabular-nums">
+                <p className="text-xs font-medium text-bible-800 dark:text-[#e3d7cd] mt-0.5 tabular-nums">
                   {ui.planProgressSummary(activeDoneCount, activePlan.totalDays)} ({activePercent}%)
                 </p>
               </div>
@@ -165,8 +165,8 @@ export function ReadingPlansModal({
                 onClick={() => onToggleDayCompleted(activePlan.id, nextDay.day)}
                 className={`inline-flex items-center gap-1.5 h-9 px-3 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                   completedSet.has(`${activePlan.id}:${nextDay.day}`)
-                    ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                    : 'bg-white border-bible-300 text-bible-900 hover:bg-bible-100'
+                    ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                    : 'bg-white dark:bg-[#241f1c] border-bible-300 dark:border-[#493e37] text-bible-900 dark:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723]'
                 }`}
               >
                 <Check className="w-3.5 h-3.5" />
@@ -178,9 +178,9 @@ export function ReadingPlansModal({
               </button>
             </div>
 
-            <div className="w-full h-1.5 bg-bible-200 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-bible-200 dark:bg-[#2d2723] rounded-full overflow-hidden">
               <div
-                className="h-full bg-bible-800 transition-all duration-200"
+                className="h-full bg-bible-800 dark:bg-[#8e6a59] transition-all duration-200"
                 style={{ width: `${activePercent}%` }}
               />
             </div>
@@ -194,23 +194,23 @@ export function ReadingPlansModal({
                     onOpenPassage(p.bookSlug, p.chapter);
                     onClose();
                   }}
-                  className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-900 bg-white border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap"
                 >
                   <span>{formatPassageLabel(p.bookSlug, p.chapter)}</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-bible-500" />
+                  <ChevronRight className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c]" />
                 </button>
               ))}
             </div>
           </div>
 
           {/* Full Daily Schedule */}
-          <div className="border border-bible-200 rounded-lg divide-y divide-bible-100 max-h-72 overflow-y-auto parchment-scrollbar">
+          <div className="border border-bible-200 dark:border-[#362e29] rounded-lg divide-y divide-bible-100 dark:divide-[#2a2420] max-h-72 overflow-y-auto parchment-scrollbar">
             {activePlan.days.map((d) => {
               const isDone = completedSet.has(`${activePlan.id}:${d.day}`);
               return (
                 <div
                   key={d.day}
-                  className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white hover:bg-[#FAFAF9]"
+                  className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-[#1c1917] hover:bg-[#FAFAF9] dark:hover:bg-[#241f1c]"
                 >
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                     <button
@@ -220,13 +220,13 @@ export function ReadingPlansModal({
                       aria-pressed={isDone}
                       className={`inline-flex items-center justify-center w-6 h-6 rounded border transition-colors shrink-0 ${
                         isDone
-                          ? 'bg-bible-800 border-bible-800 text-white'
-                          : 'bg-white border-bible-300 text-transparent hover:border-bible-600'
+                          ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white'
+                          : 'bg-white dark:bg-[#241f1c] border-bible-300 dark:border-[#493e37] text-transparent hover:border-bible-600 dark:hover:border-[#8e6a59]'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
                     </button>
-                    <span className="text-xs font-semibold text-bible-900 tabular-nums w-16 shrink-0">
+                    <span className="text-xs font-semibold text-bible-900 dark:text-[#f3ece6] tabular-nums w-16 shrink-0">
                       {ui.planDayLabel(d.day)}
                     </span>
                     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -239,7 +239,9 @@ export function ReadingPlansModal({
                             onClose();
                           }}
                           className={`text-xs hover:underline underline-offset-4 whitespace-nowrap ${
-                            isDone ? 'text-bible-500' : 'text-bible-800 font-medium'
+                            isDone
+                              ? 'text-bible-500 dark:text-[#8c7a6e]'
+                              : 'text-bible-800 dark:text-[#e3d7cd] font-medium'
                           }`}
                         >
                           {formatPassageLabel(p.bookSlug, p.chapter)}

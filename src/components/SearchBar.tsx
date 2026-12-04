@@ -156,7 +156,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
   return (
     <div ref={containerRef} className="no-print relative max-w-3xl mx-auto w-full">
       <form onSubmit={handleSubmit} className="relative flex items-center">
-        <Search className="w-4 h-4 text-bible-500 absolute left-4 pointer-events-none" />
+        <Search className="w-4 h-4 text-bible-500 dark:text-[#9c897c] absolute left-4 pointer-events-none" />
         <input
           type="text"
           data-search-input="true"
@@ -167,7 +167,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
           }}
           placeholder={ui.searchPlaceholder}
           aria-label={ui.searchPlaceholder}
-          className="w-full h-12 pl-11 pr-24 bg-white border border-bible-200 rounded-lg text-sm text-bible-900 placeholder:text-bible-500 shadow-xs focus-visible:outline-2 focus-visible:outline-bible-700"
+          className="w-full h-12 pl-11 pr-24 bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg text-sm text-bible-900 dark:text-[#f3ece6] placeholder:text-bible-500 dark:placeholder:text-[#9c897c] shadow-xs focus-visible:outline-2 focus-visible:outline-bible-700"
         />
 
         <div className="absolute right-2 flex items-center gap-1">
@@ -182,7 +182,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
                 setIsOpen(false);
               }}
               aria-label={ui.clearSearchAria}
-              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors"
+              className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -195,8 +195,8 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
             title={`${ui.voiceSearchAria} (${getLanguageOption(lang).bcp47})`}
             className={`inline-flex items-center justify-center w-9 h-9 rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
               isListening
-                ? 'bg-bible-800 text-white'
-                : 'text-bible-700 hover:bg-bible-100'
+                ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white'
+                : 'text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723]'
             }`}
           >
             {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -205,7 +205,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
       </form>
 
       {/* Starter queries + search scope toggle */}
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-bible-500">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-bible-500 dark:text-[#9c897c]">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span>{ui.tryLabel}</span>
           {ui.starterQueries.map((starter, idx) => (
@@ -214,19 +214,19 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
               <button
                 type="button"
                 onClick={() => void runSearch(starter)}
-                className="text-bible-700 hover:text-bible-900 underline decoration-bible-200 hover:decoration-bible-700 underline-offset-4 transition-colors whitespace-nowrap"
+                className="text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-200 dark:decoration-[#493e37] hover:decoration-bible-700 dark:hover:decoration-[#c7b5a8] underline-offset-4 transition-colors whitespace-nowrap"
               >
                 {starter}
               </button>
             </span>
           ))}
           {isListening && (
-            <span className="ml-2 font-medium text-bible-800">
+            <span className="ml-2 font-medium text-bible-800 dark:text-[#e3d7cd]">
               {ui.listeningLabel} ({getLanguageOption(lang).bcp47})…
             </span>
           )}
           {isSearching && (
-            <span className="ml-2 text-bible-600">{ui.searchingLabel}</span>
+            <span className="ml-2 text-bible-600 dark:text-[#b8a597]">{ui.searchingLabel}</span>
           )}
         </div>
 
@@ -238,8 +238,8 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
             aria-pressed={scope === 'all'}
             className={`transition-colors whitespace-nowrap ${
               scope === 'all'
-                ? 'font-semibold text-bible-900 underline decoration-bible-700 underline-offset-4'
-                : 'text-bible-600 hover:text-bible-900'
+                ? 'font-semibold text-bible-900 dark:text-[#f3ece6] underline decoration-bible-700 dark:decoration-[#c7b5a8] underline-offset-4'
+                : 'text-bible-600 dark:text-[#b8a597] hover:text-bible-900 dark:hover:text-[#f3ece6]'
             }`}
           >
             {ui.searchScopeAll}
@@ -251,8 +251,8 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
             aria-pressed={scope === 'book'}
             className={`transition-colors whitespace-nowrap ${
               scope === 'book'
-                ? 'font-semibold text-bible-900 underline decoration-bible-700 underline-offset-4'
-                : 'text-bible-600 hover:text-bible-900'
+                ? 'font-semibold text-bible-900 dark:text-[#f3ece6] underline decoration-bible-700 dark:decoration-[#c7b5a8] underline-offset-4'
+                : 'text-bible-600 dark:text-[#b8a597] hover:text-bible-900 dark:hover:text-[#f3ece6]'
             }`}
           >
             {ui.searchScopeBook(activeBookName)}
@@ -261,14 +261,14 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
       </div>
 
       {speechNotice && (
-        <p className="mt-1.5 text-xs text-bible-700">{speechNotice}</p>
+        <p className="mt-1.5 text-xs text-bible-700 dark:text-[#c7b5a8]">{speechNotice}</p>
       )}
 
       {/* Search Results Dropdown */}
       {isOpen && (
-        <div className="absolute left-0 right-0 top-[3.25rem] z-40 bg-white border border-bible-200 rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute left-0 right-0 top-[3.25rem] z-40 bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg shadow-lg overflow-hidden">
           {results.length > 0 ? (
-            <ul className="divide-y divide-bible-100 max-h-80 overflow-y-auto parchment-scrollbar">
+            <ul className="divide-y divide-bible-100 dark:divide-[#2a2420] max-h-80 overflow-y-auto parchment-scrollbar">
               {results.map((item) => (
                 <li key={`${item.bookSlug}-${item.chapter}-${item.verse ?? 0}`}>
                   <button
@@ -277,17 +277,17 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
                       onSelectResult(item.bookSlug, item.chapter, item.verse);
                       setIsOpen(false);
                     }}
-                    className="w-full text-left px-4 py-3 hover:bg-bible-50 transition-colors"
+                    className="w-full text-left px-4 py-3 hover:bg-bible-50 dark:hover:bg-[#241f1c] transition-colors"
                   >
                     <div className="flex items-baseline justify-between gap-4">
-                      <span className="font-display text-sm font-semibold text-bible-900">
+                      <span className="font-display text-sm font-semibold text-bible-900 dark:text-[#f3ece6]">
                         {item.reference}
                       </span>
-                      <span className="text-xs text-bible-500 truncate">
+                      <span className="text-xs text-bible-500 dark:text-[#9c897c] truncate">
                         {item.matchedTopics.join(' · ')}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-bible-700 line-clamp-2 font-serif leading-relaxed">
+                    <p className="mt-1 text-xs text-bible-700 dark:text-[#c7b5a8] line-clamp-2 font-serif leading-relaxed">
                       {item.snippet}
                     </p>
                   </button>
@@ -295,7 +295,7 @@ export function SearchBar({ lang, activeBookSlug, onSelectResult }: SearchBarPro
               ))}
             </ul>
           ) : (
-            <div className="px-4 py-6 text-center text-xs text-bible-500">
+            <div className="px-4 py-6 text-center text-xs text-bible-500 dark:text-[#9c897c]">
               {ui.noSearchResults}
             </div>
           )}

@@ -173,10 +173,10 @@ export function BibleSidebar({
   }, [filterText, testamentFilter, illustratedOnly, illustratedCountByBook, lang]);
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white border-r border-bible-200">
-      <div className="p-4 border-b border-bible-200 space-y-2.5">
+    <div className="flex flex-col h-full bg-white dark:bg-[#1c1917] border-r border-bible-200 dark:border-[#362e29]">
+      <div className="p-4 border-b border-bible-200 dark:border-[#362e29] space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="font-display text-sm font-semibold tracking-wider text-bible-900">
+          <h2 className="font-display text-sm font-semibold tracking-wider text-bible-900 dark:text-[#f3ece6]">
             {ui.canonicalIndexTitle}
           </h2>
           <div className="flex items-center gap-2">
@@ -187,40 +187,40 @@ export function BibleSidebar({
                   onCloseMobile();
                   onOpenGallery();
                 }}
-                className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded transition-colors whitespace-nowrap shrink-0"
               >
-                <ImageIcon className="w-3 h-3 text-bible-700" />
+                <ImageIcon className="w-3 h-3 text-bible-700 dark:text-[#c7b5a8]" />
                 <span>{ui.galleryButton}</span>
               </button>
             )}
-            <span className="text-xs text-bible-500 tabular-nums">{ui.booksCountLabel}</span>
+            <span className="text-xs text-bible-500 dark:text-[#9c897c] tabular-nums">{ui.booksCountLabel}</span>
           </div>
           <button
             type="button"
             onClick={onCloseMobile}
             aria-label={ui.closeIndexAria}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 hover:bg-bible-100"
+            className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="relative">
-          <Search className="w-3.5 h-3.5 text-bible-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             placeholder={ui.filterBooksPlaceholder}
             aria-label={ui.filterBooksPlaceholder}
-            className="w-full h-9 pl-8 pr-8 text-xs bg-[#FAFAF9] border border-bible-200 rounded-md text-bible-900 placeholder:text-bible-500 focus-visible:outline-2 focus-visible:outline-bible-700"
+            className="w-full h-9 pl-8 pr-8 text-xs bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md text-bible-900 dark:text-[#f3ece6] placeholder:text-bible-500 dark:placeholder:text-[#9c897c] focus-visible:outline-2 focus-visible:outline-bible-700"
           />
           {filterText && (
             <button
               type="button"
               onClick={() => setFilterText('')}
               aria-label={ui.clearFilterAria}
-              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
             >
               <X className="w-3 h-3" />
             </button>
@@ -228,7 +228,7 @@ export function BibleSidebar({
         </div>
 
         <div className="flex items-center gap-1.5">
-          <div className="flex-1 grid grid-cols-2 gap-1 p-1 bg-[#F5F5F4] rounded-md">
+          <div className="flex-1 grid grid-cols-2 gap-1 p-1 bg-[#F5F5F4] dark:bg-[#241f1c] rounded-md">
             {(['OT', 'NT'] as const).map((tab) => (
               <button
                 key={tab}
@@ -239,8 +239,8 @@ export function BibleSidebar({
                 }}
                 className={`h-7 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                   !filterText.trim() && testamentFilter === tab
-                    ? 'bg-white text-bible-900 shadow-xs'
-                    : 'text-bible-700 hover:text-bible-900'
+                    ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
+                    : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                 }`}
               >
                 {tab === 'OT' ? ui.filterOld : ui.filterNew}
@@ -254,8 +254,8 @@ export function BibleSidebar({
             onClick={() => setIllustratedOnly((v) => !v)}
             className={`inline-flex items-center gap-1 h-9 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
               illustratedOnly
-                ? 'bg-bible-800 border-bible-800 text-white'
-                : 'bg-[#FAFAF9] border-bible-200 text-bible-700 hover:text-bible-900 hover:bg-bible-50'
+                ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white'
+                : 'bg-[#FAFAF9] dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
             }`}
           >
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
@@ -283,20 +283,20 @@ export function BibleSidebar({
                 aria-expanded={isExpanded}
                 className={`w-full flex items-center justify-between px-3 py-2 text-left rounded-md transition-colors text-xs ${
                   isActiveBook
-                    ? 'bg-bible-100 text-bible-900 font-semibold'
-                    : 'text-bible-800 hover:bg-bible-50 font-medium'
+                    ? 'bg-bible-100 dark:bg-[#2d2723] text-bible-900 dark:text-[#f3ece6] font-semibold'
+                    : 'text-bible-800 dark:text-[#dfd3c9] hover:bg-bible-50 dark:hover:bg-[#241f1c] font-medium'
                 }`}
               >
                 <span className="flex items-center gap-1.5 min-w-0 pr-2">
-                  <span className="text-[11px] text-bible-400 tabular-nums w-5 shrink-0 text-right">
+                  <span className="text-[11px] text-bible-400 dark:text-[#7c6b60] tabular-nums w-5 shrink-0 text-right">
                     {book.id}.
                   </span>
                   <span className="truncate">{displayName}</span>
                 </span>
-                <span className="flex items-center gap-1.5 shrink-0 text-bible-500 tabular-nums">
+                <span className="flex items-center gap-1.5 shrink-0 text-bible-500 dark:text-[#9c897c] tabular-nums">
                   <span className="text-[11px]">{ui.chapterCountShort(book.chapters)}</span>
                   {isBookLoading ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-bible-700" />
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-bible-700 dark:text-[#c7b5a8]" />
                   ) : isExpanded ? (
                     <ChevronDown className="w-3.5 h-3.5" />
                   ) : (
@@ -306,16 +306,16 @@ export function BibleSidebar({
               </button>
 
               {isExpanded && (
-                <div className="bg-[#FAFAF9] border-t border-bible-100">
+                <div className="bg-[#FAFAF9] dark:bg-[#161412] border-t border-bible-100 dark:border-[#2a2420]">
                   {isBookLoading && (
-                    <div className="px-3 py-1.5 text-[11px] text-bible-500 flex items-center gap-1.5">
+                    <div className="px-3 py-1.5 text-[11px] text-bible-500 dark:text-[#9c897c] flex items-center gap-1.5">
                       <Loader2 className="w-3 h-3 animate-spin" />
                       <span>{ui.loadingBookLabel(displayName)}</span>
                     </div>
                   )}
 
                   {hasBookError && (
-                    <div className="mx-2 mt-2 px-2.5 py-2 rounded border border-red-200 bg-red-50 text-[11px] text-red-800 flex items-center justify-between gap-2">
+                    <div className="mx-2 mt-2 px-2.5 py-2 rounded border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/40 text-[11px] text-red-800 dark:text-red-200 flex items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 min-w-0">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{ui.bookLoadError(displayName)}</span>
@@ -323,7 +323,7 @@ export function BibleSidebar({
                       <button
                         type="button"
                         onClick={() => ensureBookLoaded(book.slug)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-red-200 text-red-900 font-medium hover:bg-red-100 shrink-0"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-[#241f1c] border border-red-200 dark:border-red-800/60 text-red-900 dark:text-red-200 font-medium hover:bg-red-100 dark:hover:bg-red-900/50 shrink-0"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>{ui.retryButton}</span>
@@ -348,10 +348,10 @@ export function BibleSidebar({
                             title={ui.featuredChapterTooltip(`${displayName} ${ch}`, isFeatured)}
                             className={`h-8 text-xs rounded tabular-nums transition-colors ${
                               isCurrent
-                                ? 'bg-bible-800 text-white font-semibold'
+                                ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white font-semibold'
                                 : isFeatured
-                                ? 'bg-bible-100 text-bible-900 font-semibold hover:bg-bible-200 underline decoration-bible-500 underline-offset-2'
-                                : 'text-bible-700 hover:bg-bible-100'
+                                ? 'bg-bible-100 dark:bg-[#2a2420] text-bible-900 dark:text-[#f3ece6] font-semibold hover:bg-bible-200 dark:hover:bg-[#38302b] underline decoration-bible-500 dark:decoration-[#9c897c] underline-offset-2'
+                                : 'text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723]'
                             }`}
                           >
                             {ch}
@@ -366,13 +366,13 @@ export function BibleSidebar({
         })}
 
         {filteredBooks.length === 0 && (
-          <p className="text-xs text-bible-500 text-center py-8 px-4">
+          <p className="text-xs text-bible-500 dark:text-[#9c897c] text-center py-8 px-4">
             {ui.noMatchingBooks(filterText)}
           </p>
         )}
       </nav>
 
-      <div className="px-4 py-3 border-t border-bible-200 bg-[#FAFAF9] space-y-2.5">
+      <div className="px-4 py-3 border-t border-bible-200 dark:border-[#362e29] bg-[#FAFAF9] dark:bg-[#161412] space-y-2.5">
         {onCacheAllBooks && (
           <div className="space-y-1.5">
             <button
@@ -381,14 +381,14 @@ export function BibleSidebar({
               onClick={() => void onCacheAllBooks()}
               className={`w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors ${
                 allBooksCached && !isCachingAllBooks
-                  ? 'bg-white border-bible-300 text-bible-900 hover:bg-bible-50'
-                  : 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900 disabled:opacity-75'
+                  ? 'bg-white dark:bg-[#241f1c] border-bible-300 dark:border-[#493e37] text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
+                  : 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59] disabled:opacity-75'
               }`}
             >
               {isCachingAllBooks ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : allBooksCached ? (
-                <Check className="w-3.5 h-3.5 text-bible-700 shrink-0" />
+                <Check className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] shrink-0" />
               ) : (
                 <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
               )}
@@ -402,9 +402,9 @@ export function BibleSidebar({
             </button>
 
             {isCachingAllBooks && cacheAllProgress && cacheAllProgress.total > 0 && (
-              <div className="w-full h-1.5 bg-bible-200 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-bible-200 dark:bg-[#2d2723] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-bible-800 transition-all duration-150"
+                  className="h-full bg-bible-800 dark:bg-[#8e6a59] transition-all duration-150"
                   style={{
                     width: `${Math.min(100, Math.round((cacheAllProgress.completed / cacheAllProgress.total) * 100))}%`,
                   }}
@@ -414,7 +414,7 @@ export function BibleSidebar({
           </div>
         )}
 
-        <p className="text-[11px] text-bible-500 leading-snug">{ui.sidebarFooterHint}</p>
+        <p className="text-[11px] text-bible-500 dark:text-[#9c897c] leading-snug">{ui.sidebarFooterHint}</p>
       </div>
     </div>
   );
@@ -432,7 +432,7 @@ export function BibleSidebar({
       {isMobileOpen && (
         <div className="no-print fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-bible-900/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-bible-900/40 dark:bg-black/65 backdrop-blur-[1px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />

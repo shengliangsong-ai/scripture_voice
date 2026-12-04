@@ -135,12 +135,15 @@ export function PassageReader({
   const [noteDraft, setNoteDraft] = useState('');
   const [highlightPickerVerse, setHighlightPickerVerse] = useState<number | null>(null);
   const [copiedVerseNum, setCopiedVerseNum] = useState<number | null>(null);
+  const [jumpedVerse, setJumpedVerse] = useState<number | undefined>(undefined);
+  const [readProgress, setReadProgress] = useState<number>(0);
 
   const printableRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
   const lyricsPanelRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const verseRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
+  const jumpHighlightTimerRef = useRef<number | null>(null);
   const speechSessionRef = useRef<number>(0);
   const programmaticSeekAtRef = useRef<number>(0);
   const wasPodcastPlayingRef = useRef<boolean>(false);
@@ -332,8 +335,46 @@ export function PassageReader({
     setNoteDraft('');
     setHighlightPickerVerse(null);
     setCopiedVerseNum(null);
+    setJumpedVerse(undefined);
+    setReadProgress(0);
     cancelStandaloneVideoSpeech();
   }, [artwork?.url, videoAsset, scripture.bookSlug, scripture.chapter, cancelStandaloneVideoSpeech]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const el = printableRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const scrollable = Math.max(1, el.offsetHeight - window.innerHeight + 64);
+      const raw = (64 - rect.top) / scrollable;
+      const clamped = Math.min(1, Math.max(0, raw));
+      setReadProgress((prev) => (Math.abs(prev - clamped) < 0.005 ? prev : clamped));
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, [scripture.bookSlug, scripture.chapter, fontSize, isBilingual, showLyrics]);
+
+  useEffect(() => {
+    return () => {
+      if (jumpHighlightTimerRef.current) {
+        window.clearTimeout(jumpHighlightTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -605,13 +646,50 @@ export function PassageReader({
     }
   };
 
+  const handleJumpToVerse = (verseNum: number) => {
+    if (!Number.isFinite(verseNum) || verseNum <= 0) return;
+    setJumpedVerse(verseNum);
+    if (jumpHighlightTimerRef.current) {
+      window.clearTimeout(jumpHighlightTimerRef.current);
+    }
+    jumpHighlightTimerRef.current = window.setTimeout(() => {
+      setJumpedVerse((prev) => (prev === verseNum ? undefined : prev));
+    }, 2600);
+
+    const el = verseRefs.current[verseNum];
+    if (el) {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      el.scrollIntoView({
+        behavior: prefersReduced ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }
+  };
+
   return (
-    <article
-      ref={printableRef}
-      className="print-only-prose bg-white border border-bible-200 rounded-xl shadow-xs overflow-hidden"
-    >
+    <>
+      <div
+        role="progressbar"
+        aria-label={ui.readingProgressAria}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(readProgress * 100)}
+        className="no-print fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none"
+      >
+        <div
+          className="h-full w-full origin-left bg-bible-700 dark:bg-amber-300/80 transition-transform duration-100 ease-out"
+          style={{ transform: `scaleX(${readProgress})` }}
+        />
+      </div>
+
+      <article
+        ref={printableRef}
+        className="print-only-prose bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl shadow-xs overflow-hidden"
+      >
       {/* Editorial Card Header */}
-      <header className="px-6 py-5 sm:px-10 sm:py-7 border-b border-bible-200 bg-[#FAFAF9]/60">
+      <header className="px-6 py-5 sm:px-10 sm:py-7 border-b border-bible-200 dark:border-[#362e29] bg-[#FAFAF9]/60 dark:bg-[#161412]/70">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -620,7 +698,7 @@ export function PassageReader({
                 disabled={!prevChapter}
                 onClick={() => prevChapter && onNavigateChapter(prevChapter.bookSlug, prevChapter.chapter)}
                 aria-label={ui.prevChapterAria}
-                className="no-print inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-700 bg-white border border-bible-200 rounded-md hover:bg-bible-100 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                className="no-print inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:bg-bible-100 dark:hover:bg-[#2f2824] disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>{ui.prevButton}</span>
@@ -631,7 +709,7 @@ export function PassageReader({
                 disabled={!nextChapter}
                 onClick={() => nextChapter && onNavigateChapter(nextChapter.bookSlug, nextChapter.chapter)}
                 aria-label={ui.nextChapterAria}
-                className="no-print inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-700 bg-white border border-bible-200 rounded-md hover:bg-bible-100 disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
+                className="no-print inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:bg-bible-100 dark:hover:bg-[#2f2824] disabled:opacity-40 disabled:pointer-events-none transition-colors whitespace-nowrap"
               >
                 <span>{ui.nextButton}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -642,19 +720,19 @@ export function PassageReader({
                 onClick={() => void handleCopyLink()}
                 title={shareUrl}
                 aria-label={`${ui.copyLinkButton}: ${shareUrl}`}
-                className="no-print inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-700 bg-white border border-bible-200 rounded-md hover:bg-bible-100 transition-colors whitespace-nowrap"
+                className="no-print inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:bg-bible-100 dark:hover:bg-[#2f2824] transition-colors whitespace-nowrap"
               >
-                <Link2 className="w-3.5 h-3.5 text-bible-600" />
+                <Link2 className="w-3.5 h-3.5 text-bible-600 dark:text-[#b8a597]" />
                 <span>{ui.copyLinkButton}</span>
               </button>
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-bible-900 text-balance">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-bible-900 dark:text-[#f3ece6] text-balance">
               {reference}
             </h1>
 
             {/* Zero-pill metadata line */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-bible-500">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-bible-500 dark:text-[#9c897c]">
               <span>
                 {matchingSecondaryScripture
                   ? `${scripture.translation} · ${ui.bilingualHeaderLabel(matchingSecondaryScripture.translation)}`
@@ -680,7 +758,7 @@ export function PassageReader({
             <button
               type="button"
               onClick={() => onPlayPodcast()}
-              className="inline-flex items-center gap-2 h-10 px-4 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-2 h-10 px-4 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{ui.playPodcastButton}</span>
@@ -692,11 +770,11 @@ export function PassageReader({
               aria-expanded={showLyrics}
               className={`inline-flex items-center gap-2 h-10 px-3.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700 ${
                 showLyrics
-                  ? 'bg-bible-100 border-bible-400 text-bible-900'
-                  : 'bg-white border-bible-200 text-bible-800 hover:bg-bible-50'
+                  ? 'bg-bible-100 dark:bg-[#2d2723] border-bible-400 dark:border-[#63544b] text-bible-900 dark:text-[#f3ece6]'
+                  : 'bg-white dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
               }`}
             >
-              <Music className="w-3.5 h-3.5 text-bible-700" />
+              <Music className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
               <span>{showLyrics ? ui.hideLyricsButton : ui.viewLyricsButton}</span>
             </button>
 
@@ -704,9 +782,9 @@ export function PassageReader({
               type="button"
               disabled={isExportingPdf}
               onClick={() => void handleExportPdf()}
-              className="inline-flex items-center gap-2 h-10 px-3.5 text-xs font-medium bg-white border border-bible-200 text-bible-800 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-2 h-10 px-3.5 text-xs font-medium bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
-              <Download className="w-3.5 h-3.5 text-bible-700" />
+              <Download className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
               <span>{isExportingPdf ? ui.exportingLabel : ui.downloadPdfButton}</span>
             </button>
 
@@ -715,68 +793,68 @@ export function PassageReader({
                 type="button"
                 onClick={() => setShareMenuOpen((v) => !v)}
                 aria-expanded={shareMenuOpen}
-                className="inline-flex items-center gap-2 h-10 px-3.5 text-xs font-medium bg-white border border-bible-200 text-bible-800 hover:bg-bible-50 rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+                className="inline-flex items-center gap-2 h-10 px-3.5 text-xs font-medium bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
               >
-                <Share2 className="w-3.5 h-3.5 text-bible-700" />
+                <Share2 className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                 <span>{ui.shareExportButton}</span>
               </button>
 
               {shareMenuOpen && (
-                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-64 bg-white border border-bible-200 rounded-lg shadow-lg py-1 z-30">
+                <div className="absolute left-0 sm:left-auto sm:right-0 mt-1.5 w-64 bg-white dark:bg-[#231e1b] border border-bible-200 dark:border-[#362e29] rounded-lg shadow-lg py-1 z-30">
                   <button
                     type="button"
                     onClick={() => void handleCopyLink()}
-                    className="w-full flex items-start gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-900 hover:bg-bible-50 transition-colors"
+                    className="w-full flex items-start gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors"
                   >
-                    <Link2 className="w-3.5 h-3.5 text-bible-700 mt-0.5 shrink-0" />
+                    <Link2 className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] mt-0.5 shrink-0" />
                     <span className="min-w-0">
                       <span className="block font-medium">{ui.copySessionLink}</span>
-                      <span className="block text-[11px] font-mono text-bible-500 truncate">
+                      <span className="block text-[11px] font-mono text-bible-500 dark:text-[#9c897c] truncate">
                         {shareUrl.replace(/^https?:\/\/[^/]+/, '')}
                       </span>
                     </span>
                   </button>
-                  <div className="my-1 border-t border-bible-100" />
+                  <div className="my-1 border-t border-bible-100 dark:border-[#362e29]" />
                   <button
                     type="button"
                     onClick={() => void handleCopyRich()}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 hover:bg-bible-50 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors"
                   >
-                    <Copy className="w-3.5 h-3.5 text-bible-500" />
+                    <Copy className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c]" />
                     <span>{ui.copyRichText}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleCopyPlain()}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 hover:bg-bible-50 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors"
                   >
-                    <FileText className="w-3.5 h-3.5 text-bible-500" />
+                    <FileText className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c]" />
                     <span>{ui.copyPlainText}</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleNativeShare()}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 hover:bg-bible-50 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors"
                   >
-                    <Share2 className="w-3.5 h-3.5 text-bible-500" />
+                    <Share2 className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c]" />
                     <span>{ui.shareViaDevice}</span>
                   </button>
-                  <div className="my-1 border-t border-bible-100" />
+                  <div className="my-1 border-t border-bible-100 dark:border-[#362e29]" />
                   <button
                     type="button"
                     onClick={() => void handleExportPdf()}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-bible-900 hover:bg-bible-50 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors"
                   >
-                    <Download className="w-3.5 h-3.5 text-bible-700" />
+                    <Download className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                     <span>{ui.exportPdf}</span>
                   </button>
                   <button
                     type="button"
                     disabled={isExportingBookPdf}
                     onClick={() => void handleExportBookPdf()}
-                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-bible-900 hover:bg-bible-50 disabled:opacity-60 transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-xs font-medium text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824] disabled:opacity-60 transition-colors"
                   >
-                    <BookDown className="w-3.5 h-3.5 text-bible-700 shrink-0" />
+                    <BookDown className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] shrink-0" />
                     <span>
                       {isExportingBookPdf
                         ? ui.exportingBookProgress(bookPdfProgress?.done ?? 0, bookPdfProgress?.total ?? 0)
@@ -790,7 +868,7 @@ export function PassageReader({
         </div>
 
         {toastMessage && (
-          <p role="status" className="mt-3 text-xs font-medium text-bible-800">
+          <p role="status" className="mt-3 text-xs font-medium text-bible-800 dark:text-[#dfd3c9]">
             {toastMessage}
           </p>
         )}
@@ -800,7 +878,7 @@ export function PassageReader({
       <div className={`px-6 py-7 sm:px-10 sm:py-9 space-y-9 transition-opacity ${isLoading ? 'opacity-60' : 'opacity-100'}`}>
         {/* Classical Oil-Painting Illustration / Offline Animated Video Banner */}
         <figure className="space-y-2.5">
-          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-bible-200 bg-[#F5F5F4]">
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-bible-200 dark:border-[#362e29] bg-[#F5F5F4] dark:bg-[#141210]">
             {videoAsset && mediaMode === 'video' ? (
               <>
                 <video
@@ -921,19 +999,19 @@ export function PassageReader({
                 }`}
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-bible-50 via-[#F5F5F4] to-bible-100">
-                <BookMarked className="w-9 h-9 text-bible-400 stroke-[1.25] mb-3" />
-                <p className="font-display text-lg sm:text-xl text-bible-800 tracking-wide">
+              <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-bible-50 via-[#F5F5F4] to-bible-100 dark:from-[#1f1b18] dark:via-[#181513] dark:to-[#241f1c]">
+                <BookMarked className="w-9 h-9 text-bible-400 dark:text-[#7c6b60] stroke-[1.25] mb-3" />
+                <p className="font-display text-lg sm:text-xl text-bible-800 dark:text-[#e3d7cd] tracking-wide">
                   {reference}
                 </p>
-                <p className="mt-1 text-xs text-bible-500 max-w-md">
+                <p className="mt-1 text-xs text-bible-500 dark:text-[#9c897c] max-w-md">
                   {ui.archivalPlateSubtitle(scripture.translation)}
                 </p>
               </div>
             )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <figcaption className="text-xs font-serif italic text-bible-500">
+            <figcaption className="text-xs font-serif italic text-bible-500 dark:text-[#9c897c]">
               {videoAsset && mediaMode === 'video'
                 ? `${ui.figurePrefix} — ${ui.videoSceneCaption} · ${reference}`
                 : artwork && !imageError
@@ -945,7 +1023,7 @@ export function PassageReader({
                 <div
                   role="group"
                   aria-label={ui.videoSceneButton}
-                  className="inline-flex items-center gap-1 p-0.5 bg-bible-50 border border-bible-200 rounded-md"
+                  className="inline-flex items-center gap-1 p-0.5 bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md"
                 >
                   <button
                     type="button"
@@ -955,8 +1033,8 @@ export function PassageReader({
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                       mediaMode === 'painting'
-                        ? 'bg-white text-bible-900 shadow-xs'
-                        : 'text-bible-700 hover:text-bible-900'
+                        ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
+                        : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                     }`}
                   >
                     <Image className="w-3.5 h-3.5" />
@@ -967,8 +1045,8 @@ export function PassageReader({
                     onClick={() => setMediaMode('video')}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                       mediaMode === 'video'
-                        ? 'bg-white text-bible-900 shadow-xs'
-                        : 'text-bible-700 hover:text-bible-900'
+                        ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
+                        : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                     }`}
                   >
                     <Film className="w-3.5 h-3.5" />
@@ -1003,8 +1081,8 @@ export function PassageReader({
                     }}
                     className={`inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap ${
                       syncVoiceWithVideo
-                        ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                        : 'bg-white border-bible-200 text-bible-700 hover:bg-bible-50'
+                        ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                        : 'bg-white dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
                     }`}
                   >
                     {syncVoiceWithVideo ? (
@@ -1020,9 +1098,9 @@ export function PassageReader({
                 <a
                   href={videoAsset.url}
                   download={`${scripture.bookSlug}_${scripture.chapter}_scripture_voice.mp4`}
-                  className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 h-7 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-50 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap"
                 >
-                  <Download className="w-3.5 h-3.5 text-bible-700" />
+                  <Download className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                   <span>{ui.downloadVideoButton}</span>
                 </a>
               </div>
@@ -1030,13 +1108,13 @@ export function PassageReader({
           </div>
         </figure>
 
-        {/* Reader Preferences Bar: Font Size + Bilingual Toggle + Offline Book Cache */}
+        {/* Reader Preferences Bar: Font Size + Bilingual + Verse Jump + Offline Book Cache */}
         <div className="no-print max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <div
               role="group"
               aria-label={ui.fontSizeAria}
-              className="inline-flex items-center gap-1 p-1 bg-bible-50 border border-bible-200 rounded-lg"
+              className="inline-flex items-center gap-1 p-1 bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-lg"
             >
               {(['sm', 'md', 'lg'] as ReaderFontSize[]).map((sizeKey) => (
                 <button
@@ -1046,8 +1124,8 @@ export function PassageReader({
                   aria-pressed={fontSize === sizeKey}
                   className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                     fontSize === sizeKey
-                      ? 'bg-white text-bible-900 shadow-xs'
-                      : 'text-bible-700 hover:text-bible-900'
+                      ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
+                      : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                   }`}
                 >
                   {ui.fontSizes[sizeKey]}
@@ -1062,13 +1140,32 @@ export function PassageReader({
               title={ui.bilingualTooltip}
               className={`inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium border rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700 ${
                 isBilingual
-                  ? 'bg-bible-800 border-bible-800 text-white hover:bg-bible-900'
-                  : 'bg-white border-bible-200 text-bible-800 hover:bg-bible-50'
+                  ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                  : 'bg-white dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
               }`}
             >
-              <Languages className={`w-3.5 h-3.5 ${isBilingual ? 'text-white' : 'text-bible-700'}`} />
+              <Languages className={`w-3.5 h-3.5 ${isBilingual ? 'text-white' : 'text-bible-700 dark:text-[#c7b5a8]'}`} />
               <span>{ui.bilingualButton}</span>
             </button>
+
+            {scripture.verses.length >= 12 && (
+              <select
+                aria-label={ui.jumpToVerseAria}
+                value={jumpedVerse ?? ''}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  if (val > 0) handleJumpToVerse(val);
+                }}
+                className="h-8 pl-2.5 pr-6 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-50 dark:hover:bg-[#2f2824] rounded-md transition-colors cursor-pointer tabular-nums"
+              >
+                <option value="">{ui.jumpToVerseLabel}</option>
+                {scripture.verses.map((v) => (
+                  <option key={v.verse} value={v.verse}>
+                    {ui.verseOptionLabel(v.verse)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -1076,9 +1173,9 @@ export function PassageReader({
               type="button"
               disabled={isExportingBookPdf}
               onClick={() => void handleExportBookPdf()}
-              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-50 dark:hover:bg-[#2f2824] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
             >
-              <BookDown className="w-3.5 h-3.5 text-bible-700" />
+              <BookDown className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
               <span>
                 {isExportingBookPdf
                   ? ui.exportingBookProgress(bookPdfProgress?.done ?? 0, bookPdfProgress?.total ?? 0)
@@ -1090,9 +1187,9 @@ export function PassageReader({
               type="button"
               disabled={isCachingBook}
               onClick={() => void onCacheBookOffline()}
-              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 bg-white border border-bible-200 hover:bg-bible-50 disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-50 dark:hover:bg-[#2f2824] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700"
             >
-              <HardDriveDownload className="w-3.5 h-3.5 text-bible-700" />
+              <HardDriveDownload className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
               <span>{isCachingBook ? ui.cachingBookLabel : ui.cacheBookButton}</span>
             </button>
           </div>
@@ -1100,17 +1197,17 @@ export function PassageReader({
 
         {/* Styled Scripture Blockquote (subtle top/bottom hairline rules, decorative quotation marks) */}
         <section aria-label="Scripture passage" className="max-w-2xl mx-auto">
-          <div className="relative py-8 border-y border-bible-200">
+          <div className="relative py-8 border-y border-bible-200 dark:border-[#362e29]">
             <span
               aria-hidden="true"
-              className="block font-display text-5xl leading-none text-bible-400 select-none mb-2"
+              className="block font-display text-5xl leading-none text-bible-400 dark:text-[#63544b] select-none mb-2"
             >
               “
             </span>
 
-            <blockquote className={`space-y-4 font-serif text-bible-900 ${SCRIPTURE_SIZE_CLASSES[fontSize]}`}>
+            <blockquote className={`space-y-4 font-serif text-bible-900 dark:text-[#f2eae3] ${SCRIPTURE_SIZE_CLASSES[fontSize]}`}>
               {scripture.verses.map((v, idx) => {
-                const isSearchHit = highlightVerse === v.verse;
+                const isSearchHit = highlightVerse === v.verse || jumpedVerse === v.verse;
                 const isSpoken = activeSpokenVerse === v.verse;
                 const isBookmarked = bookmarkedVerses.has(v.verse);
                 const savedHighlight = verseHighlights[v.verse];
@@ -1119,16 +1216,16 @@ export function PassageReader({
                 const isPickerOpen = highlightPickerVerse === v.verse;
                 const secondaryText = isBilingual ? secondaryVerseMap.get(v.verse) : undefined;
                 const highlightBgClass = isSpoken
-                  ? 'bg-bible-100 ring-1 ring-bible-300'
+                  ? 'bg-bible-100 dark:bg-[#2f2722] ring-1 ring-bible-300 dark:ring-[#6e5a4f]'
                   : savedHighlight?.color === 'amber'
-                  ? 'bg-amber-100/75 ring-1 ring-amber-300/70'
+                  ? 'bg-amber-100/75 dark:bg-amber-900/35 ring-1 ring-amber-300/70 dark:ring-amber-600/45'
                   : savedHighlight?.color === 'sage'
-                  ? 'bg-emerald-50/90 ring-1 ring-emerald-200/80'
+                  ? 'bg-emerald-50/90 dark:bg-emerald-950/55 ring-1 ring-emerald-200/80 dark:ring-emerald-700/45'
                   : savedHighlight?.color === 'sky'
-                  ? 'bg-sky-50/90 ring-1 ring-sky-200/80'
+                  ? 'bg-sky-50/90 dark:bg-sky-950/55 ring-1 ring-sky-200/80 dark:ring-sky-700/45'
                   : isSearchHit
-                  ? 'bg-bible-100 ring-1 ring-bible-200'
-                  : 'hover:bg-bible-50/70';
+                  ? 'bg-bible-100 dark:bg-[#2a231f] ring-1 ring-bible-200 dark:ring-[#574940]'
+                  : 'hover:bg-bible-50/70 dark:hover:bg-[#241f1c]/75';
                 const hasAnySavedAction = Boolean(isBookmarked || savedNote || savedHighlight);
                 return (
                   <div
@@ -1141,16 +1238,16 @@ export function PassageReader({
                       }}
                       className={`group relative rounded px-2.5 py-1.5 pr-36 sm:pr-40 transition-colors ${highlightBgClass} ${
                         idx === 0
-                          ? 'first-letter:text-4xl first-letter:font-display first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:text-bible-800'
+                          ? 'first-letter:text-4xl first-letter:font-display first-letter:font-bold first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:text-bible-800 dark:first-letter:text-[#e8d5c4]'
                           : ''
                       }`}
                     >
-                      <sup className="mr-1.5 font-sans text-[11px] font-semibold text-bible-500 tabular-nums select-none">
+                      <sup className="mr-1.5 font-sans text-[11px] font-semibold text-bible-500 dark:text-[#9c897c] tabular-nums select-none">
                         {v.verse}
                       </sup>
                       <span>{v.text}</span>
                       {secondaryText && (
-                        <span className="block mt-1.5 pl-3 border-l-2 border-bible-200 font-sans text-sm text-bible-700 leading-relaxed">
+                        <span className="block mt-1.5 pl-3 border-l-2 border-bible-200 dark:border-[#443932] font-sans text-sm text-bible-700 dark:text-[#c7b5a8] leading-relaxed">
                           {secondaryText}
                         </span>
                       )}
@@ -1166,7 +1263,7 @@ export function PassageReader({
                           onClick={() => onPlayPodcast(v.verse)}
                           aria-label={ui.playFromVerseAria(v.verse)}
                           title={ui.playFromVerseAria(v.verse)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
+                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824] transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
                         >
                           <Play className="w-3 h-3 fill-current" />
                         </button>
@@ -1182,8 +1279,8 @@ export function PassageReader({
                             title={ui.highlightVerseAria(v.verse)}
                             className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
                               savedHighlight
-                                ? 'text-bible-900 bg-white/80 hover:bg-bible-100'
-                                : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                                ? 'text-bible-900 dark:text-[#f3ece6] bg-white/80 dark:bg-[#2c2520] hover:bg-bible-100 dark:hover:bg-[#38302a]'
+                                : 'text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
                             }`}
                           >
                             <Highlighter className="w-3.5 h-3.5" />
@@ -1193,7 +1290,7 @@ export function PassageReader({
                             <span
                               role="group"
                               aria-label={ui.highlightVerseAria(v.verse)}
-                              className="absolute right-0 top-8 z-20 flex items-center gap-1.5 px-2 py-1.5 bg-white border border-bible-200 rounded-lg shadow-md"
+                              className="absolute right-0 top-8 z-20 flex items-center gap-1.5 px-2 py-1.5 bg-white dark:bg-[#231e1b] border border-bible-200 dark:border-[#3d342e] rounded-lg shadow-md"
                             >
                               {(['amber', 'sage', 'sky'] as const).map((color) => {
                                 const swatchClass =
@@ -1226,7 +1323,7 @@ export function PassageReader({
                                     onSetVerseHighlight(v, null);
                                     setHighlightPickerVerse(null);
                                   }}
-                                  className="pl-1 text-[11px] font-sans font-medium text-bible-600 hover:text-bible-900 whitespace-nowrap"
+                                  className="pl-1 text-[11px] font-sans font-medium text-bible-600 dark:text-[#b8a597] hover:text-bible-900 dark:hover:text-[#f3ece6] whitespace-nowrap"
                                 >
                                   {ui.clearHighlightLabel}
                                 </button>
@@ -1250,8 +1347,8 @@ export function PassageReader({
                           title={ui.noteVerseAria(v.verse, Boolean(savedNote))}
                           className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
                             savedNote
-                              ? 'text-bible-900 hover:bg-bible-100'
-                              : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                              ? 'text-bible-900 dark:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
+                              : 'text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
                           }`}
                         >
                           <StickyNote className="w-3.5 h-3.5" />
@@ -1265,8 +1362,8 @@ export function PassageReader({
                           title={ui.bookmarkVerseAria(v.verse, isBookmarked)}
                           className={`inline-flex items-center justify-center w-7 h-7 rounded transition-colors focus-visible:outline-2 focus-visible:outline-bible-700 ${
                             isBookmarked
-                              ? 'text-bible-900 hover:bg-bible-100'
-                              : 'text-bible-500 hover:text-bible-900 hover:bg-bible-100'
+                              ? 'text-bible-900 dark:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
+                              : 'text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824]'
                           }`}
                         >
                           <Bookmark
@@ -1279,10 +1376,10 @@ export function PassageReader({
                           onClick={() => void handleCopySingleVerse(v)}
                           aria-label={ui.copyVerseAria(v.verse)}
                           title={ui.copyVerseAria(v.verse)}
-                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
+                          className="inline-flex items-center justify-center w-7 h-7 rounded text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2f2824] transition-colors focus-visible:outline-2 focus-visible:outline-bible-700"
                         >
                           {copiedVerseNum === v.verse ? (
-                            <Check className="w-3.5 h-3.5 text-emerald-700" />
+                            <Check className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                           ) : (
                             <Copy className="w-3.5 h-3.5" />
                           )}
@@ -1291,8 +1388,8 @@ export function PassageReader({
                     </p>
 
                     {isEditingNote ? (
-                      <div className="no-print mx-2 p-3 rounded-lg bg-[#FAFAF9] border border-bible-200 font-sans space-y-2.5">
-                        <p className="text-[11px] font-medium uppercase tracking-wider text-bible-500">
+                      <div className="no-print mx-2 p-3 rounded-lg bg-[#FAFAF9] dark:bg-[#161412] border border-bible-200 dark:border-[#362e29] font-sans space-y-2.5">
+                        <p className="text-[11px] font-medium uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
                           {ui.personalNoteLabel} · {reference}:{v.verse}
                         </p>
                         <textarea
@@ -1300,7 +1397,7 @@ export function PassageReader({
                           value={noteDraft}
                           onChange={(e) => setNoteDraft(e.target.value)}
                           placeholder={ui.notePlaceholder}
-                          className="w-full p-2.5 text-xs text-bible-900 bg-white border border-bible-200 rounded-md focus-visible:outline-2 focus-visible:outline-bible-700"
+                          className="w-full p-2.5 text-xs text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md placeholder:text-bible-400 dark:placeholder:text-[#7c6b60] focus-visible:outline-2 focus-visible:outline-bible-700"
                         />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
@@ -1310,14 +1407,14 @@ export function PassageReader({
                                 onSaveVerseNote(v, noteDraft);
                                 setEditingNoteVerse(null);
                               }}
-                              className="h-8 px-3 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap"
+                              className="h-8 px-3 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap"
                             >
                               {ui.saveNoteButton}
                             </button>
                             <button
                               type="button"
                               onClick={() => setEditingNoteVerse(null)}
-                              className="h-8 px-3 text-xs font-medium text-bible-700 bg-white border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"
+                              className="h-8 px-3 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap"
                             >
                               {ui.cancelNoteButton}
                             </button>
@@ -1329,7 +1426,7 @@ export function PassageReader({
                                 onDeleteVerseNote(v.verse);
                                 setEditingNoteVerse(null);
                               }}
-                              className="h-8 px-2.5 text-xs font-medium text-red-700 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap"
+                              className="h-8 px-2.5 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 rounded-md transition-colors whitespace-nowrap"
                             >
                               {ui.deleteNoteButton}
                             </button>
@@ -1343,12 +1440,12 @@ export function PassageReader({
                           setEditingNoteVerse(v.verse);
                           setNoteDraft(savedNote.note);
                         }}
-                        className="no-print mx-2 block w-[calc(100%-1rem)] text-left p-2.5 rounded-lg bg-[#FAFAF9] border border-bible-200 hover:border-bible-400 font-sans transition-colors"
+                        className="no-print mx-2 block w-[calc(100%-1rem)] text-left p-2.5 rounded-lg bg-[#FAFAF9] dark:bg-[#161412] border border-bible-200 dark:border-[#362e29] hover:border-bible-400 dark:hover:border-[#63544b] font-sans transition-colors"
                       >
-                        <span className="block text-[11px] uppercase tracking-wider text-bible-500 font-medium">
+                        <span className="block text-[11px] uppercase tracking-wider text-bible-500 dark:text-[#9c897c] font-medium">
                           {ui.personalNoteLabel}
                         </span>
-                        <span className="mt-0.5 block text-xs text-bible-800 whitespace-pre-line">
+                        <span className="mt-0.5 block text-xs text-bible-800 dark:text-[#dfd3c9] whitespace-pre-line">
                           {savedNote.note}
                         </span>
                       </button>
@@ -1360,7 +1457,7 @@ export function PassageReader({
 
             <span
               aria-hidden="true"
-              className="block text-right font-display text-5xl leading-none text-bible-400 select-none mt-2"
+              className="block text-right font-display text-5xl leading-none text-bible-400 dark:text-[#63544b] select-none mt-2"
             >
               ”
             </span>
@@ -1370,17 +1467,17 @@ export function PassageReader({
         {/* Devotional Reading Section */}
         <section aria-label={ui.devotionalKicker} className="max-w-2xl mx-auto space-y-6">
           <div className="space-y-1">
-            <p className="text-xs font-sans tracking-widest uppercase text-bible-500">
+            <p className="text-xs font-sans tracking-widest uppercase text-bible-500 dark:text-[#9c897c]">
               {ui.devotionalKicker} · {activeDevotional.estimatedMinutes} {ui.minuteUnit}
             </p>
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bible-900 text-balance">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-bible-900 dark:text-[#f3ece6] text-balance">
               {activeDevotional.title}
             </h2>
           </div>
 
-          <div className={`space-y-6 font-serif text-bible-800 ${DEVOTIONAL_SIZE_CLASSES[fontSize]}`}>
+          <div className={`space-y-6 font-serif text-bible-800 dark:text-[#dfd3c9] ${DEVOTIONAL_SIZE_CLASSES[fontSize]}`}>
             <div className="space-y-2">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700">
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700 dark:text-[#c7b5a8]">
                 {ui.historicalBackground}
               </h3>
               {activeDevotional.historicalBackground.split('\n\n').map((para, i) => (
@@ -1389,7 +1486,7 @@ export function PassageReader({
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700">
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700 dark:text-[#c7b5a8]">
                 {ui.theologicalContext}
               </h3>
               {activeDevotional.theologicalContext.split('\n\n').map((para, i) => (
@@ -1398,7 +1495,7 @@ export function PassageReader({
             </div>
 
             <div className="space-y-2">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700">
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700 dark:text-[#c7b5a8]">
                 {ui.practicalApplication}
               </h3>
               {activeDevotional.practicalApplication.split('\n\n').map((para, i) => (
@@ -1406,11 +1503,11 @@ export function PassageReader({
               ))}
             </div>
 
-            <div className="pt-4 border-t border-bible-200 space-y-1.5">
-              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700">
+            <div className="pt-4 border-t border-bible-200 dark:border-[#362e29] space-y-1.5">
+              <h3 className="font-sans text-xs font-semibold uppercase tracking-wider text-bible-700 dark:text-[#c7b5a8]">
                 {ui.reflectionPrayer}
               </h3>
-              <p className="italic text-bible-900">{activeDevotional.reflectionPrayer}</p>
+              <p className="italic text-bible-900 dark:text-[#f3ece6]">{activeDevotional.reflectionPrayer}</p>
             </div>
           </div>
         </section>
@@ -1420,24 +1517,24 @@ export function PassageReader({
           <section
             ref={lyricsPanelRef}
             aria-label={ui.hymnKicker}
-            className="max-w-2xl mx-auto pt-8 border-t border-bible-200 space-y-5"
+            className="max-w-2xl mx-auto pt-8 border-t border-bible-200 dark:border-[#362e29] space-y-5"
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <p className="text-xs tracking-widest uppercase text-bible-500">
+                <p className="text-xs tracking-widest uppercase text-bible-500 dark:text-[#9c897c]">
                   {ui.hymnKicker}
                 </p>
-                <h2 className="font-display text-xl font-semibold text-bible-900 mt-0.5">
+                <h2 className="font-display text-xl font-semibold text-bible-900 dark:text-[#f3ece6] mt-0.5">
                   {lyrics.title}
                 </h2>
-                <p className="text-xs text-bible-500 mt-0.5">{lyrics.tempoNote}</p>
+                <p className="text-xs text-bible-500 dark:text-[#9c897c] mt-0.5">{lyrics.tempoNote}</p>
               </div>
 
               <div className="no-print flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={onPlayLyrics}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap"
                 >
                   <Headphones className="w-3.5 h-3.5" />
                   <span>{ui.readLyricsButton}</span>
@@ -1446,16 +1543,16 @@ export function PassageReader({
                 <button
                   type="button"
                   onClick={() => void handleCopyLyrics()}
-                  className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-bible-800 bg-[#FAFAF9] border border-bible-200 hover:bg-bible-100 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap"
                 >
                   {copiedLyrics ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-bible-800" />
+                      <Check className="w-3.5 h-3.5 text-bible-800 dark:text-[#e3d7cd]" />
                       <span>{ui.copiedLabel}</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-bible-700" />
+                      <Copy className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                       <span>{ui.copyLyricsButton}</span>
                     </>
                   )}
@@ -1463,9 +1560,9 @@ export function PassageReader({
               </div>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-6 bg-[#FAFAF9] border border-bible-200 rounded-lg p-6 font-serif text-sm leading-relaxed text-bible-800">
+            <div className="grid sm:grid-cols-2 gap-6 bg-[#FAFAF9] dark:bg-[#161412] border border-bible-200 dark:border-[#362e29] rounded-lg p-6 font-serif text-sm leading-relaxed text-bible-800 dark:text-[#dfd3c9]">
               <div className="space-y-1.5">
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
                   {ui.verse1Label}
                 </p>
                 {lyrics.verse1.map((line, i) => (
@@ -1474,18 +1571,18 @@ export function PassageReader({
               </div>
 
               <div className="space-y-1.5">
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-700">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-700 dark:text-[#c7b5a8]">
                   {ui.chorusLabel}
                 </p>
                 {lyrics.chorus.map((line, i) => (
-                  <p key={i} className="font-semibold text-bible-900">
+                  <p key={i} className="font-semibold text-bible-900 dark:text-[#f3ece6]">
                     {line}
                   </p>
                 ))}
               </div>
 
               <div className="space-y-1.5">
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
                   {ui.verse2Label}
                 </p>
                 {lyrics.verse2.map((line, i) => (
@@ -1494,7 +1591,7 @@ export function PassageReader({
               </div>
 
               <div className="space-y-1.5">
-                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500">
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
                   {ui.bridgeLabel}
                 </p>
                 {lyrics.bridge.map((line, i) => (
@@ -1507,6 +1604,7 @@ export function PassageReader({
           </section>
         )}
       </div>
-    </article>
+      </article>
+    </>
   );
 }

@@ -91,6 +91,7 @@ interface StoredPrefs {
   isBilingual?: boolean;
   audioMode?: 'full' | 'scripture';
   autoNext?: boolean;
+  theme?: 'light' | 'dark';
 }
 
 function readStoredPrefs(): StoredPrefs {
@@ -105,8 +106,8 @@ function readStoredPrefs(): StoredPrefs {
 
 const FLAGSHIP_PASSAGES: Array<{ bookSlug: string; chapter: number }> = [
   { bookSlug: 'genesis', chapter: 1 },
-  { bookSlug: 'exodus', chapter: 1 },
-  { bookSlug: 'ezra', chapter: 2 },
+  { bookSlug: 'exodus', chapter: 14 },
+  { bookSlug: 'exodus', chapter: 20 },
   { bookSlug: 'psalm', chapter: 23 },
   { bookSlug: 'psalm', chapter: 91 },
   { bookSlug: 'proverbs', chapter: 3 },
@@ -220,6 +221,7 @@ export default function App() {
     initialPrefs.audioMode === 'scripture' ? 'scripture' : 'full'
   );
   const [autoNext, setAutoNext] = useState<boolean>(() => Boolean(initialPrefs.autoNext));
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => initialPrefs.theme === 'dark');
   const { voices: allOsVoices } = useSpeechVoices();
   const [savedVoiceByLocale, setSavedVoiceByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
@@ -282,6 +284,14 @@ export default function App() {
   }, [initialPrefs.lang, initialUrlSession.lang]);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', isDarkMode ? '#131110' : '#fdf8f6');
+    }
+  }, [isDarkMode]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(
         PREFS_STORAGE_KEY,
@@ -293,12 +303,13 @@ export default function App() {
           isBilingual,
           audioMode,
           autoNext,
+          theme: isDarkMode ? 'dark' : 'light',
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext]);
+  }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
     () => initialUrlSession.bookSlug ?? 'john'
@@ -1154,6 +1165,8 @@ export default function App() {
         isSidebarOpen={isDesktopSidebarOpen}
         onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((v) => !v)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={() => setIsDarkMode((v) => !v)}
         onOpenHistory={() => {
           setStudyLibraryTab('history');
           setIsHistoryOpen(true);
@@ -1195,7 +1208,7 @@ export default function App() {
           />
 
           {/* Quick Flagship Editions Strip */}
-          <div className="no-print max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-bible-500 border-b border-bible-200/80 pb-3">
+          <div className="no-print max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-bible-500 dark:text-[#9c897c] border-b border-bible-200/80 dark:border-[#362e29] pb-3">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <span>{ui.featuredEditionsLabel}</span>
               {FLAGSHIP_PASSAGES.map((item, idx) => {
@@ -1211,8 +1224,8 @@ export default function App() {
                       onClick={() => navigateToChapter(item.bookSlug, item.chapter)}
                       className={`transition-colors whitespace-nowrap ${
                         isSelected
-                          ? 'font-semibold text-bible-900 underline decoration-bible-700 underline-offset-4'
-                          : 'text-bible-700 hover:text-bible-900'
+                          ? 'font-semibold text-bible-900 dark:text-[#f3ece6] underline decoration-bible-700 dark:decoration-[#c7b5a8] underline-offset-4'
+                          : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                       }`}
                     >
                       {localizedLabel}
@@ -1225,32 +1238,32 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsGalleryOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 hover:text-bible-900 underline decoration-bible-400 underline-offset-4 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
               >
-                <ImageIcon className="w-3.5 h-3.5 text-bible-700" />
+                <ImageIcon className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                 <span>{ui.galleryButton}</span>
               </button>
               <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => setIsReadingPlansOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 hover:text-bible-900 underline decoration-bible-400 underline-offset-4 whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
               >
-                <CalendarCheck className="w-3.5 h-3.5 text-bible-700" />
+                <CalendarCheck className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
                 <span>{ui.readingPlansButton}</span>
               </button>
               <span aria-hidden="true">·</span>
-              <span className="text-[11px] text-bible-500 tabular-nums">
+              <span className="text-[11px] text-bible-500 dark:text-[#9c897c] tabular-nums">
                 {ui.offlineArchiveBadge} · v{__APP_VERSION__} ({__BUILD_TIME__})
               </span>
             </div>
           </div>
 
           {resumeCandidate && (
-            <div className="no-print max-w-3xl mx-auto px-4 py-2.5 bg-[#FAFAF9] border border-bible-200 rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-bible-800">
-                <span className="text-bible-500">{ui.continueReadingPrefix}</span>
-                <span className="font-display font-semibold text-bible-900">
+            <div className="no-print max-w-3xl mx-auto px-4 py-2.5 bg-[#FAFAF9] dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-bible-800 dark:text-[#e3d7cd]">
+                <span className="text-bible-500 dark:text-[#9c897c]">{ui.continueReadingPrefix}</span>
+                <span className="font-display font-semibold text-bible-900 dark:text-[#f3ece6]">
                   {(() => {
                     const b = getBookBySlug(resumeCandidate.bookSlug);
                     return `${b ? getBookName(b, lang) : resumeCandidate.bookSlug} ${resumeCandidate.chapter}${
@@ -1268,7 +1281,7 @@ export default function App() {
                     setLang(target.lang);
                     navigateToChapter(target.bookSlug, target.chapter, target.verse);
                   }}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 rounded-md transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap"
                 >
                   <span>{ui.resumeReadingButton}</span>
                   <ArrowRight className="w-3 h-3" />
@@ -1277,7 +1290,7 @@ export default function App() {
                   type="button"
                   onClick={() => setResumeCandidate(null)}
                   aria-label={ui.dismissBannerAria}
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors"
+                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1288,7 +1301,7 @@ export default function App() {
           {audioNotice && (
             <div
               role="status"
-              className="no-print max-w-4xl mx-auto px-4 py-3 bg-bible-50 border border-bible-200 rounded-lg text-xs text-bible-800"
+              className="no-print max-w-4xl mx-auto px-4 py-3 bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-lg text-xs text-bible-800 dark:text-[#e3d7cd]"
             >
               {audioNotice}
             </div>
@@ -1296,8 +1309,8 @@ export default function App() {
 
           <div className="max-w-4xl mx-auto">
             {loadError ? (
-              <div className="bg-white border border-red-200 rounded-xl p-10 text-center space-y-3">
-                <p className="text-sm text-red-800">
+              <div className="bg-white dark:bg-[#1c1917] border border-red-200 dark:border-red-800/60 rounded-xl p-10 text-center space-y-3">
+                <p className="text-sm text-red-800 dark:text-red-200">
                   {ui.bookLoadError(
                     (() => {
                       const b = getBookBySlug(activeBookSlug);
@@ -1311,7 +1324,7 @@ export default function App() {
                     clearContentCaches();
                     setReloadNonce((n) => n + 1);
                   }}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium bg-bible-800 text-white rounded-md hover:bg-bible-900 transition-colors"
+                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white rounded-md transition-colors"
                 >
                   {ui.retryButton}
                 </button>
@@ -1346,7 +1359,7 @@ export default function App() {
                 onPlayLyrics={() => void handlePlayLyrics()}
               />
             ) : (
-              <div className="bg-white border border-bible-200 rounded-xl p-12 text-center text-sm text-bible-500">
+              <div className="bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl p-12 text-center text-sm text-bible-500 dark:text-[#9c897c]">
                 {ui.loadingBookLabel(
                   (() => {
                     const b = getBookBySlug(activeBookSlug);

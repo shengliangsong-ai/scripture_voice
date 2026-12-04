@@ -60,15 +60,25 @@
         rel="stylesheet"
       />
     </noscript>
+    <script>
+      try {
+        var rawPrefs = localStorage.getItem('scripture_voice_prefs_v1');
+        if (rawPrefs && JSON.parse(rawPrefs).theme === 'dark') {
+          document.documentElement.classList.add('dark');
+          var tm = document.querySelector('meta[name="theme-color"]');
+          if (tm) tm.setAttribute('content', '#131110');
+        }
+      } catch (e) {}
+    </script>
   </head>
-  <body class="bg-[#FAFAF9] text-bible-900 antialiased selection:bg-bible-200 selection:text-bible-900">
+  <body class="bg-[#FAFAF9] dark:bg-[#131110] text-bible-900 dark:text-[#f3ece6] antialiased selection:bg-bible-200 selection:text-bible-900 dark:selection:bg-[#5d453b] dark:selection:text-[#fdf8f6]">
     <div id="root">
-      <div style="min-height:100vh;display:flex;flex-direction:column;background:#FAFAF9;color:#4a362f;font-family:system-ui,-apple-system,sans-serif;">
-        <header style="height:64px;border-bottom:1px solid #eaddd7;background:#ffffff;display:flex;align-items:center;padding:0 24px;">
-          <span style="font-family:Georgia,serif;font-size:18px;font-weight:600;letter-spacing:0.04em;color:#4a362f;">Scripture Voice</span>
+      <div style="min-height:100vh;display:flex;flex-direction:column;font-family:system-ui,-apple-system,sans-serif;">
+        <header style="height:56px;border-bottom:1px solid rgba(161,128,114,0.22);display:flex;align-items:center;padding:0 24px;">
+          <span style="font-family:Georgia,serif;font-size:18px;font-weight:600;letter-spacing:0.04em;">Scripture Voice</span>
         </header>
         <main style="flex:1;max-width:896px;width:100%;margin:32px auto;padding:0 24px;">
-          <div style="background:#ffffff;border:1px solid #eaddd7;border-radius:12px;padding:40px 24px;text-align:center;color:#725548;font-size:14px;">
+          <div style="border:1px solid rgba(161,128,114,0.22);border-radius:12px;padding:40px 24px;text-align:center;font-size:14px;opacity:0.75;">
             Loading Scripture Voice…
           </div>
         </main>
