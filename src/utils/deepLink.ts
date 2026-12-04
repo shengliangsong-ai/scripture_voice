@@ -124,3 +124,30 @@ export function syncUrlToChapterSession(
     // Ignore history API errors in restricted contexts
   }
 }
+
+export function syncUrlToFrontPage(
+  lang: SupportedLang,
+  mode: 'replace' | 'push' = 'push'
+): void {
+  if (typeof window === 'undefined' || !window.history) return;
+  try {
+    const pathname = window.location.pathname || '/';
+    const basePath = pathname.endsWith('/index.html') ? '/' : pathname;
+    const params = new URLSearchParams();
+    if (lang && lang !== 'en') {
+      params.set('lang', lang);
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.origin}${basePath}${qs ? `?${qs}` : ''}`;
+    const currentHref = window.location.href.split('#')[0];
+    if (currentHref === nextUrl) return;
+    if (mode === 'push') {
+      window.history.pushState({ view: 'flashcards', lang }, '', nextUrl);
+    } else {
+      window.history.replaceState({ view: 'flashcards', lang }, '', nextUrl);
+    }
+  } catch {
+    // Ignore history API errors in restricted contexts
+  }
+}
+

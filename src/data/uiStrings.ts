@@ -288,6 +288,65 @@ export interface UiStrings {
     songVerse2: string[];
     songBridge: string[];
   };
+  nav: {
+    flashcards: string;
+    reader: string;
+    gallery: string;
+    plans: string;
+    library: string;
+  };
+  flashcards: {
+    eyebrow: string;
+    headingNT: string;
+    headingOT: string;
+    headingAll: string;
+    headingBookmarked: string;
+    subtitle: string;
+    scopeNew: string;
+    scopeOld: string;
+    scopeAll: string;
+    scopeBookmarked: string;
+    sectionAllNT: string;
+    sectionAllOT: string;
+    sectionGospels: string;
+    sectionActs: string;
+    sectionPaul: string;
+    sectionGeneral: string;
+    sectionRevelation: string;
+    studyMode: string;
+    quizMode: string;
+    shuffleLabel: string;
+    orderedLabel: string;
+    resetMastery: string;
+    flipCard: string;
+    showFront: string;
+    listenCard: string;
+    stopAudio: string;
+    markMastered: string;
+    masteredLabel: string;
+    reviewAgain: string;
+    openChapter: string;
+    upNextHeading: string;
+    progressLabel: string;
+    deckBooksHeading: string;
+    deckBooksSubtitle: string;
+    cardsUnit: string;
+    keyVerseLabel: string;
+    takeawayLabel: string;
+    contextLabel: string;
+    prayerLabel: string;
+    quizPromptTitle: string;
+    quizPromptHint: string;
+    bilingualToggle: string;
+    cardOfTotal: (current: number, total: number) => string;
+    masteredFraction: (mastered: number, total: number) => string;
+    bookChaptersSummary: (chapters: number, mastered: number) => string;
+    keyboardHint: string;
+    emptyDeckTitle: string;
+    emptyDeckHint: string;
+    resetFiltersButton: string;
+    loadingCardText: string;
+  };
 }
 
 const EN_STRINGS: UiStrings = {
@@ -634,6 +693,66 @@ const EN_STRINGS: UiStrings = {
     ],
     songBridge: ['Run npm run pregenerate to compile this chapter.'],
   },
+  nav: {
+    flashcards: 'Flash Cards',
+    reader: 'Reader',
+    gallery: 'Gallery',
+    plans: 'Plans',
+    library: 'Library',
+  },
+  flashcards: {
+    eyebrow: 'Interactive Study Deck',
+    headingNT: 'New Testament Flash Cards',
+    headingOT: 'Old Testament Flash Cards',
+    headingAll: 'Illustrated Bible Flash Cards',
+    headingBookmarked: 'Bookmarked Chapter Cards',
+    subtitle: 'Visual plates, key scripture verses, and devotional takeaways arranged for focused daily recall.',
+    scopeNew: 'New Testament',
+    scopeOld: 'Old Testament',
+    scopeAll: 'All Illustrated',
+    scopeBookmarked: 'Bookmarked',
+    sectionAllNT: 'All 27 NT Books',
+    sectionAllOT: 'All Illustrated OT Books',
+    sectionGospels: 'Gospels (Matthew – John)',
+    sectionActs: 'Acts of the Apostles',
+    sectionPaul: 'Paul’s Letters',
+    sectionGeneral: 'General Letters',
+    sectionRevelation: 'Revelation',
+    studyMode: 'Study',
+    quizMode: 'Recall Quiz',
+    shuffleLabel: 'Shuffle',
+    orderedLabel: 'In Order',
+    resetMastery: 'Reset Progress',
+    flipCard: 'Flip Card',
+    showFront: 'Show Front',
+    listenCard: 'Listen',
+    stopAudio: 'Stop',
+    markMastered: 'Got It',
+    masteredLabel: 'Mastered',
+    reviewAgain: 'Review Again',
+    openChapter: 'Open Full Chapter',
+    upNextHeading: 'Up Next in Deck',
+    progressLabel: 'Deck Mastery',
+    deckBooksHeading: 'Browse Books in Deck',
+    deckBooksSubtitle: 'Select any book to focus your flashcard session from chapter 1.',
+    cardsUnit: 'cards',
+    keyVerseLabel: 'Key Verse',
+    takeawayLabel: 'Practical Takeaway',
+    contextLabel: 'Historical & Theological Context',
+    prayerLabel: 'Reflection Prayer',
+    quizPromptTitle: 'Recall This Chapter',
+    quizPromptHint: 'Study the painting and verse below, then flip the card to check the book and chapter.',
+    bilingualToggle: 'EN / 中文',
+    cardOfTotal: (current, total) => `Card ${current} of ${total}`,
+    masteredFraction: (mastered, total) => `${mastered} / ${total} mastered`,
+    bookChaptersSummary: (chapters, mastered) =>
+      mastered > 0 ? `${chapters} chapters · ${mastered} mastered` : `${chapters} chapters`,
+    keyboardHint: 'Space to flip · Left / Right arrows to step · A to listen',
+    emptyDeckTitle: 'No cards in this selection yet',
+    emptyDeckHint: 'Bookmark verses while reading or switch back to the full New Testament deck.',
+    resetFiltersButton: 'Show New Testament Deck',
+    loadingCardText: 'Loading chapter insight…',
+  },
 };
 
 const ZH_TW_STRINGS: UiStrings = {
@@ -979,6 +1098,66 @@ const ZH_TW_STRINGS: UiStrings = {
     ],
     songBridge: ['執行 npm run pregenerate 即可為本章建立完整離線詩歌與導讀。'],
   },
+  nav: {
+    flashcards: '閃卡首頁',
+    reader: '經文閱讀',
+    gallery: '油畫畫廊',
+    plans: '讀經計畫',
+    library: '研經庫',
+  },
+  flashcards: {
+    eyebrow: '互動式研經閃卡',
+    headingNT: '新約聖經閃卡',
+    headingOT: '舊約聖經閃卡',
+    headingAll: '典藏油畫聖經閃卡',
+    headingBookmarked: '書籤收藏閃卡',
+    subtitle: '結合章節古典油畫、核心金句與靈修精華，隨時翻卡默想或自我測驗。',
+    scopeNew: '新約聖經',
+    scopeOld: '舊約聖經',
+    scopeAll: '全部插畫',
+    scopeBookmarked: '書籤章節',
+    sectionAllNT: '新約全 27 卷',
+    sectionAllOT: '舊約已繪插畫書卷',
+    sectionGospels: '四福音書（馬太至約翰）',
+    sectionActs: '使徒行傳',
+    sectionPaul: '保羅書信',
+    sectionGeneral: '大公書信與希伯來書',
+    sectionRevelation: '啟示錄',
+    studyMode: '研讀模式',
+    quizMode: '記憶測驗',
+    shuffleLabel: '隨機洗牌',
+    orderedLabel: '依序排列',
+    resetMastery: '重設進度',
+    flipCard: '翻面查看解析',
+    showFront: '翻回正面',
+    listenCard: '朗讀閃卡',
+    stopAudio: '停止朗讀',
+    markMastered: '已掌握',
+    masteredLabel: '已掌握',
+    reviewAgain: '稍後複習',
+    openChapter: '開啟完整章節',
+    upNextHeading: '接下來待複習',
+    progressLabel: '本組掌握進度',
+    deckBooksHeading: '依書卷瀏覽閃卡',
+    deckBooksSubtitle: '點選任意書卷，立即從第一章開始該書卷閃卡練習。',
+    cardsUnit: '張閃卡',
+    keyVerseLabel: '核心經文',
+    takeawayLabel: '生活應用摘要',
+    contextLabel: '歷史與神學背景',
+    prayerLabel: '默想禱告',
+    quizPromptTitle: '猜猜這是哪一卷與哪一章？',
+    quizPromptHint: '先觀察古典油畫與下方經文線索，再翻卡核對書卷章數。',
+    bilingualToggle: '中英對照',
+    cardOfTotal: (current, total) => `第 ${current} / ${total} 張`,
+    masteredFraction: (mastered, total) => `已掌握 ${mastered} / ${total}`,
+    bookChaptersSummary: (chapters, mastered) =>
+      mastered > 0 ? `共 ${chapters} 章 · 已掌握 ${mastered}` : `共 ${chapters} 章`,
+    keyboardHint: '空白鍵翻卡 · 左右方向鍵切換 · A 鍵朗讀',
+    emptyDeckTitle: '此分類尚無閃卡',
+    emptyDeckHint: '您可先在閱讀時收藏書籤經節，或切回新約聖經預設閃卡組。',
+    resetFiltersButton: '回到新約閃卡組',
+    loadingCardText: '正在載入本章靈修精華…',
+  },
 };
 
 const ZH_CN_STRINGS: UiStrings = {
@@ -1323,6 +1502,66 @@ const ZH_CN_STRINGS: UiStrings = {
       '本地典藏经文时时伴随同行。',
     ],
     songBridge: ['运行 npm run pregenerate 即可为本章建立完整离线诗歌与导读。'],
+  },
+  nav: {
+    flashcards: '闪卡首页',
+    reader: '经文阅读',
+    gallery: '油画画廊',
+    plans: '读经计划',
+    library: '研经库',
+  },
+  flashcards: {
+    eyebrow: '互动式研经闪卡',
+    headingNT: '新约圣经闪卡',
+    headingOT: '旧约圣经闪卡',
+    headingAll: '典藏油画圣经闪卡',
+    headingBookmarked: '书签收藏闪卡',
+    subtitle: '结合章节古典油画、核心金句与灵修精华，随时翻卡默想或自我测验。',
+    scopeNew: '新约圣经',
+    scopeOld: '旧约圣经',
+    scopeAll: '全部插画',
+    scopeBookmarked: '书签章节',
+    sectionAllNT: '新约全 27 卷',
+    sectionAllOT: '旧约已绘插画书卷',
+    sectionGospels: '四福音书（马太至约翰）',
+    sectionActs: '使徒行传',
+    sectionPaul: '保罗书信',
+    sectionGeneral: '普通书信与希伯来书',
+    sectionRevelation: '启示录',
+    studyMode: '研读模式',
+    quizMode: '记忆测验',
+    shuffleLabel: '随机洗牌',
+    orderedLabel: '依序排列',
+    resetMastery: '重置进度',
+    flipCard: '翻面查看解析',
+    showFront: '翻回正面',
+    listenCard: '朗读闪卡',
+    stopAudio: '停止朗读',
+    markMastered: '已掌握',
+    masteredLabel: '已掌握',
+    reviewAgain: '稍后复习',
+    openChapter: '打开完整章节',
+    upNextHeading: '接下来待复习',
+    progressLabel: '本组掌握进度',
+    deckBooksHeading: '按书卷浏览闪卡',
+    deckBooksSubtitle: '点选任意书卷，立即从第一章开始该书卷闪卡练习。',
+    cardsUnit: '张闪卡',
+    keyVerseLabel: '核心经文',
+    takeawayLabel: '生活应用摘要',
+    contextLabel: '历史与神学背景',
+    prayerLabel: '默想祷告',
+    quizPromptTitle: '猜猜这是哪一卷与哪一章？',
+    quizPromptHint: '先观察古典油画与下方经文线索，再翻卡核对书卷章数。',
+    bilingualToggle: '中英对照',
+    cardOfTotal: (current, total) => `第 ${current} / ${total} 张`,
+    masteredFraction: (mastered, total) => `已掌握 ${mastered} / ${total}`,
+    bookChaptersSummary: (chapters, mastered) =>
+      mastered > 0 ? `共 ${chapters} 章 · 已掌握 ${mastered}` : `共 ${chapters} 章`,
+    keyboardHint: '空格键翻卡 · 左右方向键切换 · A 键朗读',
+    emptyDeckTitle: '此分类暂无闪卡',
+    emptyDeckHint: '您可先在阅读时收藏书签经节，或切回新约圣经默认闪卡组。',
+    resetFiltersButton: '回到新约闪卡组',
+    loadingCardText: '正在载入本章灵修精华…',
   },
 };
 

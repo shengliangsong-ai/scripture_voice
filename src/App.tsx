@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarCheck, Image as ImageIcon, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BibleSidebar } from './components/BibleSidebar';
+import { FlashcardFrontPage } from './components/FlashcardFrontPage';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PassageReader } from './components/PassageReader';
@@ -71,6 +72,7 @@ import {
   buildChapterShareUrl,
   parseChapterSessionFromUrl,
   syncUrlToChapterSession,
+  syncUrlToFrontPage,
 } from './utils/deepLink';
 import { syncChapterSeoMeta } from './utils/seoMeta';
 import {
@@ -311,6 +313,9 @@ export default function App() {
     }
   }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
+  const [viewMode, setViewMode] = useState<'flashcards' | 'reader'>(() =>
+    initialUrlSession.bookSlug ? 'reader' : 'flashcards'
+  );
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
     () => initialUrlSession.bookSlug ?? 'john'
   );
@@ -666,9 +671,23 @@ export default function App() {
   }, [lang, devotionalLength, audioMode, bundle, activeBookSlug, activeChapter, buildLiveSegments]);
 
   useEffect(() => {
-    const book = getBookBySlug(activeBookSlug);
     const uiStrings = getUiStrings(lang);
     const langOpt = getLanguageOption(lang);
+    if (viewMode === 'flashcards') {
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+      const basePath = pathname.endsWith('/index.html') ? '/' : pathname || '/';
+      const frontUrl = `${origin}${basePath}${lang !== 'en' ? `?lang=${lang}` : ''}`;
+      syncChapterSeoMeta({
+        title: `${uiStrings.appName} — ${uiStrings.flashcards.headingNT}`,
+        description: uiStrings.flashcards.subtitle,
+        canonicalUrl: frontUrl,
+      });
+      syncUrlToFrontPage(lang, 'replace');
+      return;
+    }
+
+    const book = getBookBySlug(activeBookSlug);
     const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}`;
     const shareUrl = buildChapterShareUrl({
       bookSlug: activeBookSlug,
@@ -685,16 +704,19 @@ export default function App() {
       { bookSlug: activeBookSlug, chapter: activeChapter, verse: highlightVerse, lang },
       'replace'
     );
-  }, [activeBookSlug, activeChapter, highlightVerse, lang]);
+  }, [viewMode, activeBookSlug, activeChapter, highlightVerse, lang]);
 
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseChapterSessionFromUrl();
       if (parsed.bookSlug) {
+        setViewMode('reader');
         setActiveBookSlug(parsed.bookSlug);
         setActiveChapter(parsed.chapter ?? 1);
         setHighlightVerse(parsed.verse);
         setSpokenVerse(undefined);
+      } else {
+        setViewMode('flashcards');
       }
       if (parsed.lang) {
         setLang(parsed.lang);
@@ -704,8 +726,24 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const openFlashcardsFrontPage = useCallback(() => {
+    setViewMode('flashcards');
+    syncUrlToFrontPage(lang, 'push');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [lang]);
+
+  const openReaderView = useCallback(() => {
+    setViewMode('reader');
+    syncUrlToChapterSession(
+      { bookSlug: activeBookSlug, chapter: activeChapter, verse: highlightVerse, lang },
+      'push'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeBookSlug, activeChapter, highlightVerse, lang]);
+
   const navigateToChapter = useCallback(
     (bookSlug: string, chapter: number, verse?: number) => {
+      setViewMode('reader');
       setActiveBookSlug(bookSlug);
       setActiveChapter(chapter);
       setHighlightVerse(verse);
@@ -1107,6 +1145,18 @@ export default function App() {
         return;
       }
 
+      if (e.key === '/') {
+        const searchInput = document.querySelector<HTMLInputElement>('[data-search-input="true"]');
+        if (searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+          searchInput.select();
+        }
+        return;
+      }
+
+      if (viewMode !== 'reader') return;
+
       if (e.key === 'ArrowLeft') {
         const prev = getAdjacentChapter(activeBookSlug, activeChapter, 'prev');
         if (prev) {
@@ -1118,13 +1168,6 @@ export default function App() {
         if (next) {
           e.preventDefault();
           navigateToChapter(next.bookSlug, next.chapter);
-        }
-      } else if (e.key === '/') {
-        const searchInput = document.querySelector<HTMLInputElement>('[data-search-input="true"]');
-        if (searchInput) {
-          e.preventDefault();
-          searchInput.focus();
-          searchInput.select();
         }
       } else if (e.key === ' ') {
         if (tag === 'BUTTON' || tag === 'A') return;
@@ -1162,22 +1205,22 @@ export default function App() {
         selectedVoiceURI={selectedVoiceURI}
         autoVoiceName={autoOsVoice?.name}
         onVoiceURIChange={handleVoiceURIChange}
+        viewMode={viewMode}
+        onOpenFlashcards={openFlashcardsFrontPage}
+        onOpenReader={openReaderView}
+        onOpenGallery={() => setIsGalleryOpen(true)}
+        onOpenReadingPlans={() => setIsReadingPlansOpen(true)}
         isSidebarOpen={isDesktopSidebarOpen}
         onToggleDesktopSidebar={() => setIsDesktopSidebarOpen((v) => !v)}
         onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode((v) => !v)}
         onOpenHistory={() => {
-          setStudyLibraryTab('history');
-          setIsHistoryOpen(true);
-        }}
-        onOpenBookmarks={() => {
-          setStudyLibraryTab('bookmarks');
+          setStudyLibraryTab(bookmarks.length > 0 && history.length === 0 ? 'bookmarks' : 'history');
           setIsHistoryOpen(true);
         }}
         onOpenHowItWorks={() => setIsHowItWorksOpen(true)}
-        historyCount={history.length}
-        bookmarksCount={bookmarks.length}
+        libraryCount={bookmarks.length + notes.length}
       />
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
@@ -1207,60 +1250,8 @@ export default function App() {
             onSelectResult={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
           />
 
-          {/* Quick Flagship Editions Strip */}
-          <div className="no-print max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-bible-500 dark:text-[#9c897c] border-b border-bible-200/80 dark:border-[#362e29] pb-3">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <span>{ui.featuredEditionsLabel}</span>
-              {FLAGSHIP_PASSAGES.map((item, idx) => {
-                const isSelected =
-                  activeBookSlug === item.bookSlug && activeChapter === item.chapter;
-                const bookMeta = getBookBySlug(item.bookSlug);
-                const localizedLabel = `${bookMeta ? getBookName(bookMeta, lang) : item.bookSlug} ${item.chapter}`;
-                return (
-                  <span key={`${item.bookSlug}_${item.chapter}`} className="inline-flex items-center gap-2.5">
-                    {idx > 0 && <span aria-hidden="true">·</span>}
-                    <button
-                      type="button"
-                      onClick={() => navigateToChapter(item.bookSlug, item.chapter)}
-                      className={`transition-colors whitespace-nowrap ${
-                        isSelected
-                          ? 'font-semibold text-bible-900 dark:text-[#f3ece6] underline decoration-bible-700 dark:decoration-[#c7b5a8] underline-offset-4'
-                          : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
-                      }`}
-                    >
-                      {localizedLabel}
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsGalleryOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
-              >
-                <ImageIcon className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
-                <span>{ui.galleryButton}</span>
-              </button>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={() => setIsReadingPlansOpen(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
-              >
-                <CalendarCheck className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
-                <span>{ui.readingPlansButton}</span>
-              </button>
-              <span aria-hidden="true">·</span>
-              <span className="text-[11px] text-bible-500 dark:text-[#9c897c] tabular-nums">
-                {ui.offlineArchiveBadge} · v{__APP_VERSION__} ({__BUILD_TIME__})
-              </span>
-            </div>
-          </div>
-
           {resumeCandidate && (
-            <div className="no-print max-w-3xl mx-auto px-4 py-2.5 bg-[#FAFAF9] dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="no-print max-w-4xl mx-auto px-4 py-2.5 bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex flex-wrap items-center gap-2 text-bible-800 dark:text-[#e3d7cd]">
                 <span className="text-bible-500 dark:text-[#9c897c]">{ui.continueReadingPrefix}</span>
                 <span className="font-display font-semibold text-bible-900 dark:text-[#f3ece6]">
@@ -1307,68 +1298,130 @@ export default function App() {
             </div>
           )}
 
-          <div className="max-w-4xl mx-auto">
-            {loadError ? (
-              <div className="bg-white dark:bg-[#1c1917] border border-red-200 dark:border-red-800/60 rounded-xl p-10 text-center space-y-3">
-                <p className="text-sm text-red-800 dark:text-red-200">
-                  {ui.bookLoadError(
-                    (() => {
-                      const b = getBookBySlug(activeBookSlug);
-                      return b ? getBookName(b, lang) : activeBookSlug;
-                    })()
-                  )}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearContentCaches();
-                    setReloadNonce((n) => n + 1);
-                  }}
-                  className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white rounded-md transition-colors"
-                >
-                  {ui.retryButton}
-                </button>
+          {viewMode === 'flashcards' ? (
+            <FlashcardFrontPage
+              lang={lang}
+              devotionalLength={devotionalLength}
+              activeOsVoice={activeOsVoice}
+              playbackRate={playbackRate}
+              bookmarks={bookmarks}
+              isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
+              onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
+            />
+          ) : (
+            <>
+              {/* Quick Flagship Editions Strip */}
+              <div className="no-print max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-bible-500 dark:text-[#9c897c] border-b border-bible-200/80 dark:border-[#362e29] pb-3">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <span>{ui.featuredEditionsLabel}</span>
+                  {FLAGSHIP_PASSAGES.map((item, idx) => {
+                    const isSelected =
+                      activeBookSlug === item.bookSlug && activeChapter === item.chapter;
+                    const bookMeta = getBookBySlug(item.bookSlug);
+                    const localizedLabel = `${bookMeta ? getBookName(bookMeta, lang) : item.bookSlug} ${item.chapter}`;
+                    return (
+                      <span key={`${item.bookSlug}_${item.chapter}`} className="inline-flex items-center gap-2.5">
+                        {idx > 0 && <span aria-hidden="true">·</span>}
+                        <button
+                          type="button"
+                          onClick={() => navigateToChapter(item.bookSlug, item.chapter)}
+                          className={`transition-colors whitespace-nowrap ${
+                            isSelected
+                              ? 'font-semibold text-bible-900 dark:text-[#f3ece6] underline decoration-bible-700 dark:decoration-[#c7b5a8] underline-offset-4'
+                              : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
+                          }`}
+                        >
+                          {localizedLabel}
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsGalleryOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
+                  >
+                    <ImageIcon className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.galleryButton}</span>
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => setIsReadingPlansOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:text-bible-900 dark:hover:text-[#f3ece6] underline decoration-bible-400 dark:decoration-[#63544b] underline-offset-4 whitespace-nowrap shrink-0"
+                  >
+                    <CalendarCheck className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.readingPlansButton}</span>
+                  </button>
+                </div>
               </div>
-            ) : bundle && bundle.scripture.bookSlug === activeBookSlug ? (
-              <PassageReader
-                bundle={bundle}
-                secondaryBundle={secondaryBundle}
-                isBilingual={isBilingual}
-                onToggleBilingual={() => setIsBilingual((v) => !v)}
-                isLoading={isLoading}
-                devotionalLength={devotionalLength}
-                voice={activeVoiceLabel}
-                highlightVerse={highlightVerse}
-                activeSpokenVerse={spokenVerse}
-                isPodcastPlaying={Boolean(activeAudio) && isAudioPlaying}
-                selectedVoiceURI={selectedVoiceURI}
-                playbackRate={playbackRate}
-                fontSize={fontSize}
-                onFontSizeChange={setFontSize}
-                bookmarkedVerses={activeBookmarkedVerses}
-                onToggleBookmarkVerse={handleToggleBookmarkVerse}
-                verseHighlights={activeVerseHighlights}
-                onSetVerseHighlight={handleSetVerseHighlight}
-                verseNotes={activeVerseNotes}
-                onSaveVerseNote={handleSaveVerseNote}
-                onDeleteVerseNote={handleDeleteVerseNote}
-                onCacheBookOffline={handleCacheBookOffline}
-                isCachingBook={isCachingBook}
-                onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
-                onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
-                onPlayLyrics={() => void handlePlayLyrics()}
-              />
-            ) : (
-              <div className="bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl p-12 text-center text-sm text-bible-500 dark:text-[#9c897c]">
-                {ui.loadingBookLabel(
-                  (() => {
-                    const b = getBookBySlug(activeBookSlug);
-                    return b ? getBookName(b, lang) : activeBookSlug;
-                  })()
+
+              <div className="max-w-4xl mx-auto">
+                {loadError ? (
+                  <div className="bg-white dark:bg-[#1c1917] border border-red-200 dark:border-red-800/60 rounded-xl p-10 text-center space-y-3">
+                    <p className="text-sm text-red-800 dark:text-red-200">
+                      {ui.bookLoadError(
+                        (() => {
+                          const b = getBookBySlug(activeBookSlug);
+                          return b ? getBookName(b, lang) : activeBookSlug;
+                        })()
+                      )}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearContentCaches();
+                        setReloadNonce((n) => n + 1);
+                      }}
+                      className="inline-flex items-center gap-1.5 h-9 px-4 text-xs font-medium bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white rounded-md transition-colors"
+                    >
+                      {ui.retryButton}
+                    </button>
+                  </div>
+                ) : bundle && bundle.scripture.bookSlug === activeBookSlug ? (
+                  <PassageReader
+                    bundle={bundle}
+                    secondaryBundle={secondaryBundle}
+                    isBilingual={isBilingual}
+                    onToggleBilingual={() => setIsBilingual((v) => !v)}
+                    isLoading={isLoading}
+                    devotionalLength={devotionalLength}
+                    voice={activeVoiceLabel}
+                    highlightVerse={highlightVerse}
+                    activeSpokenVerse={spokenVerse}
+                    isPodcastPlaying={Boolean(activeAudio) && isAudioPlaying}
+                    selectedVoiceURI={selectedVoiceURI}
+                    playbackRate={playbackRate}
+                    fontSize={fontSize}
+                    onFontSizeChange={setFontSize}
+                    bookmarkedVerses={activeBookmarkedVerses}
+                    onToggleBookmarkVerse={handleToggleBookmarkVerse}
+                    verseHighlights={activeVerseHighlights}
+                    onSetVerseHighlight={handleSetVerseHighlight}
+                    verseNotes={activeVerseNotes}
+                    onSaveVerseNote={handleSaveVerseNote}
+                    onDeleteVerseNote={handleDeleteVerseNote}
+                    onCacheBookOffline={handleCacheBookOffline}
+                    isCachingBook={isCachingBook}
+                    onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
+                    onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
+                    onPlayLyrics={() => void handlePlayLyrics()}
+                  />
+                ) : (
+                  <div className="bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl p-12 text-center text-sm text-bible-500 dark:text-[#9c897c]">
+                    {ui.loadingBookLabel(
+                      (() => {
+                        const b = getBookBySlug(activeBookSlug);
+                        return b ? getBookName(b, lang) : activeBookSlug;
+                      })()
+                    )}
+                  </div>
                 )}
               </div>
-            )}
-          </div>
+            </>
+          )}
         </main>
       </div>
 

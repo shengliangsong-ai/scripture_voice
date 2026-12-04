@@ -1,4 +1,4 @@
-import { Bookmark, BookOpen, Clock, HelpCircle, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
+import { HelpCircle, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun } from 'lucide-react';
 import {
   DEFAULT_UI_LANGS,
   DEVOTIONAL_LENGTHS,
@@ -18,16 +18,19 @@ interface HeaderProps {
   selectedVoiceURI: string;
   autoVoiceName?: string;
   onVoiceURIChange: (voiceURI: string) => void;
+  viewMode: 'flashcards' | 'reader';
+  onOpenFlashcards: () => void;
+  onOpenReader: () => void;
+  onOpenGallery: () => void;
+  onOpenReadingPlans: () => void;
   isSidebarOpen: boolean;
   onToggleDesktopSidebar: () => void;
   onOpenMobileSidebar: () => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   onOpenHistory: () => void;
-  onOpenBookmarks: () => void;
   onOpenHowItWorks: () => void;
-  historyCount: number;
-  bookmarksCount: number;
+  libraryCount: number;
 }
 
 export function Header({
@@ -40,16 +43,19 @@ export function Header({
   selectedVoiceURI,
   autoVoiceName,
   onVoiceURIChange,
+  viewMode,
+  onOpenFlashcards,
+  onOpenReader,
+  onOpenGallery,
+  onOpenReadingPlans,
   isSidebarOpen,
   onToggleDesktopSidebar,
   onOpenMobileSidebar,
   isDarkMode,
   onToggleDarkMode,
   onOpenHistory,
-  onOpenBookmarks,
   onOpenHowItWorks,
-  historyCount,
-  bookmarksCount,
+  libraryCount,
 }: HeaderProps) {
   const ui = getUiStrings(lang);
   const visibleLanguages = SUPPORTED_LANGUAGES.filter(
@@ -64,10 +70,11 @@ export function Header({
 
   return (
     <>
+      {/* 3-Zone Top Bar Contract: [Brand title] — [5 single-line nav links] — [1 primary action] */}
       <header className="no-print sticky top-0 z-30 h-14 bg-white/95 dark:bg-[#1a1715]/95 backdrop-blur-md border-b border-bible-200 dark:border-[#362e29]">
-        <div className="max-w-[1440px] mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-4">
-          {/* Left: Sidebar trigger + Brand Wordmark */}
-          <div className="flex items-center gap-3 shrink-0">
+        <div className="max-w-[1440px] mx-auto h-full px-4 lg:px-6 flex items-center justify-between gap-8">
+          {/* Zone 1: Sidebar Trigger + Single-Line Brand Wordmark */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onOpenMobileSidebar}
@@ -91,30 +98,132 @@ export function Header({
               )}
             </button>
 
-            <a
-              href="#top"
-              title={`v${__APP_VERSION__} (${__BUILD_TIME__})`}
-              className="inline-flex items-baseline gap-2 text-bible-900 dark:text-[#f3ece6] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700 rounded"
+            <button
+              type="button"
+              onClick={onOpenFlashcards}
+              className="font-display text-lg font-semibold tracking-wide text-bible-900 dark:text-[#f3ece6] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700 rounded"
             >
-              <BookOpen className="w-5 h-5 text-bible-700 dark:text-[#c7b5a8] stroke-[1.75] self-center" />
-              <span className="font-display text-lg font-semibold tracking-wide">
-                {ui.appName}
-              </span>
-              <span className="text-[11px] font-mono text-bible-500 dark:text-[#9c897c] tabular-nums">
-                v{__APP_VERSION__}
-              </span>
-            </a>
+              {ui.appName}
+            </button>
           </div>
 
-          {/* Center: Desktop study controls */}
-          <div className="hidden lg:flex items-center gap-3">
+          {/* Zone 2: 5 Clean Single-Line Nav Links */}
+          <nav
+            aria-label={ui.appName}
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-bible-700 dark:text-[#c7b5a8]"
+          >
+            <button
+              type="button"
+              onClick={onOpenFlashcards}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors underline-offset-8 ${
+                viewMode === 'flashcards'
+                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline decoration-bible-800 dark:decoration-[#c7b5a8]'
+                  : 'hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400'
+              }`}
+            >
+              {ui.nav.flashcards}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenReader}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors underline-offset-8 ${
+                viewMode === 'reader'
+                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline decoration-bible-800 dark:decoration-[#c7b5a8]'
+                  : 'hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400'
+              }`}
+            >
+              {ui.nav.reader}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenGallery}
+              className="py-1 whitespace-nowrap shrink-0 hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400 underline-offset-8 transition-colors"
+            >
+              {ui.nav.gallery}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenReadingPlans}
+              className="py-1 whitespace-nowrap shrink-0 hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400 underline-offset-8 transition-colors"
+            >
+              {ui.nav.plans}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="py-1 whitespace-nowrap shrink-0 hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400 underline-offset-8 transition-colors tabular-nums"
+            >
+              {ui.nav.library}
+              {libraryCount > 0 ? ` (${libraryCount})` : ''}
+            </button>
+          </nav>
+
+          {/* Zone 3: 1 Primary Action */}
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={viewMode === 'flashcards' ? onOpenReader : onOpenFlashcards}
+              className="h-9 px-4 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+            >
+              {viewMode === 'flashcards' ? ui.nav.reader : ui.nav.flashcards}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Non-sticky Study Utility Ribbon (controls, mobile nav links, language, voice, theme) */}
+      <div className="no-print bg-[#F5F5F4]/90 dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29]">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
+          {/* Mobile Quick View Tabs */}
+          <div className="flex md:hidden items-center gap-4 text-xs font-medium text-bible-700 dark:text-[#c7b5a8]">
+            <button
+              type="button"
+              onClick={onOpenFlashcards}
+              className={`whitespace-nowrap underline-offset-4 ${
+                viewMode === 'flashcards'
+                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
+                  : ''
+              }`}
+            >
+              {ui.nav.flashcards}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenReader}
+              className={`whitespace-nowrap underline-offset-4 ${
+                viewMode === 'reader'
+                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
+                  : ''
+              }`}
+            >
+              {ui.nav.reader}
+            </button>
+            <button type="button" onClick={onOpenGallery} className="whitespace-nowrap">
+              {ui.nav.gallery}
+            </button>
+            <button type="button" onClick={onOpenReadingPlans} className="whitespace-nowrap">
+              {ui.nav.plans}
+            </button>
+            <button type="button" onClick={onOpenHistory} className="whitespace-nowrap tabular-nums">
+              {ui.nav.library}
+            </button>
+          </div>
+
+          {/* Study Selectors */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <label className="flex items-center gap-1.5 text-xs text-bible-700 dark:text-[#c7b5a8] whitespace-nowrap">
-              <span className="font-medium text-bible-500 dark:text-[#9c897c]">{ui.languageLabel}</span>
+              <span className="hidden sm:inline font-medium text-bible-500 dark:text-[#9c897c]">
+                {ui.languageLabel}
+              </span>
               <select
                 aria-label={ui.languageLabel}
                 value={lang}
                 onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="h-9 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer"
+                className="h-8 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer"
               >
                 {visibleLanguages.map((opt) => (
                   <option key={opt.code} value={opt.code}>
@@ -125,12 +234,14 @@ export function Header({
             </label>
 
             <label className="flex items-center gap-1.5 text-xs text-bible-700 dark:text-[#c7b5a8] whitespace-nowrap">
-              <span className="font-medium text-bible-500 dark:text-[#9c897c]">{ui.lengthLabel}</span>
+              <span className="hidden sm:inline font-medium text-bible-500 dark:text-[#9c897c]">
+                {ui.lengthLabel}
+              </span>
               <select
                 aria-label={ui.lengthLabel}
                 value={devotionalLength}
                 onChange={(e) => onLengthChange(Number(e.target.value) as DevotionalLength)}
-                className="h-9 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer tabular-nums"
+                className="h-8 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer tabular-nums"
               >
                 {DEVOTIONAL_LENGTHS.map((min) => (
                   <option key={min} value={min}>
@@ -141,12 +252,14 @@ export function Header({
             </label>
 
             <label className="flex items-center gap-1.5 text-xs text-bible-700 dark:text-[#c7b5a8] whitespace-nowrap">
-              <span className="font-medium text-bible-500 dark:text-[#9c897c]">{ui.narratorLabel}</span>
+              <span className="hidden sm:inline font-medium text-bible-500 dark:text-[#9c897c]">
+                {ui.narratorLabel}
+              </span>
               <select
                 aria-label={ui.voicePickerAria}
                 value={effectiveVoiceURI}
                 onChange={(e) => onVoiceURIChange(e.target.value)}
-                className="h-9 max-w-[200px] pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer truncate"
+                className="h-8 max-w-[180px] pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer truncate"
               >
                 <option value="">{autoVoiceLabel}</option>
                 {osVoices.map((v) => (
@@ -158,7 +271,7 @@ export function Header({
             </label>
           </div>
 
-          {/* Right: Install, Theme, Bookmarks, History & Architecture Modal */}
+          {/* Right Utility Actions */}
           <div className="flex items-center gap-1.5 shrink-0">
             <PWAInstallButton lang={lang} />
 
@@ -168,44 +281,16 @@ export function Header({
               aria-label={isDarkMode ? ui.themeLightAria : ui.themeDarkAria}
               aria-pressed={isDarkMode}
               title={isDarkMode ? ui.themeLightAria : ui.themeDarkAria}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
               {isDarkMode ? (
-                <Sun className="w-4 h-4 text-amber-300" />
+                <Sun className="w-3.5 h-3.5 text-amber-300" />
               ) : (
-                <Moon className="w-4 h-4 text-bible-700" />
+                <Moon className="w-3.5 h-3.5 text-bible-700" />
               )}
-              <span className="hidden xl:inline">
+              <span className="hidden sm:inline">
                 {isDarkMode ? ui.themeLightLabel : ui.themeDarkLabel}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenBookmarks}
-              aria-label={ui.bookmarksButton}
-              title={ui.bookmarksButton}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
-            >
-              <Bookmark className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
-              <span className="hidden sm:inline">{ui.bookmarksButton}</span>
-              {bookmarksCount > 0 && (
-                <span className="text-bible-500 dark:text-[#9c897c] tabular-nums">({bookmarksCount})</span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenHistory}
-              aria-label={ui.historyButton}
-              title={ui.historyButton}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
-            >
-              <Clock className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
-              <span className="hidden sm:inline">{ui.historyButton}</span>
-              {historyCount > 0 && (
-                <span className="text-bible-500 dark:text-[#9c897c] tabular-nums">({historyCount})</span>
-              )}
             </button>
 
             <button
@@ -213,57 +298,12 @@ export function Header({
               onClick={onOpenHowItWorks}
               aria-label={ui.howItWorksButton}
               title={ui.howItWorksButton}
-              className="inline-flex items-center gap-1.5 h-9 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-100 dark:hover:bg-[#2d2723] rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
-              <HelpCircle className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
-              <span className="hidden xl:inline">{ui.howItWorksButton}</span>
+              <HelpCircle className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8]" />
+              <span className="hidden sm:inline">{ui.howItWorksButton}</span>
             </button>
           </div>
-        </div>
-      </header>
-
-      {/* Non-sticky mobile/tablet selector bar (keeps mobile sticky height <= 56px) */}
-      <div className="no-print lg:hidden bg-[#F5F5F4] dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29] px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label={ui.languageLabel}
-            value={lang}
-            onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-            className="flex-1 min-w-[130px] h-10 px-2.5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md"
-          >
-            {visibleLanguages.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.nativeLabel}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={ui.lengthLabel}
-            value={devotionalLength}
-            onChange={(e) => onLengthChange(Number(e.target.value) as DevotionalLength)}
-            className="h-10 px-2.5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md tabular-nums"
-          >
-            {DEVOTIONAL_LENGTHS.map((min) => (
-              <option key={min} value={min}>
-                {min} {ui.minuteUnit}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label={ui.voicePickerAria}
-            value={effectiveVoiceURI}
-            onChange={(e) => onVoiceURIChange(e.target.value)}
-            className="flex-1 min-w-[140px] max-w-[220px] h-10 px-2.5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md truncate"
-          >
-            <option value="">{autoVoiceLabel}</option>
-            {osVoices.map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name} ({v.lang})
-              </option>
-            ))}
-          </select>
         </div>
       </div>
     </>
