@@ -176,6 +176,7 @@ export function Header({
       </header>
 
       {/* Non-sticky Study Utility Ribbon (controls, mobile nav links, language, voice, theme) */}
+      {viewMode === 'reader' && (
       <div className="no-print bg-[#F5F5F4]/90 dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29]">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
           {/* Mobile Quick View Tabs */}
@@ -183,22 +184,14 @@ export function Header({
             <button
               type="button"
               onClick={onOpenFlashcards}
-              className={`whitespace-nowrap underline-offset-4 ${
-                viewMode === 'flashcards'
-                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
-                  : ''
-              }`}
+              className="whitespace-nowrap underline-offset-4"
             >
               {ui.nav.flashcards}
             </button>
             <button
               type="button"
               onClick={onOpenReader}
-              className={`whitespace-nowrap underline-offset-4 ${
-                viewMode === 'reader'
-                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
-                  : ''
-              }`}
+              className="whitespace-nowrap underline-offset-4 text-bible-900 dark:text-[#f3ece6] font-semibold underline"
             >
               {ui.nav.reader}
             </button>
@@ -306,6 +299,7 @@ export function Header({
           </div>
         </div>
       </div>
+      )}
     </>
   );
 }

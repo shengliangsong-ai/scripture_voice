@@ -342,7 +342,9 @@ export default function App() {
   const [loadError, setLoadError] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
-  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(true);
+  const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() =>
+    Boolean(initialUrlSession.bookSlug)
+  );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [studyLibraryTab, setStudyLibraryTab] = useState<StudyDrawerTab>('history');
@@ -847,6 +849,55 @@ export default function App() {
     [activeBookSlug, activeChapter, lang, bookmarks, persistBookmarks]
   );
 
+  const handleToggleChapterBookmark = useCallback(
+    async (targetBookSlug: string, targetChapter: number) => {
+      const hasExisting = bookmarks.some(
+        (b) => b.bookSlug === targetBookSlug && b.chapter === targetChapter
+      );
+      if (hasExisting) {
+        setBookmarks((prev) => {
+          const next = prev.filter(
+            (b) => !(b.bookSlug === targetBookSlug && b.chapter === targetChapter)
+          );
+          void saveStudyKey('bookmarks', next);
+          return next;
+        });
+        return;
+      }
+
+      const book = getBookBySlug(targetBookSlug);
+      const bookName = book ? getBookName(book, lang) : targetBookSlug;
+      let verseText = '';
+      try {
+        const loaded = await loadChapterBundle(targetBookSlug, targetChapter, lang);
+        verseText = loaded.scripture.verses[0]?.text ?? '';
+      } catch {
+        // Save bookmark reference even if offline verse text isn't cached yet
+      }
+
+      const item: VerseBookmark = {
+        id: `${targetBookSlug}_${targetChapter}_1_${lang}`,
+        bookSlug: targetBookSlug,
+        chapter: targetChapter,
+        verse: 1,
+        reference: `${bookName} ${targetChapter}:1`,
+        text: verseText,
+        lang,
+        savedAt: Date.now(),
+      };
+
+      setBookmarks((prev) => {
+        if (prev.some((b) => b.bookSlug === targetBookSlug && b.chapter === targetChapter)) {
+          return prev;
+        }
+        const next = [item, ...prev].slice(0, 300);
+        void saveStudyKey('bookmarks', next);
+        return next;
+      });
+    },
+    [bookmarks, lang]
+  );
+
   const handleRemoveBookmark = (id: string) => {
     persistBookmarks(bookmarks.filter((b) => b.id !== id));
   };
@@ -1223,7 +1274,13 @@ export default function App() {
         libraryCount={bookmarks.length + notes.length}
       />
 
-      <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
+      <div
+        className={
+          viewMode === 'flashcards'
+            ? 'flex-1 w-full flex'
+            : 'flex-1 max-w-[1440px] w-full mx-auto flex'
+        }
+      >
         <BibleSidebar
           lang={lang}
           activeBookSlug={activeBookSlug}
@@ -1239,76 +1296,82 @@ export default function App() {
           allBooksCached={allBooksCached}
         />
 
-        <main
-          className={`flex-1 min-w-0 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6 ${
-            activeAudio ? 'pb-28' : 'pb-12'
-          }`}
-        >
-          <SearchBar
-            lang={lang}
-            activeBookSlug={activeBookSlug}
-            onSelectResult={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
-          />
-
-          {resumeCandidate && (
-            <div className="no-print max-w-4xl mx-auto px-4 py-2.5 bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-2 text-bible-800 dark:text-[#e3d7cd]">
-                <span className="text-bible-500 dark:text-[#9c897c]">{ui.continueReadingPrefix}</span>
-                <span className="font-display font-semibold text-bible-900 dark:text-[#f3ece6]">
-                  {(() => {
-                    const b = getBookBySlug(resumeCandidate.bookSlug);
-                    return `${b ? getBookName(b, lang) : resumeCandidate.bookSlug} ${resumeCandidate.chapter}${
-                      resumeCandidate.verse ? `:${resumeCandidate.verse}` : ''
-                    }`;
-                  })()}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const target = resumeCandidate;
-                    setResumeCandidate(null);
-                    setLang(target.lang);
-                    navigateToChapter(target.bookSlug, target.chapter, target.verse);
-                  }}
-                  className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap"
-                >
-                  <span>{ui.resumeReadingButton}</span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setResumeCandidate(null)}
-                  aria-label={ui.dismissBannerAria}
-                  className="inline-flex items-center justify-center w-7 h-7 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {audioNotice && (
-            <div
-              role="status"
-              className="no-print max-w-4xl mx-auto px-4 py-3 bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-lg text-xs text-bible-800 dark:text-[#e3d7cd]"
-            >
-              {audioNotice}
-            </div>
-          )}
-
-          {viewMode === 'flashcards' ? (
+        {viewMode === 'flashcards' ? (
+          <main className="flex-1 min-w-0 overflow-hidden">
             <FlashcardFrontPage
               lang={lang}
-              devotionalLength={devotionalLength}
+              availableLangs={availableLangs}
+              onLangChange={setLang}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={() => setIsDarkMode((v) => !v)}
               activeOsVoice={activeOsVoice}
               playbackRate={playbackRate}
               bookmarks={bookmarks}
               isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
+              onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
               onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
             />
-          ) : (
+          </main>
+        ) : (
+          <main
+            className={`flex-1 min-w-0 px-4 sm:px-8 lg:px-10 py-6 sm:py-8 space-y-6 ${
+              activeAudio ? 'pb-28' : 'pb-12'
+            }`}
+          >
+            <SearchBar
+              lang={lang}
+              activeBookSlug={activeBookSlug}
+              onSelectResult={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
+            />
+
+            {resumeCandidate && (
+              <div className="no-print max-w-4xl mx-auto px-4 py-2.5 bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2 text-bible-800 dark:text-[#e3d7cd]">
+                  <span className="text-bible-500 dark:text-[#9c897c]">{ui.continueReadingPrefix}</span>
+                  <span className="font-display font-semibold text-bible-900 dark:text-[#f3ece6]">
+                    {(() => {
+                      const b = getBookBySlug(resumeCandidate.bookSlug);
+                      return `${b ? getBookName(b, lang) : resumeCandidate.bookSlug} ${resumeCandidate.chapter}${
+                        resumeCandidate.verse ? `:${resumeCandidate.verse}` : ''
+                      }`;
+                    })()}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = resumeCandidate;
+                      setResumeCandidate(null);
+                      setLang(target.lang);
+                      navigateToChapter(target.bookSlug, target.chapter, target.verse);
+                    }}
+                    className="inline-flex items-center gap-1 h-7 px-2.5 text-xs font-medium text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-md transition-colors whitespace-nowrap"
+                  >
+                    <span>{ui.resumeReadingButton}</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResumeCandidate(null)}
+                    aria-label={ui.dismissBannerAria}
+                    className="inline-flex items-center justify-center w-7 h-7 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {audioNotice && (
+              <div
+                role="status"
+                className="no-print max-w-4xl mx-auto px-4 py-3 bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-lg text-xs text-bible-800 dark:text-[#e3d7cd]"
+              >
+                {audioNotice}
+              </div>
+            )}
+
             <>
               {/* Quick Flagship Editions Strip */}
               <div className="no-print max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-bible-500 dark:text-[#9c897c] border-b border-bible-200/80 dark:border-[#362e29] pb-3">
@@ -1421,8 +1484,8 @@ export default function App() {
                 )}
               </div>
             </>
-          )}
-        </main>
+          </main>
+        )}
       </div>
 
       <Suspense fallback={null}>

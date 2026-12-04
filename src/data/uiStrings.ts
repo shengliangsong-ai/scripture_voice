@@ -346,6 +346,15 @@ export interface UiStrings {
     emptyDeckHint: string;
     resetFiltersButton: string;
     loadingCardText: string;
+    shortsFilterTitle: string;
+    shortsDeckButton: string;
+    shortsAudioButton: string;
+    shortsSaveButton: string;
+    shortsSavedButton: string;
+    shortsOpenDetailButton: string;
+    shortsPrevAria: string;
+    shortsNextAria: string;
+    shortsCloseFilterAria: string;
   };
 }
 
@@ -752,6 +761,15 @@ const EN_STRINGS: UiStrings = {
     emptyDeckHint: 'Bookmark verses while reading or switch back to the full New Testament deck.',
     resetFiltersButton: 'Show New Testament Deck',
     loadingCardText: 'Loading chapter insight…',
+    shortsFilterTitle: 'Deck & Display',
+    shortsDeckButton: 'Deck',
+    shortsAudioButton: 'Listen',
+    shortsSaveButton: 'Save',
+    shortsSavedButton: 'Saved',
+    shortsOpenDetailButton: 'Read',
+    shortsPrevAria: 'Previous chapter card',
+    shortsNextAria: 'Next chapter card',
+    shortsCloseFilterAria: 'Close deck options',
   },
 };
 
@@ -1157,6 +1175,15 @@ const ZH_TW_STRINGS: UiStrings = {
     emptyDeckHint: '您可先在閱讀時收藏書籤經節，或切回新約聖經預設閃卡組。',
     resetFiltersButton: '回到新約閃卡組',
     loadingCardText: '正在載入本章靈修精華…',
+    shortsFilterTitle: '書卷篩選與設定',
+    shortsDeckButton: '書卷',
+    shortsAudioButton: '朗讀',
+    shortsSaveButton: '收藏',
+    shortsSavedButton: '已藏',
+    shortsOpenDetailButton: '詳情',
+    shortsPrevAria: '上一張閃卡',
+    shortsNextAria: '下一張閃卡',
+    shortsCloseFilterAria: '關閉篩選視窗',
   },
 };
 
@@ -1562,6 +1589,15 @@ const ZH_CN_STRINGS: UiStrings = {
     emptyDeckHint: '您可先在阅读时收藏书签经节，或切回新约圣经默认闪卡组。',
     resetFiltersButton: '回到新约闪卡组',
     loadingCardText: '正在载入本章灵修精华…',
+    shortsFilterTitle: '书卷筛选与设置',
+    shortsDeckButton: '书卷',
+    shortsAudioButton: '朗读',
+    shortsSaveButton: '收藏',
+    shortsSavedButton: '已藏',
+    shortsOpenDetailButton: '详情',
+    shortsPrevAria: '上一张闪卡',
+    shortsNextAria: '下一张闪卡',
+    shortsCloseFilterAria: '关闭筛选弹窗',
   },
 };
 
