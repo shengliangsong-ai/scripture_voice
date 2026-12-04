@@ -1066,6 +1066,22 @@ export const NT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/revelation_seventeen_waters_1796357840441.jpg',
     caption: 'Classical Study — Golden Goblet, Purple & Scarlet Velvet & Pearls Overlooking Dark Twilight Waters (Revelation 17)',
   },
+  revelation_18: {
+    url: '/src/assets/images/revelation_eighteen_babylon_1796360789341.jpg',
+    caption: 'Classical Study — Millstone by Harbor Quay, Silent Quayside & Smoke Fading Into Pure Morning Sea (Revelation 18)',
+  },
+  revelation_19: {
+    url: '/src/assets/images/revelation_nineteen_supper_1796360789901.jpg',
+    caption: 'Classical Study — White Linen Marriage Feast Table, Harvest Wheat, Golden Cups & Radiant Morning Sky (Revelation 19)',
+  },
+  revelation_20: {
+    url: '/src/assets/images/revelation_twenty_books_1796360790467.jpg',
+    caption: 'Classical Study — Great White Stone Terrace, Open Book of Life & Sea Reflectively Mirroring Heaven (Revelation 20)',
+  },
+  revelation_21: {
+    url: '/src/assets/images/revelation_twentyone_new_jerusalem_1796360792018.jpg',
+    caption: 'Classical Study — New Jerusalem Crystal Jasper Walls, Open Pearl Gates & Streets of Pure Gold (Revelation 21)',
+  },
 };
 
 export const NT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -1327,6 +1343,10 @@ export const NT_CAPTIONS_ZH_TW: Record<string, string> = {
   revelation_15: '古典油畫研經圖版 — 攙雜火焰的玻璃海、神之金琴與敞開聖殿前的七隻金碗（啟示錄 15）',
   revelation_16: '古典油畫研經圖版 — 雷電風雲下的乾涸大河與從天傾降的七道金光（啟示錄 16）',
   revelation_17: '古典油畫研經圖版 — 暮海石欄上的華美金杯、朱紫錦緞與散落珍珠及遠方破曉（啟示錄 17）',
+  revelation_18: '古典油畫研經圖版 — 靜寂港岸磨石、消散煙嵐與重歸清澄的晨海天光（啟示錄 18）',
+  revelation_19: '古典油畫研經圖版 — 潔白細麻布羔羊婚筵長桌、麥餅金杯與榮耀晨空（啟示錄 19）',
+  revelation_20: '古典油畫研經圖版 — 白色石階露台上的敞開生命冊與澄明映天之海（啟示錄 20）',
+  revelation_21: '古典油畫研經圖版 — 新耶路撒冷碧玉晶瑩城牆、十二珍珠城門與精金街道（啟示錄 21）',
 };
 
 export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -1584,4 +1604,8 @@ export const NT_CAPTIONS_ZH_CN: Record<string, string> = {
   revelation_15: '古典油画研经图版 — 搀杂火焰的玻璃海、神之金琴与敞开圣殿前的七只金碗（启示录 15）',
   revelation_16: '古典油画研经图版 — 雷电风云下的干涸大河与从天倾降的七道金光（启示录 16）',
   revelation_17: '古典油画研经图版 — 暮海石栏上的华美金杯、朱紫锦缎与散落珍珠及远方破晓（启示录 17）',
+  revelation_18: '古典油画研经图版 — 静寂港岸磨石、消散烟岚与重归清澄的晨海天光（启示录 18）',
+  revelation_19: '古典油画研经图版 — 洁白细麻布羔羊婚筵长桌、麦饼金杯与荣耀晨空（启示录 19）',
+  revelation_20: '古典油画研经图版 — 白色石阶露台上的敞开生命册与澄明映天之海（启示录 20）',
+  revelation_21: '古典油画研经图版 — 新耶路撒冷碧玉晶莹城墙、十二珍珠城门与精金街道（启示录 21）',
 };

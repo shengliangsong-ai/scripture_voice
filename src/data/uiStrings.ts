@@ -4,6 +4,11 @@ import {
   NT_CAPTIONS_ZH_CN,
   NT_CAPTIONS_ZH_TW,
 } from './ntChapterArtwork';
+import {
+  OT_CAPTIONS_EN,
+  OT_CAPTIONS_ZH_CN,
+  OT_CAPTIONS_ZH_TW,
+} from './otChapterArtwork';
 
 export interface HowItWorksStrings {
   title: string;
@@ -481,6 +486,7 @@ const EN_STRINGS: UiStrings = {
     Zephyr: 'Gentle Soprano',
   },
   artworkCaptions: {
+    ...OT_CAPTIONS_EN,
     ...NT_CAPTIONS_EN,
     genesis_1: 'Classical Study — First Light Over the Deep (Genesis 1)',
     psalm_23: 'Classical Study — Pastures Beside Still Waters (Psalm 23)',
@@ -798,6 +804,7 @@ const ZH_TW_STRINGS: UiStrings = {
     Zephyr: '溫柔女高音',
   },
   artworkCaptions: {
+    ...OT_CAPTIONS_ZH_TW,
     ...NT_CAPTIONS_ZH_TW,
     genesis_1: '古典油畫研經圖版 — 深淵上的第一道光（創世記 1）',
     psalm_23: '古典油畫研經圖版 — 可安歇的水邊青草地（詩篇 23）',
@@ -1115,6 +1122,7 @@ const ZH_CN_STRINGS: UiStrings = {
     Zephyr: '温柔女高音',
   },
   artworkCaptions: {
+    ...OT_CAPTIONS_ZH_CN,
     ...NT_CAPTIONS_ZH_CN,
     genesis_1: '古典油画研经图版 — 深渊上的第一道光（创世记 1）',
     psalm_23: '古典油画研经图版 — 可安歇的水边青草地（诗篇 23）',
