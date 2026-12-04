@@ -271,6 +271,26 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/exodus_nineteen_sinai_1796364384861.jpg',
     caption: 'Classical Study — Mount Sinai Wrapped in Thick Storm Clouds, Lightning & Heavenly Fire Above Boundary Plain (Exodus 19)',
   },
+  exodus_20: {
+    url: '/src/assets/images/exodus_twenty_tablets_1796364674577.jpg',
+    caption: 'Classical Study — Two Smooth Limestone Tablets Beside Uncut Fieldstone Altar & Olive Sprigs on Sinai (Exodus 20)',
+  },
+  exodus_21: {
+    url: '/src/assets/images/exodus_twentyone_justice_1796364674901.jpg',
+    caption: 'Classical Study — Balanced Bronze Scales, Olive Branch & Earthen Oil Lamp in Stone Sanctuary Courtyard (Exodus 21)',
+  },
+  exodus_22: {
+    url: '/src/assets/images/exodus_twentytwo_stewardship_1796364674691.jpg',
+    caption: 'Classical Study — Folded Wool Cloak, Golden Barley Sheaves, Olive Oil Jar & Lamp by Twilight Doorway (Exodus 22)',
+  },
+  exodus_24: {
+    url: '/src/assets/images/exodus_twentyfour_sapphire_1796364675791.jpg',
+    caption: 'Classical Study — Sinai Stone Altar & Twelve Pillars Beneath Luminous Sapphire-Blue Heaven Pavement (Exodus 24)',
+  },
+  exodus_25: {
+    url: '/src/assets/images/exodus_twentyfive_sanctuary_1796364676333.jpg',
+    caption: 'Classical Study — Blue, Purple & Crimson Dyed Linen With Hammered Pure Gold Seven-Branched Lampstand (Exodus 25)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -346,6 +366,11 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   exodus_17: '古典油畫研經圖版 — 何烈山磐石湧出奔流活水泉源、感恩石壇與木牧羊杖（出埃及記 17）',
   exodus_18: '古典油畫研經圖版 — 西乃山麓和平感恩石壇與擺設麥餅橄欖油清水的雪松相交木桌（出埃及記 18）',
   exodus_19: '古典油畫研經圖版 — 密雲雷電與聖潔烈火降臨籠罩西乃山巔及山下劃界曠野（出埃及記 19）',
+  exodus_20: '古典油畫研經圖版 — 西乃山坡原石築壇旁的兩塊光潔法版與清晨破雲榮光（出埃及記 20）',
+  exodus_21: '古典油畫研經圖版 — 陽光石庭拱門下平衡的銅天平、橄欖枝與照亮公正的陶油燈（出埃及記 21）',
+  exodus_22: '古典油畫研經圖版 — 暮色門檻前妥善歸還的暖絨外衣、大麥捆、橄欖油罐與銅油燈（出埃及記 22）',
+  exodus_24: '古典油畫研經圖版 — 西乃高處石壇、十二根立約石柱與如藍寶石般澄澈的天穹恩光（出埃及記 24）',
+  exodus_25: '古典油畫研經圖版 — 藍色紫色朱紅色細麻布帛、精金七燈臺與陳設餅金桌（出埃及記 25）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -417,4 +442,9 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   exodus_17: '古典油画研经图版 — 何烈山磐石涌出奔流活水泉源、感恩石坛与木牧羊杖（出埃及记 17）',
   exodus_18: '古典油画研经图版 — 西乃山麓和平感恩石坛与摆设麦饼橄榄油清水的雪松相交木桌（出埃及记 18）',
   exodus_19: '古典油画研经图版 — 密云雷电与圣洁烈火降临笼罩西乃山巅及山下划界旷野（出埃及记 19）',
+  exodus_20: '古典油画研经图版 — 西乃山坡原石筑坛旁的两块光洁法版与清晨破云荣光（出埃及记 20）',
+  exodus_21: '古典油画研经图版 — 阳光石庭拱门下平衡的铜天平、橄榄枝与照亮公正的陶油灯（出埃及记 21）',
+  exodus_22: '古典油画研经图版 — 暮色门槛前妥善归还的暖绒外衣、大麦捆、橄榄油罐与铜油灯（出埃及记 22）',
+  exodus_24: '古典油画研经图版 — 西乃高处石坛、十二根立约石柱与如蓝宝石般澄澈的天穹恩光（出埃及记 24）',
+  exodus_25: '古典油画研经图版 — 蓝色紫色朱红色细麻布帛、精金七灯台与陈设饼金桌（出埃及记 25）',
 };
