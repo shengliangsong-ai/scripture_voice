@@ -68,9 +68,19 @@ export interface UiStrings {
   booksCountLabel: string;
   chapterCountShort: (count: number) => string;
   filterBooksPlaceholder: string;
+  clearFilterAria: string;
   filterAll: string;
   filterOld: string;
   filterNew: string;
+  filterIllustratedOnly: string;
+  illustratedTooltip: string;
+  galleryButton: string;
+  galleryTitle: string;
+  gallerySubtitle: (illustratedCount: number, totalChapters: number) => string;
+  galleryAllBooks: string;
+  gallerySearchPlaceholder: string;
+  galleryEmpty: string;
+  closeGalleryAria: string;
   sidebarFooterHint: string;
   noMatchingBooks: (filter: string) => string;
   featuredChapterTooltip: (ref: string, isFeatured: boolean) => string;
@@ -287,9 +297,20 @@ const EN_STRINGS: UiStrings = {
   booksCountLabel: '66 Books',
   chapterCountShort: (count) => `${count} ch`,
   filterBooksPlaceholder: 'Filter books...',
+  clearFilterAria: 'Clear book filter',
   filterAll: 'All',
   filterOld: 'Old',
   filterNew: 'New',
+  filterIllustratedOnly: 'Illustrated',
+  illustratedTooltip: 'Filter to books & chapters with custom oil paintings',
+  galleryButton: 'Gallery',
+  galleryTitle: 'Classical Study Gallery',
+  gallerySubtitle: (illustratedCount, totalChapters) =>
+    `${illustratedCount.toLocaleString()} of ${totalChapters.toLocaleString()} chapters illustrated`,
+  galleryAllBooks: 'All Books',
+  gallerySearchPlaceholder: 'Search paintings by book or scene...',
+  galleryEmpty: 'No matching chapter paintings found.',
+  closeGalleryAria: 'Close artwork gallery',
   sidebarFooterHint: 'Underlined chapters include full pre-generated scripture, artwork, lyrics, and multi-length devotionals.',
   noMatchingBooks: (filter) => `No books match "${filter}".`,
   featuredChapterTooltip: (ref, isFeatured) =>
@@ -606,9 +627,20 @@ const ZH_TW_STRINGS: UiStrings = {
   booksCountLabel: '66 卷書',
   chapterCountShort: (count) => `${count} 章`,
   filterBooksPlaceholder: '搜尋書卷名稱...',
+  clearFilterAria: '清除書卷篩選',
   filterAll: '全部',
   filterOld: '舊約',
   filterNew: '新約',
+  filterIllustratedOnly: '已繪插畫',
+  illustratedTooltip: '僅顯示已有專屬古典油畫的書卷與章節',
+  galleryButton: '畫廊',
+  galleryTitle: '聖經古典油畫畫廊',
+  gallerySubtitle: (illustratedCount, totalChapters) =>
+    `已完成 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章專屬古典油畫`,
+  galleryAllBooks: '全部書卷',
+  gallerySearchPlaceholder: '依書卷或畫面主題搜尋油畫...',
+  galleryEmpty: '找不到符合條件的章節油畫。',
+  closeGalleryAria: '關閉油畫畫廊',
   sidebarFooterHint: '標有底線的章節包含完整預先產生的多語言經文、靈修解析、詩歌與插畫。',
   noMatchingBooks: (filter) => `找不到符合「${filter}」的書卷。`,
   featuredChapterTooltip: (ref, isFeatured) => (isFeatured ? `${ref}（完整預製離線章節）` : ref),
@@ -924,9 +956,20 @@ const ZH_CN_STRINGS: UiStrings = {
   booksCountLabel: '66 卷书',
   chapterCountShort: (count) => `${count} 章`,
   filterBooksPlaceholder: '搜索书卷名称...',
+  clearFilterAria: '清除书卷筛选',
   filterAll: '全部',
   filterOld: '旧约',
   filterNew: '新约',
+  filterIllustratedOnly: '已绘插画',
+  illustratedTooltip: '仅显示已有专属古典油画的书卷与章节',
+  galleryButton: '画廊',
+  galleryTitle: '圣经古典油画画廊',
+  gallerySubtitle: (illustratedCount, totalChapters) =>
+    `已完成 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章专属古典油画`,
+  galleryAllBooks: '全部书卷',
+  gallerySearchPlaceholder: '依书卷或画面主题搜索油画...',
+  galleryEmpty: '找不到符合条件的章节油画。',
+  closeGalleryAria: '关闭油画画廊',
   sidebarFooterHint: '标有下划线的章节包含完整预先生成的多语言经文、灵修解析、诗歌与插画。',
   noMatchingBooks: (filter) => `找不到符合「${filter}」的书卷。`,
   featuredChapterTooltip: (ref, isFeatured) => (isFeatured ? `${ref}（完整预制离线章节）` : ref),

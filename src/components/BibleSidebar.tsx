@@ -1,6 +1,12 @@
-import { AlertCircle, Check, ChevronDown, ChevronRight, HardDriveDownload, Loader2, RotateCcw, Search, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, ChevronRight, HardDriveDownload, Image as ImageIcon, Loader2, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BIBLE_BOOKS, FEATURED_CHAPTER_KEYS, getBookBySlug, getBookName } from '../data/bibleBooks';
+import {
+  BIBLE_BOOKS,
+  CHAPTER_ARTWORK_MAP,
+  FEATURED_CHAPTER_KEYS,
+  getBookBySlug,
+  getBookName,
+} from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import {
   bibleDataService,
@@ -16,6 +22,7 @@ interface BibleSidebarProps {
   isDesktopOpen: boolean;
   isMobileOpen: boolean;
   onCloseMobile: () => void;
+  onOpenGallery?: () => void;
   onCacheAllBooks?: () => Promise<void>;
   isCachingAllBooks?: boolean;
   cacheAllProgress?: { completed: number; total: number } | null;
@@ -30,6 +37,7 @@ export function BibleSidebar({
   isDesktopOpen,
   isMobileOpen,
   onCloseMobile,
+  onOpenGallery,
   onCacheAllBooks,
   isCachingAllBooks = false,
   cacheAllProgress = null,
@@ -37,6 +45,7 @@ export function BibleSidebar({
 }: BibleSidebarProps) {
   const [filterText, setFilterText] = useState('');
   const [testamentFilter, setTestamentFilter] = useState<Testament>('NT');
+  const [illustratedOnly, setIllustratedOnly] = useState<boolean>(false);
   const [expandedBook, setExpandedBook] = useState<string>(activeBookSlug);
   const [manifest, setManifest] = useState<BibleManifest | null>(null);
   const [loadedBooksMap, setLoadedBooksMap] = useState<Record<string, BibleChapter[]>>({});
@@ -133,24 +142,59 @@ export function BibleSidebar({
     return merged;
   }, [manifest, loadedBooksMap, lang]);
 
+  const illustratedCountByBook = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const key of Object.keys(CHAPTER_ARTWORK_MAP)) {
+      const idx = key.lastIndexOf('_');
+      if (idx <= 0) continue;
+      const slug = key.slice(0, idx);
+      counts[slug] = (counts[slug] ?? 0) + 1;
+    }
+    return counts;
+  }, []);
+
   const filteredBooks = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return BIBLE_BOOKS.filter((b) => {
-      if (b.testament !== testamentFilter) return false;
+      if (illustratedOnly && !(illustratedCountByBook[b.slug] > 0)) {
+        return false;
+      }
+      // Search across both Testaments whenever the user types a filter query
+      if (!q && b.testament !== testamentFilter) return false;
       if (!q) return true;
       const localized = getBookName(b, lang).toLowerCase();
-      return localized.includes(q) || b.englishName.toLowerCase().includes(q) || b.slug.includes(q);
+      return (
+        localized.includes(q) ||
+        b.englishName.toLowerCase().includes(q) ||
+        b.slug.includes(q) ||
+        b.aliases.some((alias) => alias.toLowerCase().includes(q))
+      );
     });
-  }, [filterText, testamentFilter, lang]);
+  }, [filterText, testamentFilter, illustratedOnly, illustratedCountByBook, lang]);
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white border-r border-bible-200">
-      <div className="p-4 border-b border-bible-200 space-y-3">
-        <div className="flex items-center justify-between">
+      <div className="p-4 border-b border-bible-200 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="font-display text-sm font-semibold tracking-wider text-bible-900">
             {ui.canonicalIndexTitle}
           </h2>
-          <span className="text-xs text-bible-500 tabular-nums">{ui.booksCountLabel}</span>
+          <div className="flex items-center gap-2">
+            {onOpenGallery && (
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseMobile();
+                  onOpenGallery();
+                }}
+                className="inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium text-bible-800 bg-bible-50 border border-bible-200 hover:bg-bible-100 rounded transition-colors whitespace-nowrap shrink-0"
+              >
+                <ImageIcon className="w-3 h-3 text-bible-700" />
+                <span>{ui.galleryButton}</span>
+              </button>
+            )}
+            <span className="text-xs text-bible-500 tabular-nums">{ui.booksCountLabel}</span>
+          </div>
           <button
             type="button"
             onClick={onCloseMobile}
@@ -169,25 +213,54 @@ export function BibleSidebar({
             onChange={(e) => setFilterText(e.target.value)}
             placeholder={ui.filterBooksPlaceholder}
             aria-label={ui.filterBooksPlaceholder}
-            className="w-full h-9 pl-8 pr-3 text-xs bg-[#FAFAF9] border border-bible-200 rounded-md text-bible-900 placeholder:text-bible-500 focus-visible:outline-2 focus-visible:outline-bible-700"
+            className="w-full h-9 pl-8 pr-8 text-xs bg-[#FAFAF9] border border-bible-200 rounded-md text-bible-900 placeholder:text-bible-500 focus-visible:outline-2 focus-visible:outline-bible-700"
           />
+          {filterText && (
+            <button
+              type="button"
+              onClick={() => setFilterText('')}
+              aria-label={ui.clearFilterAria}
+              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-5 h-5 rounded text-bible-500 hover:text-bible-900 hover:bg-bible-100 transition-colors"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          )}
         </div>
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-[#F5F5F4] rounded-md">
-          {(['OT', 'NT'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setTestamentFilter(tab)}
-              className={`h-7 text-xs font-medium rounded transition-colors whitespace-nowrap ${
-                testamentFilter === tab
-                  ? 'bg-white text-bible-900 shadow-xs'
-                  : 'text-bible-700 hover:text-bible-900'
-              }`}
-            >
-              {tab === 'OT' ? ui.filterOld : ui.filterNew}
-            </button>
-          ))}
+        <div className="flex items-center gap-1.5">
+          <div className="flex-1 grid grid-cols-2 gap-1 p-1 bg-[#F5F5F4] rounded-md">
+            {(['OT', 'NT'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setTestamentFilter(tab);
+                  if (filterText) setFilterText('');
+                }}
+                className={`h-7 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  !filterText.trim() && testamentFilter === tab
+                    ? 'bg-white text-bible-900 shadow-xs'
+                    : 'text-bible-700 hover:text-bible-900'
+                }`}
+              >
+                {tab === 'OT' ? ui.filterOld : ui.filterNew}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={illustratedOnly}
+            title={ui.illustratedTooltip}
+            onClick={() => setIllustratedOnly((v) => !v)}
+            className={`inline-flex items-center gap-1 h-9 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
+              illustratedOnly
+                ? 'bg-bible-800 border-bible-800 text-white'
+                : 'bg-[#FAFAF9] border-bible-200 text-bible-700 hover:text-bible-900 hover:bg-bible-50'
+            }`}
+          >
+            <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{ui.filterIllustratedOnly}</span>
+          </button>
         </div>
       </div>
 
@@ -259,30 +332,32 @@ export function BibleSidebar({
                   )}
 
                   <div className="grid grid-cols-5 gap-1 px-2 py-2">
-                    {Array.from({ length: book.chapters }, (_, i) => i + 1).map((ch) => {
-                      const isCurrent = isActiveBook && activeChapter === ch;
-                      const isFeatured = availableKeys.has(`${book.slug}_${ch}`);
-                      return (
-                        <button
-                          key={ch}
-                          type="button"
-                          onClick={() => {
-                            onSelectChapter(book.slug, ch);
-                            onCloseMobile();
-                          }}
-                          title={ui.featuredChapterTooltip(`${displayName} ${ch}`, isFeatured)}
-                          className={`h-8 text-xs rounded tabular-nums transition-colors ${
-                            isCurrent
-                              ? 'bg-bible-800 text-white font-semibold'
-                              : isFeatured
-                              ? 'bg-bible-100 text-bible-900 font-semibold hover:bg-bible-200 underline decoration-bible-500 underline-offset-2'
-                              : 'text-bible-700 hover:bg-bible-100'
-                          }`}
-                        >
-                          {ch}
-                        </button>
-                      );
-                    })}
+                    {Array.from({ length: book.chapters }, (_, i) => i + 1)
+                      .filter((ch) => !illustratedOnly || Boolean(CHAPTER_ARTWORK_MAP[`${book.slug}_${ch}`]))
+                      .map((ch) => {
+                        const isCurrent = isActiveBook && activeChapter === ch;
+                        const isFeatured = availableKeys.has(`${book.slug}_${ch}`);
+                        return (
+                          <button
+                            key={ch}
+                            type="button"
+                            onClick={() => {
+                              onSelectChapter(book.slug, ch);
+                              onCloseMobile();
+                            }}
+                            title={ui.featuredChapterTooltip(`${displayName} ${ch}`, isFeatured)}
+                            className={`h-8 text-xs rounded tabular-nums transition-colors ${
+                              isCurrent
+                                ? 'bg-bible-800 text-white font-semibold'
+                                : isFeatured
+                                ? 'bg-bible-100 text-bible-900 font-semibold hover:bg-bible-200 underline decoration-bible-500 underline-offset-2'
+                                : 'text-bible-700 hover:bg-bible-100'
+                            }`}
+                          >
+                            {ch}
+                          </button>
+                        );
+                      })}
                   </div>
                 </div>
               )}

@@ -149,7 +149,7 @@ export default defineConfig(() => {
               options: {
                 cacheName: 'scripture-data-cache',
                 expiration: {
-                  maxEntries: 500,
+                  maxEntries: 1000,
                   maxAgeSeconds: 60 * 60 * 24 * 90,
                 },
                 cacheableResponse: {

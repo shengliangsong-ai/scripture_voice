@@ -597,23 +597,33 @@ export async function precacheBookChapters(
 ): Promise<number> {
   void requestPersistentStorage();
   const manifest = await loadManifest();
+  const bookMeta = getBookBySlug(bookSlug);
   const bookEntry = manifest.books.find((b) => b.bookSlug === bookSlug);
   const chaptersToCache =
     bookEntry && bookEntry.chapters.length > 0 ? bookEntry.chapters : [1];
 
   await loadBook(bookSlug).catch(() => []);
+  await cacheFetchUrl(
+    withDataVersion(`/data/books/${encodeURIComponent(bookSlug)}.json`),
+    'scripture-books-cache'
+  );
 
   const bookContent = await loadBookContent(bookSlug, lang);
   let cachedCount = 0;
 
   if (bookContent) {
-    const artwork = getChapterArtwork(bookSlug, chaptersToCache[0] ?? 1);
+    await cacheFetchUrl(
+      withDataVersion(`/data/content/${encodeURIComponent(lang)}/${encodeURIComponent(bookSlug)}.json`),
+      'scripture-data-cache'
+    );
     for (const [chKey, chData] of Object.entries(bookContent.chapters)) {
+      const chNum = Number.parseInt(chKey, 10) || 1;
+      const chapterArt = getChapterArtwork(bookSlug, chNum);
       chapterBundleCache.set(`${lang}:${bookSlug}_${chKey}`, {
         scripture: chData.scripture,
         devotional: chData.devotional,
         lyrics: chData.lyrics,
-        artwork,
+        artwork: chapterArt,
       });
       cachedCount += 1;
     }
@@ -628,9 +638,25 @@ export async function precacheBookChapters(
     }
   }
 
-  const bookMeta = getBookBySlug(bookSlug);
+  // Cache every unique painting (and SVG fallback plate) across all chapters in the book
+  const totalChapters = bookMeta?.chapters ?? chaptersToCache.length;
+  const artUrls = new Set<string>();
+  for (let ch = 1; ch <= totalChapters; ch++) {
+    const art = getChapterArtwork(bookSlug, ch);
+    if (art?.url) artUrls.add(art.url);
+  }
   if (bookMeta) {
-    await fetch(`/data/images/books/${encodeURIComponent(bookMeta.slug)}.svg`).catch(() => undefined);
+    artUrls.add(`/data/images/books/${encodeURIComponent(bookMeta.slug)}.svg`);
+  }
+
+  const uniqueArtUrls = Array.from(artUrls);
+  const ART_BATCH = 6;
+  for (let i = 0; i < uniqueArtUrls.length; i += ART_BATCH) {
+    await Promise.all(
+      uniqueArtUrls.slice(i, i + ART_BATCH).map((url) =>
+        cacheFetchUrl(url, url.endsWith('.svg') ? 'scripture-data-cache' : 'scripture-artwork-cache')
+      )
+    );
   }
 
   return Math.max(1, cachedCount);

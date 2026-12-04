@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarCheck, X } from 'lucide-react';
+import { ArrowRight, CalendarCheck, Image as ImageIcon, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BibleSidebar } from './components/BibleSidebar';
 import { Header } from './components/Header';
@@ -6,6 +6,9 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PassageReader } from './components/PassageReader';
 import { SearchBar } from './components/SearchBar';
 
+const ArtworkGalleryModal = lazy(() =>
+  import('./components/ArtworkGalleryModal').then((m) => ({ default: m.ArtworkGalleryModal }))
+);
 const AudioPlayer = lazy(() =>
   import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer }))
 );
@@ -25,6 +28,7 @@ import {
   getAdjacentChapter,
   getBookBySlug,
   getBookName,
+  getChapterArtwork,
   getLanguageOption,
 } from './data/bibleBooks';
 import { getUiStrings } from './data/uiStrings';
@@ -327,6 +331,8 @@ export default function App() {
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [studyLibraryTab, setStudyLibraryTab] = useState<StudyDrawerTab>('history');
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState<boolean>(false);
+  const [isGalleryOpen, setIsGalleryOpen] = useState<boolean>(false);
+  const prefetchedArtUrlsRef = useRef<Set<string>>(new Set());
   const [isReadingPlansOpen, setIsReadingPlansOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -460,6 +466,24 @@ export default function App() {
       cancelled = true;
     };
   }, [activeBookSlug, activeChapter, lang, highlightVerse, reloadNonce, recordHistory]);
+
+  // Silently prefetch adjacent chapter artwork for instant page-turn transitions
+  useEffect(() => {
+    const adjacent = [
+      getAdjacentChapter(activeBookSlug, activeChapter, 'next'),
+      getAdjacentChapter(activeBookSlug, activeChapter, 'prev'),
+    ];
+    for (const target of adjacent) {
+      if (!target) continue;
+      const art = getChapterArtwork(target.bookSlug, target.chapter);
+      if (art?.url && !prefetchedArtUrlsRef.current.has(art.url)) {
+        prefetchedArtUrlsRef.current.add(art.url);
+        const img = new window.Image();
+        img.decoding = 'async';
+        img.src = art.url;
+      }
+    }
+  }, [activeBookSlug, activeChapter]);
 
   const companionLang: SupportedLang = lang === 'en' ? 'zh-CN' : 'en';
 
@@ -1059,7 +1083,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen) return;
+      if (isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen) return;
 
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
@@ -1152,6 +1176,7 @@ export default function App() {
           isDesktopOpen={isDesktopSidebarOpen}
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          onOpenGallery={() => setIsGalleryOpen(true)}
           onCacheAllBooks={handleCacheAllBooks}
           isCachingAllBooks={isCachingAllBooks}
           cacheAllProgress={cacheAllProgress}
@@ -1197,6 +1222,15 @@ export default function App() {
               })}
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsGalleryOpen(true)}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-bible-800 hover:text-bible-900 underline decoration-bible-400 underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                <ImageIcon className="w-3.5 h-3.5 text-bible-700" />
+                <span>{ui.galleryButton}</span>
+              </button>
+              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={() => setIsReadingPlansOpen(true)}
@@ -1412,6 +1446,17 @@ export default function App() {
             lang={lang}
             isOpen={isHowItWorksOpen}
             onClose={() => setIsHowItWorksOpen(false)}
+          />
+        )}
+
+        {isGalleryOpen && (
+          <ArtworkGalleryModal
+            lang={lang}
+            isOpen={isGalleryOpen}
+            activeBookSlug={activeBookSlug}
+            activeChapter={activeChapter}
+            onSelectChapter={(slug, ch) => navigateToChapter(slug, ch)}
+            onClose={() => setIsGalleryOpen(false)}
           />
         )}
       </Suspense>

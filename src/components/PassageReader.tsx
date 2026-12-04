@@ -916,7 +916,9 @@ export function PassageReader({
                 alt={localizedCaption}
                 referrerPolicy="no-referrer"
                 onError={() => setImageError(true)}
-                className="w-full h-full object-cover"
+                className={`w-full h-full object-cover ken-burns-image ${
+                  isPodcastPlaying ? 'ken-burns-active' : ''
+                }`}
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-gradient-to-br from-bible-50 via-[#F5F5F4] to-bible-100">
