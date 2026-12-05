@@ -31,6 +31,7 @@ import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataS
 import { SupportedLang, VerseBookmark } from '../types/scripture';
 import {
   OS_AUTO_VOICE_ID,
+  deactivateIosSpeakerSession,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
@@ -363,6 +364,7 @@ export function FlashcardFrontPage({
       });
     }
     currentPlaybackRef.current = null;
+    deactivateIosSpeakerSession();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
@@ -603,6 +605,7 @@ export function FlashcardFrontPage({
       if (chunkIdx >= chunks.length) {
         activeUtteranceRef.current = null;
         currentPlaybackRef.current = null;
+        deactivateIosSpeakerSession();
         pausedChunkByCardRef.current.delete(resumeKey);
         setPausedPreviewByCard((prev) => {
           if (!prev[resumeKey]) return prev;
@@ -664,6 +667,7 @@ export function FlashcardFrontPage({
           speechWatchdogRef.current = null;
         }
         activeUtteranceRef.current = null;
+        deactivateIosSpeakerSession();
         setIsSpeaking(false);
         setSpeakingCardKey(null);
         setAudioError(uiAudioUnavailableRef.current(bcp47));

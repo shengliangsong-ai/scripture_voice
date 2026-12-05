@@ -16,10 +16,97 @@ export function isIosDevice(): boolean {
   );
 }
 
+let iosSpeakerAudioEl: HTMLAudioElement | null = null;
+let cachedSilentWavDataUri: string | null = null;
+
+function createSilentWavDataUri(): string {
+  if (cachedSilentWavDataUri) return cachedSilentWavDataUri;
+  const sampleRate = 8000;
+  const numSamples = 4000; // 0.5s mono 16-bit PCM silence
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  cachedSilentWavDataUri = `data:audio/wav;base64,${btoa(binary)}`;
+  return cachedSilentWavDataUri;
+}
+
+/**
+ * Forces iOS Safari into AVAudioSessionCategoryPlayback (built-in loudspeaker / auto headphone switch)
+ * by playing an inaudible 0-amplitude HTMLAudioElement alongside speechSynthesis.
+ */
+export function activateIosSpeakerSession(): void {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined' || !isIosDevice()) {
+    return;
+  }
+  try {
+    const nav = navigator as Navigator & { audioSession?: { type?: string } };
+    if (nav.audioSession && nav.audioSession.type !== 'playback') {
+      nav.audioSession.type = 'playback';
+    }
+  } catch {
+    // Ignore unsupported audioSession
+  }
+  try {
+    if (!iosSpeakerAudioEl) {
+      const audio = new Audio(createSilentWavDataUri());
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.muted = false;
+      audio.volume = 1;
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+      iosSpeakerAudioEl = audio;
+    }
+    if (iosSpeakerAudioEl.paused) {
+      void iosSpeakerAudioEl.play().catch(() => undefined);
+    }
+  } catch {
+    // Ignore media bridge errors
+  }
+}
+
+export function deactivateIosSpeakerSession(): void {
+  if (!iosSpeakerAudioEl) return;
+  try {
+    if (!iosSpeakerAudioEl.paused) {
+      iosSpeakerAudioEl.pause();
+    }
+    iosSpeakerAudioEl.currentTime = 0;
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
 /**
  * Prepares OS SpeechSynthesis synchronously inside a user tap/click handler.
- * Resumes a paused synthesizer and only cancels when speech is actively running/pending
- * (calling cancel() while idle can break iOS Safari's gesture unlock).
+ * Resumes a paused synthesizer, activates iOS built-in speaker playback routing,
+ * and only cancels when speech is actively running/pending.
  */
 export function prepareSpeechSynthesisForGesture(cancelActive = false): boolean {
   if (
@@ -29,6 +116,7 @@ export function prepareSpeechSynthesisForGesture(cancelActive = false): boolean 
   ) {
     return false;
   }
+  activateIosSpeakerSession();
   try {
     const synth = window.speechSynthesis;
     if (synth.paused) {

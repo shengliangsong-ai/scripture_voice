@@ -13,6 +13,8 @@ import {
 } from '../utils/speechHandoff';
 import {
   OS_AUTO_VOICE_ID,
+  activateIosSpeakerSession,
+  deactivateIosSpeakerSession,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
@@ -170,6 +172,7 @@ export function AudioPlayer({
         window.clearInterval(speechWatchdogRef.current);
         speechWatchdogRef.current = null;
       }
+      deactivateIosSpeakerSession();
       if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
       }
@@ -536,6 +539,7 @@ export function AudioPlayer({
           return;
         }
       } else {
+        activateIosSpeakerSession();
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
@@ -588,6 +592,7 @@ export function AudioPlayer({
         window.clearInterval(speechWatchdogRef.current);
         speechWatchdogRef.current = null;
       }
+      deactivateIosSpeakerSession();
       if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
       }

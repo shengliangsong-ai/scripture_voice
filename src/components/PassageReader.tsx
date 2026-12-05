@@ -34,7 +34,11 @@ import {
   VerseNote,
 } from '../types/scripture';
 import { buildChapterShareUrl } from '../utils/deepLink';
-import { pickNaturalOsVoice } from '../utils/speechVoices';
+import {
+  deactivateIosSpeakerSession,
+  pickNaturalOsVoice,
+  prepareSpeechSynthesisForGesture,
+} from '../utils/speechVoices';
 import {
   buildPlainTextPassage,
   copyRichPassageToClipboard,
@@ -210,6 +214,9 @@ export function PassageReader({
     }
     videoSpeechUtteranceRef.current = null;
     setVideoNarratedVerseIndex(null);
+    if (!isPodcastPlaying) {
+      deactivateIosSpeakerSession();
+    }
     if (
       typeof window !== 'undefined' &&
       'speechSynthesis' in window &&
@@ -238,6 +245,7 @@ export function PassageReader({
       if (startIdx >= scripture.verses.length) {
         speechSessionRef.current += 1;
         videoSpeechUtteranceRef.current = null;
+        deactivateIosSpeakerSession();
         setVideoNarratedVerseIndex(null);
         setIsVideoPlaying(false);
         const vid = videoRef.current;
@@ -254,15 +262,7 @@ export function PassageReader({
       const cue = videoCues[safeIdx];
       const session = ++speechSessionRef.current;
 
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      if (
-        cancelExisting &&
-        (window.speechSynthesis.speaking || window.speechSynthesis.pending)
-      ) {
-        window.speechSynthesis.cancel();
-      }
+      prepareSpeechSynthesisForGesture(cancelExisting);
       setVideoNarratedVerseIndex(safeIdx);
 
       const vid = videoRef.current;
