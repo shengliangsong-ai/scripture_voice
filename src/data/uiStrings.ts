@@ -370,6 +370,10 @@ export interface UiStrings {
     shortsCaptionsButton: string;
     shortsStopButton: string;
     shortsResumeButton: string;
+    shortsIndexButton: string;
+    shortsIndexAria: string;
+    shortsIndexBanner: string;
+    shortsChapterPickerLabel: string;
   };
 }
 
@@ -809,6 +813,10 @@ const EN_STRINGS: UiStrings = {
     shortsCaptionsButton: 'Words',
     shortsStopButton: 'Stop',
     shortsResumeButton: 'Resume',
+    shortsIndexButton: 'Index',
+    shortsIndexAria: 'Open 66-book Bible index to jump to a flashcard',
+    shortsIndexBanner: 'Pick a book & chapter to jump to its flashcard',
+    shortsChapterPickerLabel: 'Jump to chapter',
   },
 };
 
@@ -1241,6 +1249,10 @@ const ZH_TW_STRINGS: UiStrings = {
     shortsCaptionsButton: '經文',
     shortsStopButton: '停止',
     shortsResumeButton: '繼續',
+    shortsIndexButton: '目錄',
+    shortsIndexAria: '開啟 66 卷聖經目錄以選擇閃卡',
+    shortsIndexBanner: '點選書卷與章節，立即跳轉對應閃卡',
+    shortsChapterPickerLabel: '選擇章節閃卡',
   },
 };
 
@@ -1673,6 +1685,10 @@ const ZH_CN_STRINGS: UiStrings = {
     shortsCaptionsButton: '经文',
     shortsStopButton: '停止',
     shortsResumeButton: '继续',
+    shortsIndexButton: '目录',
+    shortsIndexAria: '打开 66 卷圣经目录以选择闪卡',
+    shortsIndexBanner: '点选书卷与章节，立即跳转对应闪卡',
+    shortsChapterPickerLabel: '选择章节闪卡',
   },
 };
 

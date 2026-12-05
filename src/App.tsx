@@ -373,6 +373,11 @@ export default function App() {
     Boolean(initialUrlSession.bookSlug)
   );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
+  const [flashcardJumpRequest, setFlashcardJumpRequest] = useState<{
+    bookSlug: string;
+    chapter: number;
+    nonce: number;
+  } | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [studyLibraryTab, setStudyLibraryTab] = useState<StudyDrawerTab>('history');
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState<boolean>(false);
@@ -781,6 +786,27 @@ export default function App() {
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeBookSlug, activeChapter, highlightVerse, lang]);
+
+  const handleToggleIndexFromFlashcards = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileSidebarOpen((v) => !v);
+    } else {
+      setIsDesktopSidebarOpen((v) => !v);
+    }
+  }, []);
+
+  const handleOpenIndexFromFlashcards = useCallback(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileSidebarOpen(true);
+    } else {
+      setIsDesktopSidebarOpen(true);
+    }
+  }, []);
+
+  const handleActiveFlashcardChange = useCallback((bookSlug: string, chapter: number) => {
+    setActiveBookSlug(bookSlug);
+    setActiveChapter(chapter);
+  }, []);
 
   const navigateToChapter = useCallback(
     (bookSlug: string, chapter: number, verse?: number) => {
@@ -1327,9 +1353,20 @@ export default function App() {
       >
         <BibleSidebar
           lang={lang}
+          mode={viewMode}
           activeBookSlug={activeBookSlug}
           activeChapter={activeChapter}
-          onSelectChapter={(slug, ch) => navigateToChapter(slug, ch)}
+          onSelectChapter={(slug, ch) => {
+            if (viewMode === 'flashcards') {
+              setActiveBookSlug(slug);
+              setActiveChapter(ch);
+              setHighlightVerse(undefined);
+              setSpokenVerse(undefined);
+              setFlashcardJumpRequest({ bookSlug: slug, chapter: ch, nonce: Date.now() });
+            } else {
+              navigateToChapter(slug, ch);
+            }
+          }}
           isDesktopOpen={isDesktopSidebarOpen}
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
@@ -1359,6 +1396,11 @@ export default function App() {
               playbackRate={playbackRate}
               bookmarks={bookmarks}
               isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
+              jumpRequest={flashcardJumpRequest}
+              isIndexOpen={isDesktopSidebarOpen || isMobileSidebarOpen}
+              onToggleIndex={handleToggleIndexFromFlashcards}
+              onOpenIndex={handleOpenIndexFromFlashcards}
+              onActiveCardChange={handleActiveFlashcardChange}
               onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
               onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
             />

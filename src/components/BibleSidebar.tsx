@@ -16,6 +16,7 @@ import { BibleChapter, BibleManifest, SupportedLang, Testament } from '../types/
 
 interface BibleSidebarProps {
   lang: SupportedLang;
+  mode?: 'flashcards' | 'reader';
   activeBookSlug: string;
   activeChapter: number;
   onSelectChapter: (bookSlug: string, chapter: number) => void;
@@ -31,6 +32,7 @@ interface BibleSidebarProps {
 
 export function BibleSidebar({
   lang,
+  mode = 'reader',
   activeBookSlug,
   activeChapter,
   onSelectChapter,
@@ -204,6 +206,12 @@ export function BibleSidebar({
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {mode === 'flashcards' && (
+          <p className="text-[11px] font-medium text-bible-700 dark:text-[#c7b5a8] bg-bible-50 dark:bg-[#241f1c] border border-bible-200/80 dark:border-[#362e29] rounded-md px-2.5 py-1.5">
+            {ui.flashcards.shortsIndexBanner}
+          </p>
+        )}
 
         <div className="relative">
           <Search className="w-3.5 h-3.5 text-bible-500 dark:text-[#9c897c] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />

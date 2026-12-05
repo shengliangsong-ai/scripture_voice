@@ -5,6 +5,7 @@ import {
   Captions,
   ChevronDown,
   ChevronUp,
+  List,
   Moon,
   Play,
   Shuffle,
@@ -71,6 +72,11 @@ interface FlashcardFrontPageProps {
   playbackRate: number;
   bookmarks: VerseBookmark[];
   isModalOpen: boolean;
+  jumpRequest?: { bookSlug: string; chapter: number; nonce: number } | null;
+  isIndexOpen?: boolean;
+  onToggleIndex?: () => void;
+  onOpenIndex?: () => void;
+  onActiveCardChange?: (bookSlug: string, chapter: number) => void;
   onToggleChapterBookmark: (bookSlug: string, chapter: number) => void;
   onOpenChapter: (bookSlug: string, chapter: number, verse?: number) => void;
 }
@@ -164,6 +170,11 @@ export function FlashcardFrontPage({
   playbackRate,
   bookmarks,
   isModalOpen,
+  jumpRequest = null,
+  isIndexOpen = false,
+  onToggleIndex,
+  onOpenIndex,
+  onActiveCardChange,
   onToggleChapterBookmark,
   onOpenChapter,
 }: FlashcardFrontPageProps) {
@@ -221,6 +232,7 @@ export function FlashcardFrontPage({
     text: string;
   } | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+  const pendingJumpTargetRef = useRef<{ bookSlug: string; chapter: number } | null>(null);
 
   const activeOsVoiceRef = useRef<SpeechSynthesisVoice | null | undefined>(activeOsVoice);
   activeOsVoiceRef.current = activeOsVoice;
@@ -251,6 +263,9 @@ export function FlashcardFrontPage({
 
   const booksInScope = useMemo(() => {
     return BIBLE_BOOKS.filter((b) => {
+      if (selectedBookSlug !== 'ALL' && b.slug === selectedBookSlug) {
+        return true;
+      }
       if (scope === 'NT') {
         if (b.testament !== 'NT') return false;
         if (ntSection !== 'ALL' && getNtSection(b.id) !== ntSection) return false;
@@ -267,7 +282,7 @@ export function FlashcardFrontPage({
       }
       return false;
     });
-  }, [scope, ntSection, illustratedOtBookSlugs, bookmarkedChapterKeys]);
+  }, [scope, ntSection, selectedBookSlug, illustratedOtBookSlugs, bookmarkedChapterKeys]);
 
   const orderedDeck = useMemo<ShortsCardItem[]>(() => {
     const cards: ShortsCardItem[] = [];
@@ -311,6 +326,11 @@ export function FlashcardFrontPage({
 
   const safeIndex = deck.length > 0 ? Math.min(activeIndex, deck.length - 1) : 0;
   const activeCard = deck[safeIndex] ?? null;
+
+  const selectedBookMeta = useMemo(
+    () => (selectedBookSlug !== 'ALL' ? getBookBySlug(selectedBookSlug) : undefined),
+    [selectedBookSlug]
+  );
 
   const stopSpeech = useCallback((preserveResume = true) => {
     speechSessionRef.current += 1;
@@ -408,6 +428,51 @@ export function FlashcardFrontPage({
       feedRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
   }, [stopSpeech]);
+
+  const jumpToCard = useCallback(
+    (bookSlug: string, chapter: number) => {
+      const targetBook = getBookBySlug(bookSlug);
+      if (!targetBook) return;
+      pendingJumpTargetRef.current = { bookSlug, chapter };
+      setScope(targetBook.testament);
+      setNtSection('ALL');
+      setIsShuffled(false);
+      if (targetBook.testament === 'OT' && !illustratedOtBookSlugs.has(targetBook.slug)) {
+        setSelectedBookSlug(targetBook.slug);
+      } else {
+        setSelectedBookSlug('ALL');
+      }
+    },
+    [illustratedOtBookSlugs]
+  );
+
+  // Handle jump requests coming from the 66-Book Index (BibleSidebar) while staying in Flashcards
+  useEffect(() => {
+    if (!jumpRequest) return;
+    jumpToCard(jumpRequest.bookSlug, jumpRequest.chapter);
+  }, [jumpRequest, jumpToCard]);
+
+  // Resolve pending jump once deck includes the target (bookSlug, chapter)
+  useEffect(() => {
+    const target = pendingJumpTargetRef.current;
+    if (!target) return;
+    const idx = deck.findIndex(
+      (c) => c.bookSlug === target.bookSlug && c.chapter === target.chapter
+    );
+    if (idx === -1) return;
+    pendingJumpTargetRef.current = null;
+    stopSpeech(false);
+    setActiveIndex(idx);
+    window.requestAnimationFrame(() => {
+      slideRefs.current[idx]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    });
+  }, [deck, jumpRequest, stopSpeech]);
+
+  // Keep App activeBookSlug/activeChapter synced with visible flashcard (for Index highlight & Reader transition)
+  useEffect(() => {
+    if (!activeCard || pendingJumpTargetRef.current) return;
+    onActiveCardChange?.(activeCard.bookSlug, activeCard.chapter);
+  }, [activeCard, onActiveCardChange]);
 
   // Observe visible slide in snap feed
   useEffect(() => {
@@ -861,37 +926,63 @@ export function FlashcardFrontPage({
 
   return (
     <div className="relative h-[calc(100dvh-3.5rem)] w-full overflow-hidden bg-[#100e0d] text-white select-none">
-      {/* Top Bar Inside Shorts Viewport: Testament Quick Switch + Words Overlay Toggle */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 sm:left-6 sm:right-6 z-20 flex items-center justify-between gap-2">
-        <div
-          role="group"
-          aria-label={ui.flashcards.eyebrow}
-          className="pointer-events-auto inline-flex items-center gap-1 p-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/15"
-        >
-          {(
-            [
-              { id: 'NT', label: ui.flashcards.scopeNew },
-              { id: 'OT', label: ui.flashcards.scopeOld },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => {
-                setScope(tab.id);
-                setSelectedBookSlug('ALL');
-                setNtSection('ALL');
-                resetToTop();
-              }}
-              className={`min-h-[36px] px-3 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                scope === tab.id
-                  ? 'bg-white text-[#1a1614] font-semibold'
-                  : 'text-white/80 hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      {/* Top Bar Inside Shorts Viewport: Testament Quick Switch + Index + Language + Words Toggle */}
+      <div className="pointer-events-none absolute top-3 left-3 right-3 sm:left-6 sm:right-6 z-20 flex flex-wrap items-center justify-between gap-1.5">
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <div
+            role="group"
+            aria-label={ui.flashcards.eyebrow}
+            className="inline-flex items-center gap-0.5 p-1 rounded-xl bg-black/50 backdrop-blur-md border border-white/15"
+          >
+            {(
+              [
+                { id: 'NT', shortLabel: ui.filterNew, fullLabel: ui.flashcards.scopeNew },
+                { id: 'OT', shortLabel: ui.filterOld, fullLabel: ui.flashcards.scopeOld },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setScope(tab.id);
+                  setSelectedBookSlug('ALL');
+                  setNtSection('ALL');
+                  resetToTop();
+                }}
+                aria-label={tab.fullLabel}
+                className={`min-h-[36px] px-2.5 sm:px-3 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  scope === tab.id
+                    ? 'bg-white text-[#1a1614] font-semibold'
+                    : 'text-white/80 hover:text-white'
+                }`}
+              >
+                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span className="hidden sm:inline">{tab.fullLabel}</span>
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (onToggleIndex) {
+                onToggleIndex();
+              } else {
+                setIsFilterSheetOpen(true);
+              }
+            }}
+            aria-pressed={isIndexOpen}
+            aria-label={ui.flashcards.shortsIndexAria}
+            title={ui.flashcards.shortsIndexAria}
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 text-xs font-medium rounded-xl backdrop-blur-md border transition-colors whitespace-nowrap shrink-0 ${
+              isIndexOpen
+                ? 'bg-white text-[#1a1614] border-white font-semibold'
+                : 'bg-black/50 text-white/90 border-white/15 hover:bg-black/65 hover:text-white'
+            }`}
+          >
+            <List className="w-3.5 h-3.5 shrink-0" />
+            <span>{ui.flashcards.shortsIndexButton}</span>
+          </button>
         </div>
 
         <div className="pointer-events-auto flex items-center gap-1.5">
@@ -1124,11 +1215,26 @@ export function FlashcardFrontPage({
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/85 via-black/35 to-transparent z-10"
                 />
 
-                {/* Minimal Bottom-Left Reference Overlay */}
+                {/* Minimal Bottom-Left Reference Overlay (tap to open 66-book Index) */}
                 <div className="pointer-events-none absolute bottom-5 left-4 sm:left-8 right-20 z-20 space-y-0.5 text-left">
-                  <h2 className="font-display text-xl sm:text-3xl font-semibold text-white tracking-wide drop-shadow">
-                    {reference}
-                  </h2>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onOpenIndex) {
+                        onOpenIndex();
+                      } else {
+                        setIsFilterSheetOpen(true);
+                      }
+                    }}
+                    aria-label={`${reference} — ${ui.flashcards.shortsIndexAria}`}
+                    className="pointer-events-auto inline-flex items-center gap-1.5 text-left rounded-lg pr-2 py-0.5 hover:bg-black/35 transition-colors group"
+                  >
+                    <h2 className="font-display text-xl sm:text-3xl font-semibold text-white tracking-wide drop-shadow">
+                      {reference}
+                    </h2>
+                    <ChevronDown className="w-4 h-4 sm:w-5 sm:h-5 text-white/80 group-hover:text-white transition-transform group-hover:translate-y-0.5" />
+                  </button>
                   <p className="text-xs text-white/75 tabular-nums">
                     {card.testament === 'NT' ? ui.flashcards.scopeNew : ui.flashcards.scopeOld}
                     <span aria-hidden="true" className="mx-1.5">·</span>
@@ -1402,28 +1508,93 @@ export function FlashcardFrontPage({
               </div>
             )}
 
-            {/* Specific Book */}
-            <div className="space-y-2">
-              <label className="block text-xs font-medium text-bible-500 dark:text-[#9c897c]">
-                {ui.galleryAllBooks}
-                <select
-                  value={selectedBookSlug}
-                  onChange={(e) => {
-                    setSelectedBookSlug(e.target.value);
-                    resetToTop();
-                  }}
-                  className="mt-1.5 w-full h-11 px-3 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl"
+            {/* Specific Book + Chapter Grid Picker */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="shorts-book-select"
+                  className="text-xs font-medium text-bible-500 dark:text-[#9c897c]"
                 >
-                  <option value="ALL">
-                    {scope === 'NT' ? ui.flashcards.sectionAllNT : ui.galleryAllBooks}
+                  {ui.galleryAllBooks}
+                </label>
+                {onOpenIndex && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFilterSheetOpen(false);
+                      onOpenIndex();
+                    }}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-bible-800 dark:text-[#e3d7cd] hover:underline"
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    <span>{ui.canonicalIndexTitle}</span>
+                  </button>
+                )}
+              </div>
+              <select
+                id="shorts-book-select"
+                value={selectedBookSlug}
+                onChange={(e) => {
+                  setSelectedBookSlug(e.target.value);
+                  resetToTop();
+                }}
+                className="w-full h-11 px-3 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl"
+              >
+                <option value="ALL">
+                  {scope === 'NT' ? ui.flashcards.sectionAllNT : ui.galleryAllBooks}
+                </option>
+                {booksInScope.map((book) => (
+                  <option key={book.slug} value={book.slug}>
+                    {getBookName(book, lang)} ({book.chapters})
                   </option>
-                  {booksInScope.map((book) => (
-                    <option key={book.slug} value={book.slug}>
-                      {getBookName(book, lang)} ({book.chapters})
-                    </option>
-                  ))}
-                </select>
-              </label>
+                ))}
+              </select>
+
+              {selectedBookMeta && (
+                <div className="space-y-1.5 pt-1">
+                  <span className="block text-[11px] font-medium text-bible-500 dark:text-[#9c897c]">
+                    {ui.flashcards.shortsChapterPickerLabel} · {getBookName(selectedBookMeta, lang)}
+                  </span>
+                  <div className="grid grid-cols-6 gap-1.5 max-h-40 overflow-y-auto p-1.5 bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl">
+                    {Array.from({ length: selectedBookMeta.chapters }, (_, i) => i + 1).map((ch) => {
+                      const isCurrent =
+                        activeCard?.bookSlug === selectedBookMeta.slug && activeCard?.chapter === ch;
+                      return (
+                        <button
+                          key={ch}
+                          type="button"
+                          onClick={() => {
+                            const idx = deck.findIndex(
+                              (c) => c.bookSlug === selectedBookMeta.slug && c.chapter === ch
+                            );
+                            if (idx !== -1) {
+                              stopSpeech(false);
+                              setActiveIndex(idx);
+                              setIsFilterSheetOpen(false);
+                              window.requestAnimationFrame(() => {
+                                slideRefs.current[idx]?.scrollIntoView({
+                                  behavior: 'auto',
+                                  block: 'start',
+                                });
+                              });
+                            } else {
+                              jumpToCard(selectedBookMeta.slug, ch);
+                              setIsFilterSheetOpen(false);
+                            }
+                          }}
+                          className={`h-9 text-xs font-medium rounded-lg tabular-nums transition-colors ${
+                            isCurrent
+                              ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white font-semibold'
+                              : 'bg-white dark:bg-[#1a1715] text-bible-800 dark:text-[#e3d7cd] border border-bible-200/80 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2d2723]'
+                          }`}
+                        >
+                          {ch}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Voice Selector (Local Device Voices) */}
