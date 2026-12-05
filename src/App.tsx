@@ -1,5 +1,6 @@
 import { ArrowRight, CalendarCheck, Image as ImageIcon, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AudioPlayer } from './components/AudioPlayer';
 import { BibleSidebar } from './components/BibleSidebar';
 import { FlashcardFrontPage } from './components/FlashcardFrontPage';
 import { Header } from './components/Header';
@@ -9,9 +10,6 @@ import { SearchBar } from './components/SearchBar';
 
 const ArtworkGalleryModal = lazy(() =>
   import('./components/ArtworkGalleryModal').then((m) => ({ default: m.ArtworkGalleryModal }))
-);
-const AudioPlayer = lazy(() =>
-  import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer }))
 );
 const HistoryDrawer = lazy(() =>
   import('./components/HistoryDrawer').then((m) => ({ default: m.HistoryDrawer }))
@@ -76,13 +74,17 @@ import {
 } from './utils/deepLink';
 import { syncChapterSeoMeta } from './utils/seoMeta';
 import {
+  allocatePlayRequestId,
+  findPositionForVerse,
+  startSyncSpeechHandoff,
+} from './utils/speechHandoff';
+import {
   OS_AUTO_VOICE_ID,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
   readSavedOsVoices,
   saveOsVoiceForLocale,
-  unlockSpeechSynthesisSync,
   useSpeechVoices,
 } from './utils/speechVoices';
 
@@ -829,7 +831,6 @@ export default function App() {
 
   const handlePlayPodcast = (startVerse?: number) => {
     setAudioNotice(null);
-    unlockSpeechSynthesisSync(getLanguageOption(lang).bcp47);
     if (!bundle) return;
     const ui = getUiStrings(lang);
     const book = getBookBySlug(activeBookSlug);
@@ -841,18 +842,28 @@ export default function App() {
       devotionalLength,
       audioMode
     );
+    const requestId = allocatePlayRequestId();
+    const pos = findPositionForVerse(segments, startVerse);
+    startSyncSpeechHandoff({
+      requestId,
+      segments,
+      segIndex: pos.segIndex,
+      chunkIndex: pos.chunkIndex,
+      selectedVoiceURI,
+      playbackRate,
+      availableVoices: allOsVoices,
+    });
     setActiveAudio({
       chapterKey: `${activeBookSlug}_${activeChapter}_podcast`,
       title: `${ref} · ${ui.podcastLabel}`,
       segments,
       startVerse,
-      playRequestId: Date.now(),
+      playRequestId: requestId,
     });
   };
 
   const handlePlayLyrics = () => {
     setAudioNotice(null);
-    unlockSpeechSynthesisSync(getLanguageOption(lang).bcp47);
     if (!bundle) return;
     const ui = getUiStrings(lang);
     const langOpt = getLanguageOption(lang);
@@ -860,24 +871,35 @@ export default function App() {
     const ref = `${book ? getBookName(book, lang) : activeBookSlug} ${activeChapter}`;
     const lyr = bundle.lyrics;
     const spokenLines = [lyr.title, ...lyr.verse1, ...lyr.chorus, ...lyr.verse2, ...lyr.bridge];
+    const segments: AudioSegment[] = [
+      {
+        part: 1,
+        totalParts: 1,
+        role: 'lyrics',
+        voice: activeVoiceLabel,
+        label: ui.lyricsReadingLabel(activeVoiceLabel),
+        durationSec: Math.max(4, Math.round(spokenLines.join('').length / 10)),
+        bcp47: langOpt.bcp47,
+        lang,
+        spokenLines,
+      },
+    ];
+    const requestId = allocatePlayRequestId();
+    startSyncSpeechHandoff({
+      requestId,
+      segments,
+      segIndex: 0,
+      chunkIndex: 0,
+      selectedVoiceURI,
+      playbackRate,
+      availableVoices: allOsVoices,
+    });
 
     setActiveAudio({
       chapterKey: `${activeBookSlug}_${activeChapter}_lyrics`,
       title: `${ref} · ${ui.lyricsModeLabel}`,
-      playRequestId: Date.now(),
-      segments: [
-        {
-          part: 1,
-          totalParts: 1,
-          role: 'lyrics',
-          voice: activeVoiceLabel,
-          label: ui.lyricsReadingLabel(activeVoiceLabel),
-          durationSec: Math.max(4, Math.round(spokenLines.join('').length / 10)),
-          bcp47: langOpt.bcp47,
-          lang,
-          spokenLines,
-        },
-      ],
+      playRequestId: requestId,
+      segments,
     });
   };
 

@@ -34,6 +34,7 @@ import {
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
+  prepareSpeechSynthesisForGesture,
   useSpeechVoices,
 } from '../utils/speechVoices';
 
@@ -213,6 +214,7 @@ export function FlashcardFrontPage({
   const [speakingCardKey, setSpeakingCardKey] = useState<string | null>(null);
   const [activeSpokenVerse, setActiveSpokenVerse] = useState<number | undefined>(undefined);
   const [activeSpokenText, setActiveSpokenText] = useState<string>('');
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [pausedPreviewByCard, setPausedPreviewByCard] = useState<
     Record<string, { verse: number; text: string }>
   >({});
@@ -236,8 +238,12 @@ export function FlashcardFrontPage({
 
   const activeOsVoiceRef = useRef<SpeechSynthesisVoice | null | undefined>(activeOsVoice);
   activeOsVoiceRef.current = activeOsVoice;
+  const selectedVoiceURIRef = useRef<string>(effectiveVoiceURI);
+  selectedVoiceURIRef.current = effectiveVoiceURI;
   const playbackRateRef = useRef<number>(playbackRate);
   playbackRateRef.current = playbackRate;
+  const uiAudioUnavailableRef = useRef<(bcp47: string) => string>(ui.audioSynthUnavailable);
+  uiAudioUnavailableRef.current = ui.audioSynthUnavailable;
 
   const bookmarkedChapterKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -575,7 +581,8 @@ export function FlashcardFrontPage({
       session: number,
       cardLang: SupportedLang,
       cardKey: string,
-      allowExplicitVoice = true
+      allowExplicitVoice = true,
+      fallbackDepth = 0
     ) => {
       if (speechWatchdogRef.current !== null) {
         window.clearInterval(speechWatchdogRef.current);
@@ -625,7 +632,16 @@ export function FlashcardFrontPage({
       const utterance = new SpeechSynthesisUtterance(chunk.text);
       activeUtteranceRef.current = utterance;
 
-      const voice = allowExplicitVoice ? activeOsVoiceRef.current : null;
+      const voicesNow = window.speechSynthesis.getVoices();
+      const resolvedVoice =
+        activeOsVoiceRef.current ??
+        pickNaturalOsVoice(
+          voicesNow,
+          bcp47,
+          isAutoOsVoice(selectedVoiceURIRef.current) ? '' : selectedVoiceURIRef.current
+        );
+      const voice = allowExplicitVoice ? resolvedVoice : null;
+
       if (voice) {
         utterance.voice = voice;
         utterance.lang = voice.lang || bcp47;
@@ -638,7 +654,20 @@ export function FlashcardFrontPage({
 
       let finished = false;
       let started = false;
+      let sawActivity = false;
       const queuedAt = Date.now();
+
+      const failAndReset = () => {
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
+        activeUtteranceRef.current = null;
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+        setAudioError(uiAudioUnavailableRef.current(bcp47));
+      };
 
       const advance = () => {
         if (finished || speechSessionRef.current !== session) return;
@@ -647,27 +676,30 @@ export function FlashcardFrontPage({
           window.clearInterval(speechWatchdogRef.current);
           speechWatchdogRef.current = null;
         }
-        speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey, allowExplicitVoice);
+        speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey, allowExplicitVoice, 0);
       };
 
       const retryWithDeviceDefault = () => {
-        if (finished || !voice || speechSessionRef.current !== session) return;
+        if (finished || speechSessionRef.current !== session) return;
         finished = true;
         if (speechWatchdogRef.current !== null) {
           window.clearInterval(speechWatchdogRef.current);
           speechWatchdogRef.current = null;
         }
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-          window.speechSynthesis.cancel();
+        const hadBusy = prepareSpeechSynthesisForGesture(true);
+        if (hadBusy) {
+          window.setTimeout(() => {
+            speakChunkAt(chunks, chunkIdx, session, cardLang, cardKey, false, fallbackDepth + 1);
+          }, 70);
+        } else {
+          speakChunkAt(chunks, chunkIdx, session, cardLang, cardKey, false, fallbackDepth + 1);
         }
-        window.setTimeout(() => {
-          speakChunkAt(chunks, chunkIdx, session, cardLang, cardKey, false);
-        }, 60);
       };
 
       utterance.onstart = () => {
         if (speechSessionRef.current === session) {
           started = true;
+          sawActivity = true;
         }
       };
 
@@ -688,20 +720,16 @@ export function FlashcardFrontPage({
           setSpeakingCardKey(null);
           return;
         }
-        if (voice) {
+        if ((voice || fallbackDepth === 0) && fallbackDepth < 1) {
           retryWithDeviceDefault();
           return;
         }
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        activeUtteranceRef.current = null;
-        setIsSpeaking(false);
-        setSpeakingCardKey(null);
+        failAndReset();
       };
 
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.speak(utterance);
       if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
@@ -718,23 +746,30 @@ export function FlashcardFrontPage({
         }
         const elapsed = Date.now() - queuedAt;
         const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (!started && voice && elapsed > 1000) {
-          retryWithDeviceDefault();
+        if (synthBusy) sawActivity = true;
+
+        if (!started && !synthBusy && elapsed > 850) {
+          if (fallbackDepth < 1) {
+            retryWithDeviceDefault();
+          } else {
+            failAndReset();
+          }
           return;
         }
-        if (started && !synthBusy && !window.speechSynthesis.paused && elapsed > 800) {
+        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
           advance();
         }
-      }, 900);
+      }, 450);
     },
     []
   );
 
-  // Synchronous onClick entry point: starts inside iOS Safari's user gesture stack without pre-speak cancel()
+  // Synchronous onClick entry point: starts inside iOS Safari's user gesture stack without pre-speak cancel() when idle
   const handleToggleAudio = useCallback(
     (targetCard?: ShortsCardItem) => {
       const card = targetCard ?? activeCard;
       if (!card) return;
+      setAudioError(null);
 
       if (isSpeaking && speakingCardKey === card.key) {
         stopSpeech(true);
@@ -746,7 +781,16 @@ export function FlashcardFrontPage({
         !('speechSynthesis' in window) ||
         typeof SpeechSynthesisUtterance === 'undefined'
       ) {
+        const bcp47 = lang === 'zh' ? 'zh-TW' : lang === 'zh-CN' ? 'zh-CN' : 'en-US';
+        setAudioError(uiAudioUnavailableRef.current(bcp47));
         return;
+      }
+
+      if (activeCard?.key !== card.key) {
+        const cardIdx = deck.findIndex((c) => c.key === card.key);
+        if (cardIdx !== -1) {
+          setActiveIndex(cardIdx);
+        }
       }
 
       const session = ++speechSessionRef.current;
@@ -755,11 +799,8 @@ export function FlashcardFrontPage({
         speechWatchdogRef.current = null;
       }
 
-      // Only cancel if another speech queue is genuinely active; never cancel when idle on iOS
-      const hadActiveSynth = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-      if (hadActiveSynth) {
-        window.speechSynthesis.cancel();
-      }
+      // Prepare synchronously inside user gesture; only cancel if speech is genuinely active
+      prepareSpeechSynthesisForGesture(true);
 
       setIsSpeaking(true);
       setSpeakingCardKey(card.key);
@@ -774,17 +815,11 @@ export function FlashcardFrontPage({
       if (cachedBundle) {
         const chunks = buildChapterSpeechChunks(cachedBundle, bookName, card.chapter, lang, true);
         const startIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
-        if (hadActiveSynth) {
-          window.setTimeout(() => {
-            speakChunkAt(chunks, startIdx, session, lang, card.key, true);
-          }, 60);
-        } else {
-          speakChunkAt(chunks, startIdx, session, lang, card.key, true);
-        }
+        speakChunkAt(chunks, startIdx, session, lang, card.key, true, 0);
         return;
       }
 
-      // Cold-tap fallback: unlock iOS WebKit immediately by speaking chapter title synchronously,
+      // Cold-tap fallback: speak chapter title synchronously inside the tap gesture,
       // while full chapter verses fetch in parallel and chain cleanly on end.
       const introText = lang.startsWith('zh')
         ? `${bookName}第${card.chapter}章。`
@@ -793,13 +828,21 @@ export function FlashcardFrontPage({
 
       let loadedChunks: ChapterSpeechChunk[] | null = null;
       let introDone = false;
+      let allowVoiceForChunks = true;
 
       setActiveSpokenVerse(1);
       setActiveSpokenText(introText);
 
       const introUtterance = new SpeechSynthesisUtterance(introText);
       activeUtteranceRef.current = introUtterance;
-      const voice = activeOsVoiceRef.current;
+      const voicesNow = window.speechSynthesis.getVoices();
+      const voice =
+        activeOsVoiceRef.current ??
+        pickNaturalOsVoice(
+          voicesNow,
+          bcp47,
+          isAutoOsVoice(selectedVoiceURIRef.current) ? '' : selectedVoiceURIRef.current
+        );
       if (voice) {
         introUtterance.voice = voice;
         introUtterance.lang = voice.lang || bcp47;
@@ -818,15 +861,18 @@ export function FlashcardFrontPage({
           speechWatchdogRef.current = null;
         }
         if (loadedChunks && loadedChunks.length > 0) {
-          speakChunkAt(loadedChunks, 0, session, lang, card.key, true);
+          const resumeIdx = savedChunkIdx >= 0 && savedChunkIdx < loadedChunks.length ? savedChunkIdx : 0;
+          speakChunkAt(loadedChunks, resumeIdx, session, lang, card.key, allowVoiceForChunks, 0);
         }
       };
 
       const queuedAt = Date.now();
       let introStarted = false;
+      let introSawActivity = false;
       introUtterance.onstart = () => {
         if (speechSessionRef.current === session) {
           introStarted = true;
+          introSawActivity = true;
         }
       };
 
@@ -838,15 +884,19 @@ export function FlashcardFrontPage({
         if (speechSessionRef.current !== session) return;
         if (ev.error === 'interrupted' || ev.error === 'canceled') return;
         if (voice) {
-          // Retry intro using iPhone/device system default voice
+          allowVoiceForChunks = false;
           finishIntro();
           return;
         }
         activeUtteranceRef.current = null;
         setIsSpeaking(false);
         setSpeakingCardKey(null);
+        setAudioError(uiAudioUnavailableRef.current(bcp47));
       };
 
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       window.speechSynthesis.speak(introUtterance);
       if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
@@ -862,10 +912,16 @@ export function FlashcardFrontPage({
         }
         const elapsed = Date.now() - queuedAt;
         const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if ((!introStarted && elapsed > 1200) || (introStarted && !synthBusy && elapsed > 900)) {
+        if (synthBusy) introSawActivity = true;
+        if (!introStarted && !synthBusy && elapsed > 900) {
+          if (voice) allowVoiceForChunks = false;
+          finishIntro();
+          return;
+        }
+        if ((introStarted || introSawActivity) && !synthBusy && elapsed > 700) {
           finishIntro();
         }
-      }, 900);
+      }, 450);
 
       void loadChapterBundle(card.bookSlug, card.chapter, lang)
         .then((bundle) => {
@@ -875,7 +931,8 @@ export function FlashcardFrontPage({
           const chunks = buildChapterSpeechChunks(bundle, bookName, card.chapter, lang, false);
           loadedChunks = chunks;
           if (introDone) {
-            speakChunkAt(chunks, 0, session, lang, card.key, true);
+            const resumeIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
+            speakChunkAt(chunks, resumeIdx, session, lang, card.key, allowVoiceForChunks, 0);
           }
         })
         .catch(() => {
@@ -885,7 +942,7 @@ export function FlashcardFrontPage({
           }
         });
     },
-    [activeCard, isSpeaking, speakingCardKey, lang, speakChunkAt, stopSpeech]
+    [activeCard, deck, isSpeaking, speakingCardKey, lang, speakChunkAt, stopSpeech]
   );
 
   // Keyboard navigation for Shorts feed
@@ -1038,6 +1095,24 @@ export function FlashcardFrontPage({
           </button>
         </div>
       </div>
+
+      {/* Audio Error Notice (if browser/OS blocks speech synthesis) */}
+      {audioError && (
+        <div
+          role="status"
+          className="absolute top-16 left-1/2 -translate-x-1/2 z-30 max-w-md w-[calc(100%-2rem)] flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/20 text-xs text-white shadow-lg"
+        >
+          <span className="leading-snug">{audioError}</span>
+          <button
+            type="button"
+            onClick={() => setAudioError(null)}
+            aria-label={ui.dismissBannerAria}
+            className="inline-flex items-center justify-center w-6 h-6 rounded-md text-white/75 hover:text-white hover:bg-white/10 shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Empty Deck Fallback */}
       {deck.length === 0 ? (

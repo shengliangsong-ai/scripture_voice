@@ -3,13 +3,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { AudioSegment, SupportedLang } from '../types/scripture';
 import {
+  allocatePlayRequestId,
+  buildSpokenChunks,
+  clearSpeechHandoff,
+  consumeSpeechHandoff,
+  findPositionForVerse,
+  peekSpeechHandoff,
+  startSyncSpeechHandoff,
+} from '../utils/speechHandoff';
+import {
   OS_AUTO_VOICE_ID,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
+  prepareSpeechSynthesisForGesture,
   readSavedOsVoices,
   saveOsVoiceForLocale,
-  unlockSpeechSynthesisSync,
   useSpeechVoices,
 } from '../utils/speechVoices';
 
@@ -40,69 +49,6 @@ function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = Math.floor(seconds % 60);
   return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-function splitLongSpokenLine(line: string, isCjk: boolean): string[] {
-  const maxLen = isCjk ? 65 : 150;
-  if (line.length <= maxLen) return [line];
-
-  const parts = line
-    .split(/(?<=[，、；：,;:])\s*/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-
-  const grouped: string[] = [];
-  let buf = '';
-  for (const p of parts) {
-    if ((buf + ' ' + p).trim().length > maxLen && buf.length > 0) {
-      grouped.push(buf.trim());
-      buf = p;
-    } else {
-      buf = buf ? `${buf}${isCjk ? '' : ' '}${p}` : p;
-    }
-  }
-  if (buf.trim()) grouped.push(buf.trim());
-  return grouped.length > 0 ? grouped : [line];
-}
-
-interface SpokenChunkItem {
-  text: string;
-  verse?: number;
-}
-
-function buildSpokenChunks(seg: AudioSegment | undefined): SpokenChunkItem[] {
-  if (!seg) return [];
-  const isCjk =
-    seg.lang === 'zh' ||
-    seg.lang === 'zh-CN' ||
-    seg.lang === 'ja' ||
-    seg.lang === 'ko';
-  const raw = seg.spokenLines ?? [];
-  const verseNums = seg.spokenVerseNumbers;
-  const chunks: SpokenChunkItem[] = [];
-  raw.forEach((line, idx) => {
-    const verse = verseNums?.[idx];
-    for (const part of splitLongSpokenLine(line, isCjk)) {
-      chunks.push({ text: part, verse });
-    }
-  });
-  return chunks;
-}
-
-function findPositionForVerse(
-  segments: AudioSegment[],
-  targetVerse: number | undefined
-): { segIndex: number; chunkIndex: number } {
-  if (typeof targetVerse === 'number') {
-    for (let s = 0; s < segments.length; s++) {
-      const chunks = buildSpokenChunks(segments[s]);
-      const c = chunks.findIndex((item) => item.verse === targetVerse);
-      if (c !== -1) {
-        return { segIndex: s, chunkIndex: c };
-      }
-    }
-  }
-  return { segIndex: 0, chunkIndex: 0 };
 }
 
 type SleepTimerMode = 'off' | 'chapter' | 15 | 30 | 60;
@@ -165,6 +111,7 @@ export function AudioPlayer({
   const prevChapterKeyRef = useRef<string>(chapterKey);
   const prevPlayRequestIdRef = useRef<number>(playRequestId);
   const prevSegmentsRef = useRef<AudioSegment[]>(segments);
+  const handoffRequestIdRef = useRef<number>(playRequestId);
 
   const speechWatchdogRef = useRef<number | null>(null);
 
@@ -241,13 +188,20 @@ export function AudioPlayer({
     prevChapterKeyRef.current = chapterKey;
     prevSegmentsRef.current = segments;
 
-    utteranceSessionRef.current += 1;
-    if (speechWatchdogRef.current !== null) {
-      window.clearInterval(speechWatchdogRef.current);
-      speechWatchdogRef.current = null;
+    const hasLiveHandoff = playIdChanged && Boolean(peekSpeechHandoff(playRequestId));
+    if (playIdChanged) {
+      handoffRequestIdRef.current = playRequestId;
     }
-    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
+
+    if (!hasLiveHandoff) {
+      utteranceSessionRef.current += 1;
+      if (speechWatchdogRef.current !== null) {
+        window.clearInterval(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
+      }
+      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
     }
 
     if (playIdChanged) {
@@ -261,6 +215,7 @@ export function AudioPlayer({
     }
 
     if (chapterChanged) {
+      clearSpeechHandoff();
       currentVerseRef.current = undefined;
       setActiveIndex(0);
       setLineIndex(0);
@@ -270,6 +225,7 @@ export function AudioPlayer({
     }
 
     // Same chapter (e.g. audioMode or devotionalLength toggled): preserve verse position when possible
+    clearSpeechHandoff();
     const preserved = findPositionForVerse(segments, currentVerseRef.current);
     setActiveIndex(preserved.segIndex);
     setLineIndex(preserved.chunkIndex);
@@ -402,27 +358,38 @@ export function AudioPlayer({
 
       const session = ++utteranceSessionRef.current;
 
-      const utterance = new SpeechSynthesisUtterance(chunkItem.text);
-      activeUtteranceRef.current = utterance;
-      utterance.lang = seg.bcp47;
+      const adopted =
+        consumeSpeechHandoff(handoffRequestIdRef.current, segIdx, chunkIdx) ??
+        consumeSpeechHandoff(playRequestId, segIdx, chunkIdx);
 
-      const voicesNow =
-        availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices();
-      const manualURI = isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI;
-      const matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
-      if (matchedVoice) {
-        utterance.voice = matchedVoice;
-        utterance.lang = matchedVoice.lang || seg.bcp47;
+      let matchedVoice: SpeechSynthesisVoice | null = null;
+      let utterance: SpeechSynthesisUtterance;
+
+      if (adopted) {
+        matchedVoice = adopted.matchedVoice;
+        utterance = adopted.utterance;
+        activeUtteranceRef.current = utterance;
+      } else {
+        const voicesNow =
+          availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices();
+        const manualURI = isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI;
+        matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
+        utterance = new SpeechSynthesisUtterance(chunkItem.text);
+        activeUtteranceRef.current = utterance;
+        utterance.lang = matchedVoice?.lang || seg.bcp47;
+        if (matchedVoice) {
+          utterance.voice = matchedVoice;
+        }
+        utterance.pitch = 1;
+        utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
+        utterance.volume = 1;
       }
 
-      utterance.pitch = 1;
-      utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
-      utterance.volume = 1;
-
       let finished = false;
-      let started = false;
+      let started = adopted ? adopted.started : false;
+      let sawActivity = started;
       let retriedWithoutVoice = false;
-      const queuedAt = Date.now();
+      const queuedAt = adopted ? adopted.queuedAt : Date.now();
 
       const advance = () => {
         if (finished || utteranceSessionRef.current !== session) return;
@@ -442,31 +409,93 @@ export function AudioPlayer({
           window.clearInterval(speechWatchdogRef.current);
           speechWatchdogRef.current = null;
         }
-        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-          window.speechSynthesis.cancel();
-        }
+        prepareSpeechSynthesisForGesture(true);
         const retry = new SpeechSynthesisUtterance(chunkItem.text);
         activeUtteranceRef.current = retry;
         retry.lang = seg.bcp47;
         retry.rate = Math.min(2, Math.max(0.5, playbackRate));
-        retry.onend = () => {
-          if (utteranceSessionRef.current !== session) return;
+        retry.pitch = 1;
+        retry.volume = 1;
+
+        let retryDone = false;
+        let retryStarted = false;
+        let retrySawActivity = false;
+        const retryQueuedAt = Date.now();
+
+        const finishRetry = () => {
+          if (retryDone || utteranceSessionRef.current !== session) return;
+          retryDone = true;
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
           advanceAfterChunk(segIdx, chunkIdx, chunks.length);
         };
-        retry.onerror = () => {
-          if (utteranceSessionRef.current !== session) return;
+
+        retry.onstart = () => {
+          if (utteranceSessionRef.current === session) {
+            retryStarted = true;
+            retrySawActivity = true;
+          }
+        };
+        retry.onend = () => {
+          finishRetry();
+        };
+        retry.onerror = (ev) => {
+          if (retryDone || utteranceSessionRef.current !== session) return;
+          if (ev.error === 'interrupted' || ev.error === 'canceled') {
+            retryDone = true;
+            if (speechWatchdogRef.current !== null) {
+              window.clearInterval(speechWatchdogRef.current);
+              speechWatchdogRef.current = null;
+            }
+            return;
+          }
+          retryDone = true;
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
           setAudioError(ui.audioSynthUnavailable(seg.bcp47));
           setIsPlaying(false);
         };
+
         window.speechSynthesis.speak(retry);
         if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
           window.speechSynthesis.resume();
         }
+
+        speechWatchdogRef.current = window.setInterval(() => {
+          if (retryDone || utteranceSessionRef.current !== session) {
+            if (speechWatchdogRef.current !== null) {
+              window.clearInterval(speechWatchdogRef.current);
+              speechWatchdogRef.current = null;
+            }
+            return;
+          }
+          const elapsed = Date.now() - retryQueuedAt;
+          const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+          if (synthBusy) retrySawActivity = true;
+          if (!retryStarted && !synthBusy && elapsed > 1200) {
+            retryDone = true;
+            if (speechWatchdogRef.current !== null) {
+              window.clearInterval(speechWatchdogRef.current);
+              speechWatchdogRef.current = null;
+            }
+            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
+            setIsPlaying(false);
+            return;
+          }
+          if ((retryStarted || retrySawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
+            finishRetry();
+          }
+        }, 450);
       };
 
       utterance.onstart = () => {
         if (utteranceSessionRef.current === session) {
           started = true;
+          sawActivity = true;
         }
       };
 
@@ -484,7 +513,7 @@ export function AudioPlayer({
           }
           return;
         }
-        if (matchedVoice && !retriedWithoutVoice) {
+        if (!retriedWithoutVoice) {
           retryWithoutExplicitVoice();
           return;
         }
@@ -497,9 +526,23 @@ export function AudioPlayer({
         setIsPlaying(false);
       };
 
-      window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-        window.speechSynthesis.resume();
+      if (adopted) {
+        if (adopted.ended) {
+          advance();
+          return;
+        }
+        if (adopted.error && adopted.error !== 'interrupted' && adopted.error !== 'canceled') {
+          retryWithoutExplicitVoice();
+          return;
+        }
+      } else {
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.speak(utterance);
+        if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
+          window.speechSynthesis.resume();
+        }
       }
 
       speechWatchdogRef.current = window.setInterval(() => {
@@ -512,16 +555,27 @@ export function AudioPlayer({
         }
         const elapsed = Date.now() - queuedAt;
         const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (!started && matchedVoice && !retriedWithoutVoice && elapsed > 1100) {
-          retryWithoutExplicitVoice();
+        if (synthBusy) sawActivity = true;
+        if (!started && !synthBusy && elapsed > 900) {
+          if (!retriedWithoutVoice) {
+            retryWithoutExplicitVoice();
+          } else {
+            finished = true;
+            if (speechWatchdogRef.current !== null) {
+              window.clearInterval(speechWatchdogRef.current);
+              speechWatchdogRef.current = null;
+            }
+            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
+            setIsPlaying(false);
+          }
           return;
         }
-        if (started && !synthBusy && !window.speechSynthesis.paused && elapsed > 800) {
+        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
           advance();
         }
-      }, 900);
+      }, 450);
     },
-    [supportsSpeech, segments, availableVoices, selectedVoiceURI, playbackRate, advanceAfterChunk, ui]
+    [supportsSpeech, segments, availableVoices, selectedVoiceURI, playbackRate, advanceAfterChunk, playRequestId, ui]
   );
 
   // Drive OS SpeechSynthesis playback
@@ -680,6 +734,7 @@ export function AudioPlayer({
   const currentSpokenLine = spokenChunks[lineIndex]?.text ?? '';
 
   const cancelOngoingSpeech = () => {
+    clearSpeechHandoff();
     utteranceSessionRef.current += 1;
     if (speechWatchdogRef.current !== null) {
       window.clearInterval(speechWatchdogRef.current);
@@ -690,10 +745,24 @@ export function AudioPlayer({
     }
   };
 
+  const triggerSyncPositionPlayback = (segIdx: number, chunkIdx: number, voiceOverride?: string) => {
+    const reqId = allocatePlayRequestId();
+    handoffRequestIdRef.current = reqId;
+    startSyncSpeechHandoff({
+      requestId: reqId,
+      segments,
+      segIndex: segIdx,
+      chunkIndex: chunkIdx,
+      selectedVoiceURI: voiceOverride ?? selectedVoiceURI,
+      playbackRate,
+      availableVoices,
+    });
+  };
+
   const handleOsVoiceChange = (voiceURI: string) => {
     cancelOngoingSpeech();
-    if (activeSegment) {
-      unlockSpeechSynthesisSync(activeSegment.bcp47);
+    if (isPlaying && activeSegment) {
+      triggerSyncPositionPlayback(activeIndex, lineIndex, voiceURI);
     }
     if (onVoiceURIChange) {
       onVoiceURIChange(voiceURI);
@@ -706,37 +775,33 @@ export function AudioPlayer({
   const handleTogglePlay = () => {
     setAudioError(null);
     if (!isPlaying && activeSegment) {
-      unlockSpeechSynthesisSync(activeSegment.bcp47);
+      triggerSyncPositionPlayback(activeIndex, lineIndex);
+      setIsPlaying(true);
     } else if (isPlaying) {
       cancelOngoingSpeech();
+      setIsPlaying(false);
     }
-    setIsPlaying((prev) => !prev);
   };
 
   const handlePrevPart = () => {
     setAudioError(null);
     cancelOngoingSpeech();
+    const targetSeg = activeIndex > 0 ? activeIndex - 1 : 0;
     if (activeSegment) {
-      unlockSpeechSynthesisSync(activeSegment.bcp47);
+      triggerSyncPositionPlayback(targetSeg, 0);
     }
-    if (activeIndex > 0) {
-      setActiveIndex((i) => i - 1);
-      setLineIndex(0);
-      setIsPlaying(true);
-    } else {
-      setLineIndex(0);
-      setIsPlaying(true);
-    }
+    setActiveIndex(targetSeg);
+    setLineIndex(0);
+    setIsPlaying(true);
   };
 
   const handleNextPart = () => {
     setAudioError(null);
     cancelOngoingSpeech();
-    if (activeSegment) {
-      unlockSpeechSynthesisSync(activeSegment.bcp47);
-    }
     if (activeIndex < segments.length - 1) {
-      setActiveIndex((i) => i + 1);
+      const targetSeg = activeIndex + 1;
+      triggerSyncPositionPlayback(targetSeg, 0);
+      setActiveIndex(targetSeg);
       setLineIndex(0);
       setIsPlaying(true);
     }
@@ -745,13 +810,13 @@ export function AudioPlayer({
   const handleSeek = (val: number) => {
     if (supportsSpeech) {
       cancelOngoingSpeech();
-      if (activeSegment) {
-        unlockSpeechSynthesisSync(activeSegment.bcp47);
-      }
       const targetLine = Math.min(
         totalChunks - 1,
         Math.max(0, Math.floor((val / Math.max(1, estTotal)) * totalChunks))
       );
+      if (activeSegment) {
+        triggerSyncPositionPlayback(activeIndex, targetLine);
+      }
       setLineIndex(targetLine);
       setIsPlaying(true);
     }

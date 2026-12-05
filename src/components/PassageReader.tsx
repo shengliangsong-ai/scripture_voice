@@ -147,6 +147,8 @@ export function PassageReader({
   const verseRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
   const jumpHighlightTimerRef = useRef<number | null>(null);
   const speechSessionRef = useRef<number>(0);
+  const videoSpeechUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const videoSpeechWatchdogRef = useRef<number | null>(null);
   const programmaticSeekAtRef = useRef<number>(0);
   const wasPodcastPlayingRef = useRef<boolean>(false);
   const reference = `${scripture.bookName} ${scripture.chapter}`;
@@ -202,18 +204,28 @@ export function PassageReader({
 
   const cancelStandaloneVideoSpeech = useCallback(() => {
     speechSessionRef.current += 1;
+    if (videoSpeechWatchdogRef.current !== null) {
+      window.clearInterval(videoSpeechWatchdogRef.current);
+      videoSpeechWatchdogRef.current = null;
+    }
+    videoSpeechUtteranceRef.current = null;
     setVideoNarratedVerseIndex(null);
     if (
       typeof window !== 'undefined' &&
       'speechSynthesis' in window &&
-      !isPodcastPlaying
+      !isPodcastPlaying &&
+      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
     ) {
       window.speechSynthesis.cancel();
     }
   }, [isPodcastPlaying]);
 
   const speakVideoVerseAt = useCallback(
-    (startIdx: number, cancelExisting = true) => {
+    (startIdx: number, cancelExisting = true, allowExplicitVoice = true) => {
+      if (videoSpeechWatchdogRef.current !== null) {
+        window.clearInterval(videoSpeechWatchdogRef.current);
+        videoSpeechWatchdogRef.current = null;
+      }
       if (
         typeof window === 'undefined' ||
         !('speechSynthesis' in window) ||
@@ -225,6 +237,7 @@ export function PassageReader({
 
       if (startIdx >= scripture.verses.length) {
         speechSessionRef.current += 1;
+        videoSpeechUtteranceRef.current = null;
         setVideoNarratedVerseIndex(null);
         setIsVideoPlaying(false);
         const vid = videoRef.current;
@@ -241,6 +254,9 @@ export function PassageReader({
       const cue = videoCues[safeIdx];
       const session = ++speechSessionRef.current;
 
+      if (window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
       if (
         cancelExisting &&
         (window.speechSynthesis.speaking || window.speechSynthesis.pending)
@@ -260,24 +276,64 @@ export function PassageReader({
 
       const bcp47 = getLanguageOption(scripture.lang).bcp47;
       const utterance = new SpeechSynthesisUtterance(verseObj.text);
+      videoSpeechUtteranceRef.current = utterance;
       utterance.lang = bcp47;
       const voices = window.speechSynthesis.getVoices();
-      const matchedVoice = pickNaturalOsVoice(voices, bcp47, selectedVoiceURI);
+      const matchedVoice = allowExplicitVoice
+        ? pickNaturalOsVoice(voices, bcp47, selectedVoiceURI)
+        : null;
       if (matchedVoice) {
         utterance.voice = matchedVoice;
         utterance.lang = matchedVoice.lang || bcp47;
       }
       utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
+      utterance.pitch = 1;
       utterance.volume = 1;
 
+      let finished = false;
+      let started = false;
+      let sawActivity = false;
+      const queuedAt = Date.now();
+
+      const advanceVerse = () => {
+        if (finished || speechSessionRef.current !== session) return;
+        finished = true;
+        if (videoSpeechWatchdogRef.current !== null) {
+          window.clearInterval(videoSpeechWatchdogRef.current);
+          videoSpeechWatchdogRef.current = null;
+        }
+        speakVideoVerseAt(safeIdx + 1, false, allowExplicitVoice);
+      };
+
+      utterance.onstart = () => {
+        if (speechSessionRef.current === session) {
+          started = true;
+          sawActivity = true;
+        }
+      };
+
       utterance.onend = () => {
-        if (speechSessionRef.current !== session) return;
-        speakVideoVerseAt(safeIdx + 1, false);
+        advanceVerse();
       };
 
       utterance.onerror = (ev) => {
-        if (speechSessionRef.current !== session) return;
+        if (finished || speechSessionRef.current !== session) return;
         if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+        if (allowExplicitVoice && matchedVoice) {
+          finished = true;
+          if (videoSpeechWatchdogRef.current !== null) {
+            window.clearInterval(videoSpeechWatchdogRef.current);
+            videoSpeechWatchdogRef.current = null;
+          }
+          speakVideoVerseAt(safeIdx, true, false);
+          return;
+        }
+        finished = true;
+        if (videoSpeechWatchdogRef.current !== null) {
+          window.clearInterval(videoSpeechWatchdogRef.current);
+          videoSpeechWatchdogRef.current = null;
+        }
+        videoSpeechUtteranceRef.current = null;
         setVideoNarratedVerseIndex(null);
       };
 
@@ -285,6 +341,41 @@ export function PassageReader({
       if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
       }
+
+      videoSpeechWatchdogRef.current = window.setInterval(() => {
+        if (finished || speechSessionRef.current !== session) {
+          if (videoSpeechWatchdogRef.current !== null) {
+            window.clearInterval(videoSpeechWatchdogRef.current);
+            videoSpeechWatchdogRef.current = null;
+          }
+          return;
+        }
+        const elapsed = Date.now() - queuedAt;
+        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (synthBusy) sawActivity = true;
+        if (!started && !synthBusy && elapsed > 900) {
+          if (allowExplicitVoice && matchedVoice) {
+            finished = true;
+            if (videoSpeechWatchdogRef.current !== null) {
+              window.clearInterval(videoSpeechWatchdogRef.current);
+              videoSpeechWatchdogRef.current = null;
+            }
+            speakVideoVerseAt(safeIdx, true, false);
+          } else {
+            finished = true;
+            if (videoSpeechWatchdogRef.current !== null) {
+              window.clearInterval(videoSpeechWatchdogRef.current);
+              videoSpeechWatchdogRef.current = null;
+            }
+            videoSpeechUtteranceRef.current = null;
+            setVideoNarratedVerseIndex(null);
+          }
+          return;
+        }
+        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
+          advanceVerse();
+        }
+      }, 450);
     },
     [
       scripture.verses,

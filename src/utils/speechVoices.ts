@@ -17,31 +17,30 @@ export function isIosDevice(): boolean {
 }
 
 /**
- * Unlocks iOS Safari's SpeechSynthesis audio session synchronously inside a tap/click
- * handler when actual chapter speech will start asynchronously (e.g. after lazy mount
- * or bundle fetch). Never calls cancel() so WebKit does not drop upcoming speak() calls.
+ * Prepares OS SpeechSynthesis synchronously inside a user tap/click handler.
+ * Resumes a paused synthesizer and only cancels when speech is actively running/pending
+ * (calling cancel() while idle can break iOS Safari's gesture unlock).
  */
-export function unlockSpeechSynthesisSync(bcp47: string): void {
+export function prepareSpeechSynthesisForGesture(cancelActive = false): boolean {
   if (
     typeof window === 'undefined' ||
     !('speechSynthesis' in window) ||
     typeof SpeechSynthesisUtterance === 'undefined'
   ) {
-    return;
+    return false;
   }
   try {
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
+    const synth = window.speechSynthesis;
+    if (synth.paused) {
+      synth.resume();
     }
-    if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
-      const warmUp = new SpeechSynthesisUtterance(' ');
-      warmUp.lang = bcp47;
-      warmUp.volume = 0;
-      warmUp.rate = 2;
-      window.speechSynthesis.speak(warmUp);
+    const hadActive = synth.speaking || synth.pending;
+    if (cancelActive && hadActive) {
+      synth.cancel();
     }
+    return hadActive;
   } catch {
-    // Ignore synth warm-up errors
+    return false;
   }
 }
 
@@ -74,8 +73,6 @@ export const LOW_QUALITY_OR_NOVELTY_HINTS = [
   'whisper',
   'wobble',
   'zarvox',
-  'tingting',
-  'ting-ting',
 ];
 
 export function isLowQualityVoice(v: SpeechSynthesisVoice): boolean {
@@ -87,28 +84,43 @@ export function isLowQualityVoice(v: SpeechSynthesisVoice): boolean {
 export function scoreOsVoice(v: SpeechSynthesisVoice, bcp47: string): number {
   const targetLower = bcp47.toLowerCase().replace('_', '-');
   const name = v.name.toLowerCase();
+  const onIos = isIosDevice();
   let score = 0;
 
   if (v.lang.toLowerCase().replace('_', '-') === targetLower) score += 40;
-  if (!v.localService) score += 10;
-  if (
-    name.includes('natural') ||
-    name.includes('neural') ||
-    name.includes('google') ||
-    name.includes('microsoft') ||
-    name.includes('siri') ||
-    name.includes('enhanced') ||
-    name.includes('premium')
-  ) {
-    score += 25;
+
+  if (onIos) {
+    // On iOS/iPadOS WebKit, only on-device localService voices play reliably in Safari;
+    // un-downloaded Siri / Enhanced / remote entries often stall silently.
+    score += v.localService ? 55 : -60;
+    if (v.default) score += 35;
+    if (name.includes('siri')) score -= 25;
+  } else {
+    if (!v.localService) score += 10;
+    if (
+      name.includes('natural') ||
+      name.includes('neural') ||
+      name.includes('google') ||
+      name.includes('microsoft') ||
+      name.includes('siri') ||
+      name.includes('enhanced') ||
+      name.includes('premium')
+    ) {
+      score += 25;
+    }
   }
+
   if (
     name.includes('xiaoxiao') ||
     name.includes('xiaoyi') ||
     name.includes('yunxi') ||
     name.includes('yunyang') ||
+    name.includes('tingting') ||
+    name.includes('ting-ting') ||
     name.includes('meijia') ||
     name.includes('mei-jia') ||
+    name.includes('sinji') ||
+    name.includes('sin-ji') ||
     name.includes('lilian') ||
     name.includes('shanshan') ||
     name.includes('yu-shu') ||
@@ -139,15 +151,21 @@ export function getNaturalVoicesForLanguage(
   const targetLower = bcp47.toLowerCase().replace('_', '-');
   const langPrefix = targetLower.split('-')[0];
   const exactMatches = availableVoices.filter(
-    (v) => v.lang.toLowerCase().replace('_', '-') === targetLower
+    (v) => v.lang.toLowerCase().replace('_', '-') === targetLower && !isLowQualityVoice(v)
   );
-  const prefixMatches = availableVoices.filter((v) =>
-    v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix)
+  const prefixMatches = availableVoices.filter(
+    (v) => v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix) && !isLowQualityVoice(v)
   );
-  const basePool = exactMatches.length > 0 ? exactMatches : prefixMatches;
-  return basePool
-    .filter((v) => !isLowQualityVoice(v))
-    .sort((a, b) => scoreOsVoice(b, bcp47) - scoreOsVoice(a, bcp47));
+
+  // On iOS, if exact locale has no installed localService voice (e.g. zh-TW missing Meijia while
+  // zh-CN Tingting is installed), allow prefix matches so a real local iPhone voice is available.
+  const onIos = isIosDevice();
+  const basePool =
+    exactMatches.length > 0 && (!onIos || exactMatches.some((v) => v.localService))
+      ? exactMatches
+      : prefixMatches;
+
+  return [...basePool].sort((a, b) => scoreOsVoice(b, bcp47) - scoreOsVoice(a, bcp47));
 }
 
 export function pickNaturalOsVoice(
@@ -162,13 +180,16 @@ export function pickNaturalOsVoice(
     if (manual) return manual;
   }
 
-  // On iOS/iPadOS, assigning utterance.voice from getVoices() frequently stalls or fails silently
-  // in Safari/WKWebView. Returning null lets iOS use the working iPhone System Default voice.
+  if (pool.length === 0) return null;
+
   if (isIosDevice()) {
+    const localPool = pool.filter((v) => v.localService);
+    if (localPool.length > 0) {
+      return localPool[0];
+    }
     return null;
   }
 
-  if (pool.length === 0) return null;
   return pool[0] ?? null;
 }
 
