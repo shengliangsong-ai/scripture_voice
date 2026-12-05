@@ -6,12 +6,7 @@ import {
 } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { DevotionalLength, SupportedLang } from '../types/scripture';
-import {
-  DEFAULT_STUDIO_VOICE_ID,
-  OS_AUTO_VOICE_ID,
-  STUDIO_VOICES,
-  isStudioVoiceId,
-} from '../utils/speechVoices';
+import { OS_AUTO_VOICE_ID, isAutoOsVoice } from '../utils/speechVoices';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
@@ -68,11 +63,11 @@ export function Header({
     (opt) => availableLangs.includes(opt.code) || opt.code === lang
   );
   const effectiveVoiceURI =
-    isStudioVoiceId(selectedVoiceURI) ||
-    selectedVoiceURI === OS_AUTO_VOICE_ID ||
-    osVoices.some((v) => v.voiceURI === selectedVoiceURI)
-      ? selectedVoiceURI || DEFAULT_STUDIO_VOICE_ID
-      : DEFAULT_STUDIO_VOICE_ID;
+    isAutoOsVoice(selectedVoiceURI) || osVoices.some((v) => v.voiceURI === selectedVoiceURI)
+      ? isAutoOsVoice(selectedVoiceURI)
+        ? OS_AUTO_VOICE_ID
+        : selectedVoiceURI
+      : OS_AUTO_VOICE_ID;
   const autoVoiceLabel = autoVoiceName
     ? `${ui.voicePickerAuto} · ${autoVoiceName}`
     : ui.voicePickerAuto;
@@ -263,21 +258,12 @@ export function Header({
                 onChange={(e) => onVoiceURIChange(e.target.value)}
                 className="h-8 max-w-[195px] pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer truncate"
               >
-                <optgroup label={ui.studioVoiceGroupLabel}>
-                  {STUDIO_VOICES.map((name) => (
-                    <option key={name} value={`studio:${name}`}>
-                      {ui.studioVoiceOptionLabel(name)}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label={ui.deviceVoiceGroupLabel}>
-                  <option value={OS_AUTO_VOICE_ID}>{autoVoiceLabel}</option>
-                  {osVoices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name} ({v.lang})
-                    </option>
-                  ))}
-                </optgroup>
+                <option value={OS_AUTO_VOICE_ID}>{autoVoiceLabel}</option>
+                {osVoices.map((v) => (
+                  <option key={v.voiceURI} value={v.voiceURI}>
+                    {v.name} ({v.lang})
+                  </option>
+                ))}
               </select>
             </label>
           </div>

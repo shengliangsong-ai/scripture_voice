@@ -1,26 +1,48 @@
 import { useEffect, useState } from 'react';
 
 export const OS_VOICE_STORAGE_KEY = 'scripture_voice_os_voice_v2';
-
-export const STUDIO_VOICES = ['Kore', 'Zephyr', 'Charon', 'Puck', 'Fenrir'] as const;
-export type StudioVoiceName = (typeof STUDIO_VOICES)[number];
-
-export const DEFAULT_STUDIO_VOICE_ID = 'studio:Kore';
 export const OS_AUTO_VOICE_ID = 'os:auto';
 
-export function isStudioVoiceId(voiceId?: string): boolean {
-  if (!voiceId) return true;
-  return voiceId.startsWith('studio:');
+export function isAutoOsVoice(voiceId?: string): boolean {
+  return !voiceId || voiceId === OS_AUTO_VOICE_ID || voiceId.startsWith('studio:');
 }
 
-export function getStudioVoiceName(voiceId?: string): StudioVoiceName {
-  if (voiceId && voiceId.startsWith('studio:')) {
-    const candidate = voiceId.slice('studio:'.length) as StudioVoiceName;
-    if ((STUDIO_VOICES as readonly string[]).includes(candidate)) {
-      return candidate;
-    }
+export function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return (
+    /iPad|iPhone|iPod/.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+/**
+ * Unlocks iOS Safari's SpeechSynthesis audio session synchronously inside a tap/click
+ * handler when actual chapter speech will start asynchronously (e.g. after lazy mount
+ * or bundle fetch). Never calls cancel() so WebKit does not drop upcoming speak() calls.
+ */
+export function unlockSpeechSynthesisSync(bcp47: string): void {
+  if (
+    typeof window === 'undefined' ||
+    !('speechSynthesis' in window) ||
+    typeof SpeechSynthesisUtterance === 'undefined'
+  ) {
+    return;
   }
-  return 'Kore';
+  try {
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+      const warmUp = new SpeechSynthesisUtterance(' ');
+      warmUp.lang = bcp47;
+      warmUp.volume = 0;
+      warmUp.rate = 2;
+      window.speechSynthesis.speak(warmUp);
+    }
+  } catch {
+    // Ignore synth warm-up errors
+  }
 }
 
 export const LOW_QUALITY_OR_NOVELTY_HINTS = [
@@ -134,20 +156,34 @@ export function pickNaturalOsVoice(
   preferredVoiceURI?: string
 ): SpeechSynthesisVoice | null {
   const pool = getNaturalVoicesForLanguage(availableVoices, bcp47);
-  if (pool.length === 0) return null;
 
-  if (preferredVoiceURI) {
+  if (!isAutoOsVoice(preferredVoiceURI)) {
     const manual = pool.find((v) => v.voiceURI === preferredVoiceURI);
     if (manual) return manual;
   }
 
+  // On iOS/iPadOS, assigning utterance.voice from getVoices() frequently stalls or fails silently
+  // in Safari/WKWebView. Returning null lets iOS use the working iPhone System Default voice.
+  if (isIosDevice()) {
+    return null;
+  }
+
+  if (pool.length === 0) return null;
   return pool[0] ?? null;
 }
 
 export function readSavedOsVoices(): Record<string, string> {
   try {
     const raw = localStorage.getItem(OS_VOICE_STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, string>;
+    const sanitized: Record<string, string> = {};
+    for (const [locale, uri] of Object.entries(parsed)) {
+      if (typeof uri === 'string' && !uri.startsWith('studio:')) {
+        sanitized[locale] = uri;
+      }
+    }
+    return sanitized;
   } catch {
     return {};
   }
@@ -159,7 +195,7 @@ export function saveOsVoiceForLocale(
   voiceURI: string
 ): Record<string, string> {
   const next = { ...prev };
-  if (voiceURI) {
+  if (voiceURI && !voiceURI.startsWith('studio:')) {
     next[bcp47] = voiceURI;
   } else {
     delete next[bcp47];

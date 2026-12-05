@@ -211,7 +211,7 @@ export function PassageReader({
   }, [isPodcastPlaying]);
 
   const speakVideoVerseAt = useCallback(
-    (startIdx: number) => {
+    (startIdx: number, cancelExisting = true) => {
       if (
         typeof window === 'undefined' ||
         !('speechSynthesis' in window) ||
@@ -239,7 +239,12 @@ export function PassageReader({
       const cue = videoCues[safeIdx];
       const session = ++speechSessionRef.current;
 
-      window.speechSynthesis.cancel();
+      if (
+        cancelExisting &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+      ) {
+        window.speechSynthesis.cancel();
+      }
       setVideoNarratedVerseIndex(safeIdx);
 
       const vid = videoRef.current;
@@ -265,7 +270,7 @@ export function PassageReader({
 
       utterance.onend = () => {
         if (speechSessionRef.current !== session) return;
-        speakVideoVerseAt(safeIdx + 1);
+        speakVideoVerseAt(safeIdx + 1, false);
       };
 
       utterance.onerror = (ev) => {
@@ -275,7 +280,7 @@ export function PassageReader({
       };
 
       window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused) {
+      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
       }
     },

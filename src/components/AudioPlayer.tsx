@@ -1,22 +1,15 @@
 import { Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
-import {
-  fetchStudioTtsWavUrl,
-  getSharedStudioAudioElement,
-  unlockAudioElementSync,
-} from '../services/studioTtsService';
 import { AudioSegment, SupportedLang } from '../types/scripture';
 import {
-  DEFAULT_STUDIO_VOICE_ID,
   OS_AUTO_VOICE_ID,
-  STUDIO_VOICES,
   getNaturalVoicesForLanguage,
-  getStudioVoiceName,
-  isStudioVoiceId,
+  isAutoOsVoice,
   pickNaturalOsVoice,
   readSavedOsVoices,
   saveOsVoiceForLocale,
+  unlockSpeechSynthesisSync,
   useSpeechVoices,
 } from '../utils/speechVoices';
 
@@ -173,8 +166,7 @@ export function AudioPlayer({
   const prevPlayRequestIdRef = useRef<number>(playRequestId);
   const prevSegmentsRef = useRef<AudioSegment[]>(segments);
 
-  const studioAbortRef = useRef<AbortController | null>(null);
-  const [studioFallbackActive, setStudioFallbackActive] = useState<boolean>(false);
+  const speechWatchdogRef = useRef<number | null>(null);
 
   const activeSegment = segments[activeIndex];
   const isControlledVoice =
@@ -188,20 +180,16 @@ export function AudioPlayer({
   const rawSelectedVoiceURI = isControlledVoice
     ? propSelectedVoiceURI
     : activeSegment
-    ? localSavedByLocale[activeSegment.bcp47] ?? DEFAULT_STUDIO_VOICE_ID
-    : DEFAULT_STUDIO_VOICE_ID;
+    ? localSavedByLocale[activeSegment.bcp47] ?? OS_AUTO_VOICE_ID
+    : OS_AUTO_VOICE_ID;
 
   const selectedVoiceURI =
-    isStudioVoiceId(rawSelectedVoiceURI) ||
-    rawSelectedVoiceURI === OS_AUTO_VOICE_ID ||
+    isAutoOsVoice(rawSelectedVoiceURI) ||
     matchingOsVoices.some((v) => v.voiceURI === rawSelectedVoiceURI)
-      ? rawSelectedVoiceURI || DEFAULT_STUDIO_VOICE_ID
-      : DEFAULT_STUDIO_VOICE_ID;
-
-  const usingStudioVoice =
-    isStudioVoiceId(selectedVoiceURI) &&
-    !studioFallbackActive &&
-    (typeof navigator === 'undefined' || navigator.onLine !== false);
+      ? isAutoOsVoice(rawSelectedVoiceURI)
+        ? OS_AUTO_VOICE_ID
+        : rawSelectedVoiceURI
+      : OS_AUTO_VOICE_ID;
 
   const autoMatchedVoice = useMemo(() => {
     if (!activeSegment || !supportsSpeech) return null;
@@ -213,9 +201,7 @@ export function AudioPlayer({
     return pickNaturalOsVoice(
       availableVoices,
       activeSegment.bcp47,
-      selectedVoiceURI === OS_AUTO_VOICE_ID || isStudioVoiceId(selectedVoiceURI)
-        ? ''
-        : selectedVoiceURI
+      isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI
     );
   }, [activeSegment, availableVoices, supportsSpeech, selectedVoiceURI]);
 
@@ -233,12 +219,9 @@ export function AudioPlayer({
   useEffect(() => {
     return () => {
       utteranceSessionRef.current += 1;
-      studioAbortRef.current?.abort();
-      if (typeof window !== 'undefined') {
-        const audioEl = getSharedStudioAudioElement();
-        audioEl.pause();
-        audioEl.onended = null;
-        audioEl.onerror = null;
+      if (speechWatchdogRef.current !== null) {
+        window.clearInterval(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
       }
       if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
@@ -259,9 +242,9 @@ export function AudioPlayer({
     prevSegmentsRef.current = segments;
 
     utteranceSessionRef.current += 1;
-    studioAbortRef.current?.abort();
-    if (typeof window !== 'undefined') {
-      getSharedStudioAudioElement().pause();
+    if (speechWatchdogRef.current !== null) {
+      window.clearInterval(speechWatchdogRef.current);
+      speechWatchdogRef.current = null;
     }
     if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
@@ -412,10 +395,12 @@ export function AudioPlayer({
       const chunkItem = chunks[chunkIdx];
       if (!chunkItem?.text) return;
 
-      const session = ++utteranceSessionRef.current;
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
+      if (speechWatchdogRef.current !== null) {
+        window.clearInterval(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
       }
+
+      const session = ++utteranceSessionRef.current;
 
       const utterance = new SpeechSynthesisUtterance(chunkItem.text);
       activeUtteranceRef.current = utterance;
@@ -423,10 +408,7 @@ export function AudioPlayer({
 
       const voicesNow =
         availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices();
-      const manualURI =
-        selectedVoiceURI === OS_AUTO_VOICE_ID || isStudioVoiceId(selectedVoiceURI)
-          ? ''
-          : selectedVoiceURI;
+      const manualURI = isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI;
       const matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
       if (matchedVoice) {
         utterance.voice = matchedVoice;
@@ -437,125 +419,125 @@ export function AudioPlayer({
       utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
       utterance.volume = 1;
 
-      utterance.onend = () => {
-        if (utteranceSessionRef.current !== session) return;
+      let finished = false;
+      let started = false;
+      let retriedWithoutVoice = false;
+      const queuedAt = Date.now();
+
+      const advance = () => {
+        if (finished || utteranceSessionRef.current !== session) return;
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
         advanceAfterChunk(segIdx, chunkIdx, chunks.length);
       };
 
+      const retryWithoutExplicitVoice = () => {
+        if (finished || retriedWithoutVoice || utteranceSessionRef.current !== session) return;
+        retriedWithoutVoice = true;
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        const retry = new SpeechSynthesisUtterance(chunkItem.text);
+        activeUtteranceRef.current = retry;
+        retry.lang = seg.bcp47;
+        retry.rate = Math.min(2, Math.max(0.5, playbackRate));
+        retry.onend = () => {
+          if (utteranceSessionRef.current !== session) return;
+          advanceAfterChunk(segIdx, chunkIdx, chunks.length);
+        };
+        retry.onerror = () => {
+          if (utteranceSessionRef.current !== session) return;
+          setAudioError(ui.audioSynthUnavailable(seg.bcp47));
+          setIsPlaying(false);
+        };
+        window.speechSynthesis.speak(retry);
+        if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
+          window.speechSynthesis.resume();
+        }
+      };
+
+      utterance.onstart = () => {
+        if (utteranceSessionRef.current === session) {
+          started = true;
+        }
+      };
+
+      utterance.onend = () => {
+        advance();
+      };
+
       utterance.onerror = (ev) => {
-        if (utteranceSessionRef.current !== session) return;
-        if (ev.error === 'interrupted' || ev.error === 'canceled') return;
-        if (matchedVoice) {
-          const retry = new SpeechSynthesisUtterance(chunkItem.text);
-          activeUtteranceRef.current = retry;
-          retry.lang = seg.bcp47;
-          retry.rate = Math.min(2, Math.max(0.5, playbackRate));
-          retry.onend = () => {
-            if (utteranceSessionRef.current !== session) return;
-            advanceAfterChunk(segIdx, chunkIdx, chunks.length);
-          };
-          retry.onerror = () => {
-            if (utteranceSessionRef.current !== session) return;
-            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
-            setIsPlaying(false);
-          };
-          window.speechSynthesis.speak(retry);
+        if (finished || utteranceSessionRef.current !== session) return;
+        if (ev.error === 'interrupted' || ev.error === 'canceled') {
+          finished = true;
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
           return;
+        }
+        if (matchedVoice && !retriedWithoutVoice) {
+          retryWithoutExplicitVoice();
+          return;
+        }
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
         }
         setAudioError(ui.audioSynthUnavailable(seg.bcp47));
         setIsPlaying(false);
       };
 
       window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused) {
+      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
       }
+
+      speechWatchdogRef.current = window.setInterval(() => {
+        if (finished || utteranceSessionRef.current !== session) {
+          if (speechWatchdogRef.current !== null) {
+            window.clearInterval(speechWatchdogRef.current);
+            speechWatchdogRef.current = null;
+          }
+          return;
+        }
+        const elapsed = Date.now() - queuedAt;
+        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (!started && matchedVoice && !retriedWithoutVoice && elapsed > 1100) {
+          retryWithoutExplicitVoice();
+          return;
+        }
+        if (started && !synthBusy && !window.speechSynthesis.paused && elapsed > 800) {
+          advance();
+        }
+      }, 900);
     },
     [supportsSpeech, segments, availableVoices, selectedVoiceURI, playbackRate, advanceAfterChunk, ui]
   );
 
-  // Sync playbackRate onto active HTMLAudioElement without restarting current clip
-  useEffect(() => {
-    if (typeof window === 'undefined' || !usingStudioVoice) return;
-    const audioEl = getSharedStudioAudioElement();
-    audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRate));
-  }, [playbackRate, usingStudioVoice]);
-
-  // Drive either Shared Studio Voice (<audio>) or OS SpeechSynthesis
+  // Drive OS SpeechSynthesis playback
   useEffect(() => {
     if (!activeSegment) return;
 
     if (!isPlaying) {
       utteranceSessionRef.current += 1;
-      studioAbortRef.current?.abort();
-      if (typeof window !== 'undefined') {
-        getSharedStudioAudioElement().pause();
+      if (speechWatchdogRef.current !== null) {
+        window.clearInterval(speechWatchdogRef.current);
+        speechWatchdogRef.current = null;
       }
       if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
       }
       return;
-    }
-
-    if (usingStudioVoice) {
-      const chunks = buildSpokenChunks(activeSegment);
-      const chunkItem = chunks[lineIndex];
-      if (!chunkItem?.text) return;
-
-      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-        window.speechSynthesis.cancel();
-      }
-
-      const session = ++utteranceSessionRef.current;
-      studioAbortRef.current?.abort();
-      const controller = new AbortController();
-      studioAbortRef.current = controller;
-
-      const studioVoiceName = getStudioVoiceName(selectedVoiceURI);
-      const audioEl = getSharedStudioAudioElement();
-      audioEl.onended = null;
-      audioEl.onerror = null;
-
-      // Prefetch upcoming chunk in background
-      const nextChunk =
-        chunks[lineIndex + 1] ?? buildSpokenChunks(segments[activeIndex + 1])[0];
-      const nextLang =
-        chunks[lineIndex + 1]
-          ? activeSegment.lang
-          : segments[activeIndex + 1]?.lang ?? activeSegment.lang;
-      if (nextChunk?.text) {
-        void fetchStudioTtsWavUrl(nextChunk.text, studioVoiceName, nextLang).catch(() => undefined);
-      }
-
-      void fetchStudioTtsWavUrl(
-        chunkItem.text,
-        studioVoiceName,
-        activeSegment.lang,
-        controller.signal
-      )
-        .then(async (blobUrl) => {
-          if (utteranceSessionRef.current !== session || controller.signal.aborted) return;
-          audioEl.src = blobUrl;
-          audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRate));
-          audioEl.onended = () => {
-            if (utteranceSessionRef.current !== session) return;
-            advanceAfterChunk(activeIndex, lineIndex, chunks.length);
-          };
-          audioEl.onerror = () => {
-            if (utteranceSessionRef.current !== session) return;
-            setStudioFallbackActive(true);
-          };
-          await audioEl.play();
-        })
-        .catch((err) => {
-          if (controller.signal.aborted || utteranceSessionRef.current !== session) return;
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          setStudioFallbackActive(true);
-        });
-
-      return () => {
-        controller.abort();
-      };
     }
 
     if (!supportsSpeech) {
@@ -565,20 +547,7 @@ export function AudioPlayer({
     }
 
     speakCurrentChunk(activeIndex, lineIndex);
-  }, [
-    usingStudioVoice,
-    supportsSpeech,
-    activeSegment,
-    activeIndex,
-    lineIndex,
-    isPlaying,
-    selectedVoiceURI,
-    segments,
-    playbackRate,
-    advanceAfterChunk,
-    speakCurrentChunk,
-    ui,
-  ]);
+  }, [supportsSpeech, activeSegment, activeIndex, lineIndex, isPlaying, speakCurrentChunk, ui]);
 
   // Notify PassageReader which verse is currently being spoken
   useEffect(() => {
@@ -702,19 +671,29 @@ export function AudioPlayer({
   if (!activeSegment) return null;
 
   const totalChunks = Math.max(1, spokenChunks.length);
-  const canPlayAudio = usingStudioVoice || supportsSpeech;
-  const progressFraction = canPlayAudio ? (lineIndex + 1) / totalChunks : 0;
-  const estElapsed = canPlayAudio
+  const progressFraction = supportsSpeech ? (lineIndex + 1) / totalChunks : 0;
+  const estElapsed = supportsSpeech
     ? Math.round(activeSegment.durationSec * (lineIndex / totalChunks))
     : 0;
   const estTotal = activeSegment.durationSec;
 
   const currentSpokenLine = spokenChunks[lineIndex]?.text ?? '';
 
+  const cancelOngoingSpeech = () => {
+    utteranceSessionRef.current += 1;
+    if (speechWatchdogRef.current !== null) {
+      window.clearInterval(speechWatchdogRef.current);
+      speechWatchdogRef.current = null;
+    }
+    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
   const handleOsVoiceChange = (voiceURI: string) => {
-    setStudioFallbackActive(false);
-    if (isStudioVoiceId(voiceURI) && typeof window !== 'undefined') {
-      unlockAudioElementSync(getSharedStudioAudioElement());
+    cancelOngoingSpeech();
+    if (activeSegment) {
+      unlockSpeechSynthesisSync(activeSegment.bcp47);
     }
     if (onVoiceURIChange) {
       onVoiceURIChange(voiceURI);
@@ -726,17 +705,19 @@ export function AudioPlayer({
 
   const handleTogglePlay = () => {
     setAudioError(null);
-    if (!isPlaying && isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-      setStudioFallbackActive(false);
-      unlockAudioElementSync(getSharedStudioAudioElement());
+    if (!isPlaying && activeSegment) {
+      unlockSpeechSynthesisSync(activeSegment.bcp47);
+    } else if (isPlaying) {
+      cancelOngoingSpeech();
     }
     setIsPlaying((prev) => !prev);
   };
 
   const handlePrevPart = () => {
     setAudioError(null);
-    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-      unlockAudioElementSync(getSharedStudioAudioElement());
+    cancelOngoingSpeech();
+    if (activeSegment) {
+      unlockSpeechSynthesisSync(activeSegment.bcp47);
     }
     if (activeIndex > 0) {
       setActiveIndex((i) => i - 1);
@@ -750,8 +731,9 @@ export function AudioPlayer({
 
   const handleNextPart = () => {
     setAudioError(null);
-    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-      unlockAudioElementSync(getSharedStudioAudioElement());
+    cancelOngoingSpeech();
+    if (activeSegment) {
+      unlockSpeechSynthesisSync(activeSegment.bcp47);
     }
     if (activeIndex < segments.length - 1) {
       setActiveIndex((i) => i + 1);
@@ -761,9 +743,10 @@ export function AudioPlayer({
   };
 
   const handleSeek = (val: number) => {
-    if (canPlayAudio) {
-      if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-        unlockAudioElementSync(getSharedStudioAudioElement());
+    if (supportsSpeech) {
+      cancelOngoingSpeech();
+      if (activeSegment) {
+        unlockSpeechSynthesisSync(activeSegment.bcp47);
       }
       const targetLine = Math.min(
         totalChunks - 1,
@@ -775,14 +758,7 @@ export function AudioPlayer({
   };
 
   const handleClose = () => {
-    utteranceSessionRef.current += 1;
-    studioAbortRef.current?.abort();
-    if (typeof window !== 'undefined') {
-      getSharedStudioAudioElement().pause();
-    }
-    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
-    }
+    cancelOngoingSpeech();
     onClose();
   };
 
@@ -945,34 +921,25 @@ export function AudioPlayer({
             </button>
           )}
 
+          {supportsSpeech && (
             <select
               aria-label={ui.voicePickerAria}
               value={selectedVoiceURI}
               onChange={(e) => handleOsVoiceChange(e.target.value)}
               className="h-8 max-w-[155px] sm:max-w-[190px] px-2 text-[11px] font-medium text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors truncate cursor-pointer"
             >
-              <optgroup label={ui.studioVoiceGroupLabel}>
-                {STUDIO_VOICES.map((name) => (
-                  <option key={name} value={`studio:${name}`}>
-                    {ui.studioVoiceOptionLabel(name)}
-                  </option>
-                ))}
-              </optgroup>
-              {supportsSpeech && (
-                <optgroup label={ui.deviceVoiceGroupLabel}>
-                  <option value={OS_AUTO_VOICE_ID}>
-                    {autoMatchedVoice
-                      ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}`
-                      : ui.voicePickerAuto}
-                  </option>
-                  {matchingOsVoices.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name} ({v.lang})
-                    </option>
-                  ))}
-                </optgroup>
-              )}
+              <option value={OS_AUTO_VOICE_ID}>
+                {autoMatchedVoice
+                  ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}`
+                  : ui.voicePickerAuto}
+              </option>
+              {matchingOsVoices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name} ({v.lang})
+                </option>
+              ))}
             </select>
+          )}
 
           <button
             type="button"

@@ -44,10 +44,6 @@ import {
   precacheEntireBible,
 } from './services/offlineDataService';
 import {
-  getSharedStudioAudioElement,
-  unlockAudioElementSync,
-} from './services/studioTtsService';
-import {
   DEFAULT_STREAK_STATE,
   buildStudyMarkdownExport,
   hydrateStudyLibraryFromIndexedDb,
@@ -80,14 +76,13 @@ import {
 } from './utils/deepLink';
 import { syncChapterSeoMeta } from './utils/seoMeta';
 import {
-  DEFAULT_STUDIO_VOICE_ID,
   OS_AUTO_VOICE_ID,
   getNaturalVoicesForLanguage,
-  getStudioVoiceName,
-  isStudioVoiceId,
+  isAutoOsVoice,
   pickNaturalOsVoice,
   readSavedOsVoices,
   saveOsVoiceForLocale,
+  unlockSpeechSynthesisSync,
   useSpeechVoices,
 } from './utils/speechVoices';
 
@@ -242,13 +237,14 @@ export default function App() {
     () => getNaturalVoicesForLanguage(allOsVoices, activeBcp47),
     [allOsVoices, activeBcp47]
   );
-  const rawSavedVoiceURI = savedVoiceByLocale[activeBcp47] ?? DEFAULT_STUDIO_VOICE_ID;
+  const rawSavedVoiceURI = savedVoiceByLocale[activeBcp47] ?? OS_AUTO_VOICE_ID;
   const selectedVoiceURI =
-    isStudioVoiceId(rawSavedVoiceURI) ||
-    rawSavedVoiceURI === OS_AUTO_VOICE_ID ||
+    isAutoOsVoice(rawSavedVoiceURI) ||
     matchingOsVoices.some((v) => v.voiceURI === rawSavedVoiceURI)
-      ? rawSavedVoiceURI
-      : DEFAULT_STUDIO_VOICE_ID;
+      ? isAutoOsVoice(rawSavedVoiceURI)
+        ? OS_AUTO_VOICE_ID
+        : rawSavedVoiceURI
+      : OS_AUTO_VOICE_ID;
   const autoOsVoice = useMemo(
     () => pickNaturalOsVoice(allOsVoices, activeBcp47),
     [allOsVoices, activeBcp47]
@@ -258,15 +254,12 @@ export default function App() {
       pickNaturalOsVoice(
         allOsVoices,
         activeBcp47,
-        selectedVoiceURI === OS_AUTO_VOICE_ID || isStudioVoiceId(selectedVoiceURI)
-          ? ''
-          : selectedVoiceURI
+        isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI
       ),
     [allOsVoices, activeBcp47, selectedVoiceURI]
   );
-  const activeVoiceLabel = isStudioVoiceId(selectedVoiceURI)
-    ? getUiStrings(lang).studioVoiceOptionLabel(getStudioVoiceName(selectedVoiceURI))
-    : activeOsVoice?.name ?? (lang.startsWith('zh') ? '系统默认' : 'System Default');
+  const activeVoiceLabel =
+    activeOsVoice?.name ?? (lang.startsWith('zh') ? '系统默认' : 'System Default');
   const activeVoiceLabelRef = useRef<string>(activeVoiceLabel);
   activeVoiceLabelRef.current = activeVoiceLabel;
 
@@ -783,9 +776,7 @@ export default function App() {
 
   const handlePlayPodcast = (startVerse?: number) => {
     setAudioNotice(null);
-    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-      unlockAudioElementSync(getSharedStudioAudioElement());
-    }
+    unlockSpeechSynthesisSync(getLanguageOption(lang).bcp47);
     if (!bundle) return;
     const ui = getUiStrings(lang);
     const book = getBookBySlug(activeBookSlug);
@@ -808,9 +799,7 @@ export default function App() {
 
   const handlePlayLyrics = () => {
     setAudioNotice(null);
-    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
-      unlockAudioElementSync(getSharedStudioAudioElement());
-    }
+    unlockSpeechSynthesisSync(getLanguageOption(lang).bcp47);
     if (!bundle) return;
     const ui = getUiStrings(lang);
     const langOpt = getLanguageOption(lang);
