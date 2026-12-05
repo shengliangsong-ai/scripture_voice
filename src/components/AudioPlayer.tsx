@@ -1,9 +1,19 @@
 import { Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
+import {
+  fetchStudioTtsWavUrl,
+  getSharedStudioAudioElement,
+  unlockAudioElementSync,
+} from '../services/studioTtsService';
 import { AudioSegment, SupportedLang } from '../types/scripture';
 import {
+  DEFAULT_STUDIO_VOICE_ID,
+  OS_AUTO_VOICE_ID,
+  STUDIO_VOICES,
   getNaturalVoicesForLanguage,
+  getStudioVoiceName,
+  isStudioVoiceId,
   pickNaturalOsVoice,
   readSavedOsVoices,
   saveOsVoiceForLocale,
@@ -163,6 +173,9 @@ export function AudioPlayer({
   const prevPlayRequestIdRef = useRef<number>(playRequestId);
   const prevSegmentsRef = useRef<AudioSegment[]>(segments);
 
+  const studioAbortRef = useRef<AbortController | null>(null);
+  const [studioFallbackActive, setStudioFallbackActive] = useState<boolean>(false);
+
   const activeSegment = segments[activeIndex];
   const isControlledVoice =
     typeof propSelectedVoiceURI === 'string' && typeof onVoiceURIChange === 'function';
@@ -175,12 +188,20 @@ export function AudioPlayer({
   const rawSelectedVoiceURI = isControlledVoice
     ? propSelectedVoiceURI
     : activeSegment
-    ? localSavedByLocale[activeSegment.bcp47] ?? ''
-    : '';
+    ? localSavedByLocale[activeSegment.bcp47] ?? DEFAULT_STUDIO_VOICE_ID
+    : DEFAULT_STUDIO_VOICE_ID;
 
-  const selectedVoiceURI = matchingOsVoices.some((v) => v.voiceURI === rawSelectedVoiceURI)
-    ? rawSelectedVoiceURI
-    : '';
+  const selectedVoiceURI =
+    isStudioVoiceId(rawSelectedVoiceURI) ||
+    rawSelectedVoiceURI === OS_AUTO_VOICE_ID ||
+    matchingOsVoices.some((v) => v.voiceURI === rawSelectedVoiceURI)
+      ? rawSelectedVoiceURI || DEFAULT_STUDIO_VOICE_ID
+      : DEFAULT_STUDIO_VOICE_ID;
+
+  const usingStudioVoice =
+    isStudioVoiceId(selectedVoiceURI) &&
+    !studioFallbackActive &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false);
 
   const autoMatchedVoice = useMemo(() => {
     if (!activeSegment || !supportsSpeech) return null;
@@ -189,7 +210,13 @@ export function AudioPlayer({
 
   const resolvedVoice = useMemo(() => {
     if (!activeSegment || !supportsSpeech) return null;
-    return pickNaturalOsVoice(availableVoices, activeSegment.bcp47, selectedVoiceURI);
+    return pickNaturalOsVoice(
+      availableVoices,
+      activeSegment.bcp47,
+      selectedVoiceURI === OS_AUTO_VOICE_ID || isStudioVoiceId(selectedVoiceURI)
+        ? ''
+        : selectedVoiceURI
+    );
   }, [activeSegment, availableVoices, supportsSpeech, selectedVoiceURI]);
 
   const spokenChunks = useMemo(() => buildSpokenChunks(activeSegment), [activeSegment]);
@@ -206,7 +233,14 @@ export function AudioPlayer({
   useEffect(() => {
     return () => {
       utteranceSessionRef.current += 1;
-      if (supportsSpeech) {
+      studioAbortRef.current?.abort();
+      if (typeof window !== 'undefined') {
+        const audioEl = getSharedStudioAudioElement();
+        audioEl.pause();
+        audioEl.onended = null;
+        audioEl.onerror = null;
+      }
+      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
         window.speechSynthesis.cancel();
       }
     };
@@ -225,7 +259,11 @@ export function AudioPlayer({
     prevSegmentsRef.current = segments;
 
     utteranceSessionRef.current += 1;
-    if (supportsSpeech) {
+    studioAbortRef.current?.abort();
+    if (typeof window !== 'undefined') {
+      getSharedStudioAudioElement().pause();
+    }
+    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
     }
 
@@ -343,6 +381,27 @@ export function AudioPlayer({
     };
   }, [supportsWakeLock, isPlaying, keepScreenOn]);
 
+  const advanceAfterChunk = useCallback(
+    (segIdx: number, chunkIdx: number, chunkTotal: number) => {
+      if (chunkIdx < chunkTotal - 1) {
+        setLineIndex(chunkIdx + 1);
+      } else if (segIdx < segments.length - 1) {
+        setActiveIndex(segIdx + 1);
+        setLineIndex(0);
+      } else if (sleepModeRef.current === 'chapter') {
+        setIsPlaying(false);
+        setLineIndex(0);
+        setSleepMode('off');
+      } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
+        onChapterFinishedNextRef.current();
+      } else {
+        setIsPlaying(false);
+        setLineIndex(0);
+      }
+    },
+    [segments.length]
+  );
+
   const speakCurrentChunk = useCallback(
     (segIdx: number, chunkIdx: number) => {
       if (!supportsSpeech) return;
@@ -364,9 +423,10 @@ export function AudioPlayer({
 
       const voicesNow =
         availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices();
-      const manualURI = isControlledVoice
-        ? propSelectedVoiceURI
-        : localSavedByLocale[seg.bcp47];
+      const manualURI =
+        selectedVoiceURI === OS_AUTO_VOICE_ID || isStudioVoiceId(selectedVoiceURI)
+          ? ''
+          : selectedVoiceURI;
       const matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
       if (matchedVoice) {
         utterance.voice = matchedVoice;
@@ -379,28 +439,29 @@ export function AudioPlayer({
 
       utterance.onend = () => {
         if (utteranceSessionRef.current !== session) return;
-
-        if (chunkIdx < chunks.length - 1) {
-          setLineIndex(chunkIdx + 1);
-        } else if (segIdx < segments.length - 1) {
-          setActiveIndex(segIdx + 1);
-          setLineIndex(0);
-        } else if (sleepModeRef.current === 'chapter') {
-          setIsPlaying(false);
-          setLineIndex(0);
-          setSleepMode('off');
-        } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
-          onChapterFinishedNextRef.current();
-        } else {
-          setIsPlaying(false);
-          setLineIndex(0);
-        }
+        advanceAfterChunk(segIdx, chunkIdx, chunks.length);
       };
 
       utterance.onerror = (ev) => {
         if (utteranceSessionRef.current !== session) return;
-        // 'interrupted' / 'canceled' happen normally on skip/pause
         if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+        if (matchedVoice) {
+          const retry = new SpeechSynthesisUtterance(chunkItem.text);
+          activeUtteranceRef.current = retry;
+          retry.lang = seg.bcp47;
+          retry.rate = Math.min(2, Math.max(0.5, playbackRate));
+          retry.onend = () => {
+            if (utteranceSessionRef.current !== session) return;
+            advanceAfterChunk(segIdx, chunkIdx, chunks.length);
+          };
+          retry.onerror = () => {
+            if (utteranceSessionRef.current !== session) return;
+            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
+            setIsPlaying(false);
+          };
+          window.speechSynthesis.speak(retry);
+          return;
+        }
         setAudioError(ui.audioSynthUnavailable(seg.bcp47));
         setIsPlaying(false);
       };
@@ -410,34 +471,114 @@ export function AudioPlayer({
         window.speechSynthesis.resume();
       }
     },
-    [
-      supportsSpeech,
-      segments,
-      availableVoices,
-      isControlledVoice,
-      propSelectedVoiceURI,
-      localSavedByLocale,
-      playbackRate,
-      ui,
-    ]
+    [supportsSpeech, segments, availableVoices, selectedVoiceURI, playbackRate, advanceAfterChunk, ui]
   );
 
-  // Drive SpeechSynthesis whenever activeIndex, lineIndex, isPlaying, or voice changes
+  // Sync playbackRate onto active HTMLAudioElement without restarting current clip
+  useEffect(() => {
+    if (typeof window === 'undefined' || !usingStudioVoice) return;
+    const audioEl = getSharedStudioAudioElement();
+    audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRate));
+  }, [playbackRate, usingStudioVoice]);
+
+  // Drive either Shared Studio Voice (<audio>) or OS SpeechSynthesis
   useEffect(() => {
     if (!activeSegment) return;
+
+    if (!isPlaying) {
+      utteranceSessionRef.current += 1;
+      studioAbortRef.current?.abort();
+      if (typeof window !== 'undefined') {
+        getSharedStudioAudioElement().pause();
+      }
+      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
+      return;
+    }
+
+    if (usingStudioVoice) {
+      const chunks = buildSpokenChunks(activeSegment);
+      const chunkItem = chunks[lineIndex];
+      if (!chunkItem?.text) return;
+
+      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
+
+      const session = ++utteranceSessionRef.current;
+      studioAbortRef.current?.abort();
+      const controller = new AbortController();
+      studioAbortRef.current = controller;
+
+      const studioVoiceName = getStudioVoiceName(selectedVoiceURI);
+      const audioEl = getSharedStudioAudioElement();
+      audioEl.onended = null;
+      audioEl.onerror = null;
+
+      // Prefetch upcoming chunk in background
+      const nextChunk =
+        chunks[lineIndex + 1] ?? buildSpokenChunks(segments[activeIndex + 1])[0];
+      const nextLang =
+        chunks[lineIndex + 1]
+          ? activeSegment.lang
+          : segments[activeIndex + 1]?.lang ?? activeSegment.lang;
+      if (nextChunk?.text) {
+        void fetchStudioTtsWavUrl(nextChunk.text, studioVoiceName, nextLang).catch(() => undefined);
+      }
+
+      void fetchStudioTtsWavUrl(
+        chunkItem.text,
+        studioVoiceName,
+        activeSegment.lang,
+        controller.signal
+      )
+        .then(async (blobUrl) => {
+          if (utteranceSessionRef.current !== session || controller.signal.aborted) return;
+          audioEl.src = blobUrl;
+          audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRate));
+          audioEl.onended = () => {
+            if (utteranceSessionRef.current !== session) return;
+            advanceAfterChunk(activeIndex, lineIndex, chunks.length);
+          };
+          audioEl.onerror = () => {
+            if (utteranceSessionRef.current !== session) return;
+            setStudioFallbackActive(true);
+          };
+          await audioEl.play();
+        })
+        .catch((err) => {
+          if (controller.signal.aborted || utteranceSessionRef.current !== session) return;
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          setStudioFallbackActive(true);
+        });
+
+      return () => {
+        controller.abort();
+      };
+    }
+
     if (!supportsSpeech) {
       setAudioError(ui.audioSynthUnavailable(activeSegment.bcp47));
       setIsPlaying(false);
       return;
     }
 
-    if (isPlaying) {
-      speakCurrentChunk(activeIndex, lineIndex);
-    } else {
-      utteranceSessionRef.current += 1;
-      window.speechSynthesis.cancel();
-    }
-  }, [supportsSpeech, activeSegment, activeIndex, lineIndex, isPlaying, speakCurrentChunk, ui]);
+    speakCurrentChunk(activeIndex, lineIndex);
+  }, [
+    usingStudioVoice,
+    supportsSpeech,
+    activeSegment,
+    activeIndex,
+    lineIndex,
+    isPlaying,
+    selectedVoiceURI,
+    segments,
+    playbackRate,
+    advanceAfterChunk,
+    speakCurrentChunk,
+    ui,
+  ]);
 
   // Notify PassageReader which verse is currently being spoken
   useEffect(() => {
@@ -561,8 +702,9 @@ export function AudioPlayer({
   if (!activeSegment) return null;
 
   const totalChunks = Math.max(1, spokenChunks.length);
-  const progressFraction = supportsSpeech ? (lineIndex + 1) / totalChunks : 0;
-  const estElapsed = supportsSpeech
+  const canPlayAudio = usingStudioVoice || supportsSpeech;
+  const progressFraction = canPlayAudio ? (lineIndex + 1) / totalChunks : 0;
+  const estElapsed = canPlayAudio
     ? Math.round(activeSegment.durationSec * (lineIndex / totalChunks))
     : 0;
   const estTotal = activeSegment.durationSec;
@@ -570,6 +712,10 @@ export function AudioPlayer({
   const currentSpokenLine = spokenChunks[lineIndex]?.text ?? '';
 
   const handleOsVoiceChange = (voiceURI: string) => {
+    setStudioFallbackActive(false);
+    if (isStudioVoiceId(voiceURI) && typeof window !== 'undefined') {
+      unlockAudioElementSync(getSharedStudioAudioElement());
+    }
     if (onVoiceURIChange) {
       onVoiceURIChange(voiceURI);
       return;
@@ -580,11 +726,18 @@ export function AudioPlayer({
 
   const handleTogglePlay = () => {
     setAudioError(null);
+    if (!isPlaying && isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
+      setStudioFallbackActive(false);
+      unlockAudioElementSync(getSharedStudioAudioElement());
+    }
     setIsPlaying((prev) => !prev);
   };
 
   const handlePrevPart = () => {
     setAudioError(null);
+    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
+      unlockAudioElementSync(getSharedStudioAudioElement());
+    }
     if (activeIndex > 0) {
       setActiveIndex((i) => i - 1);
       setLineIndex(0);
@@ -597,6 +750,9 @@ export function AudioPlayer({
 
   const handleNextPart = () => {
     setAudioError(null);
+    if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
+      unlockAudioElementSync(getSharedStudioAudioElement());
+    }
     if (activeIndex < segments.length - 1) {
       setActiveIndex((i) => i + 1);
       setLineIndex(0);
@@ -605,7 +761,10 @@ export function AudioPlayer({
   };
 
   const handleSeek = (val: number) => {
-    if (supportsSpeech) {
+    if (canPlayAudio) {
+      if (isStudioVoiceId(selectedVoiceURI) && typeof window !== 'undefined') {
+        unlockAudioElementSync(getSharedStudioAudioElement());
+      }
       const targetLine = Math.min(
         totalChunks - 1,
         Math.max(0, Math.floor((val / Math.max(1, estTotal)) * totalChunks))
@@ -617,7 +776,11 @@ export function AudioPlayer({
 
   const handleClose = () => {
     utteranceSessionRef.current += 1;
-    if (supportsSpeech) {
+    studioAbortRef.current?.abort();
+    if (typeof window !== 'undefined') {
+      getSharedStudioAudioElement().pause();
+    }
+    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
       window.speechSynthesis.cancel();
     }
     onClose();
@@ -782,23 +945,34 @@ export function AudioPlayer({
             </button>
           )}
 
-          {supportsSpeech && (
             <select
               aria-label={ui.voicePickerAria}
               value={selectedVoiceURI}
               onChange={(e) => handleOsVoiceChange(e.target.value)}
-              className="h-8 max-w-[140px] sm:max-w-[175px] px-2 text-[11px] font-medium text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors truncate cursor-pointer"
+              className="h-8 max-w-[155px] sm:max-w-[190px] px-2 text-[11px] font-medium text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors truncate cursor-pointer"
             >
-              <option value="">
-                {autoMatchedVoice ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}` : ui.voicePickerAuto}
-              </option>
-              {matchingOsVoices.map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name} ({v.lang})
-                </option>
-              ))}
+              <optgroup label={ui.studioVoiceGroupLabel}>
+                {STUDIO_VOICES.map((name) => (
+                  <option key={name} value={`studio:${name}`}>
+                    {ui.studioVoiceOptionLabel(name)}
+                  </option>
+                ))}
+              </optgroup>
+              {supportsSpeech && (
+                <optgroup label={ui.deviceVoiceGroupLabel}>
+                  <option value={OS_AUTO_VOICE_ID}>
+                    {autoMatchedVoice
+                      ? `${ui.voicePickerAuto} · ${autoMatchedVoice.name}`
+                      : ui.voicePickerAuto}
+                  </option>
+                  {matchingOsVoices.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
-          )}
 
           <button
             type="button"

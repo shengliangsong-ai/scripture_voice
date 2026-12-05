@@ -2,6 +2,27 @@ import { useEffect, useState } from 'react';
 
 export const OS_VOICE_STORAGE_KEY = 'scripture_voice_os_voice_v2';
 
+export const STUDIO_VOICES = ['Kore', 'Zephyr', 'Charon', 'Puck', 'Fenrir'] as const;
+export type StudioVoiceName = (typeof STUDIO_VOICES)[number];
+
+export const DEFAULT_STUDIO_VOICE_ID = 'studio:Kore';
+export const OS_AUTO_VOICE_ID = 'os:auto';
+
+export function isStudioVoiceId(voiceId?: string): boolean {
+  if (!voiceId) return true;
+  return voiceId.startsWith('studio:');
+}
+
+export function getStudioVoiceName(voiceId?: string): StudioVoiceName {
+  if (voiceId && voiceId.startsWith('studio:')) {
+    const candidate = voiceId.slice('studio:'.length) as StudioVoiceName;
+    if ((STUDIO_VOICES as readonly string[]).includes(candidate)) {
+      return candidate;
+    }
+  }
+  return 'Kore';
+}
+
 export const LOW_QUALITY_OR_NOVELTY_HINTS = [
   'eddy',
   'flo',

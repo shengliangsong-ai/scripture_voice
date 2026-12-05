@@ -4,7 +4,8 @@
   "version": "1.4.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "NODE_ENV=development tsx server.ts",
+    "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
@@ -12,8 +13,11 @@
     "pregenerate": "tsx scripts/pregenerate.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^5.0.6",
     "@vitejs/plugin-react": "^6.1.1",
+    "express": "^5.3.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.546.0",

@@ -179,6 +179,9 @@ export interface UiStrings {
   audioSynthUnavailable: (bcp47: string) => string;
   voicePickerAuto: string;
   voicePickerAria: string;
+  studioVoiceGroupLabel: string;
+  deviceVoiceGroupLabel: string;
+  studioVoiceOptionLabel: (name: string) => string;
   fontSizeAria: string;
   fontSizes: Record<'sm' | 'md' | 'lg', string>;
   cacheBookButton: string;
@@ -489,7 +492,10 @@ const EN_STRINGS: UiStrings = {
   audioFallbackError: 'Unable to load fallback audio segment.',
   audioSynthUnavailable: (bcp47) => `Voice synthesis unavailable for ${bcp47} in this browser.`,
   voicePickerAuto: 'Auto (Best OS Voice)',
-  voicePickerAria: 'Select device voice',
+  voicePickerAria: 'Select voice',
+  studioVoiceGroupLabel: 'Shared Voice (iPhone & Mac)',
+  deviceVoiceGroupLabel: 'Device Voices (Offline)',
+  studioVoiceOptionLabel: (name) => `Shared · ${name}`,
   fontSizeAria: 'Reading text size',
   fontSizes: {
     sm: 'Compact',
@@ -906,7 +912,10 @@ const ZH_TW_STRINGS: UiStrings = {
   audioFallbackError: '無法載入備用語音音檔。',
   audioSynthUnavailable: (bcp47) => `此瀏覽器尚未安裝 ${bcp47} 語音合成聲線。`,
   voicePickerAuto: '自動（最佳系統聲線）',
-  voicePickerAria: '選擇裝置語音',
+  voicePickerAria: '選擇朗讀聲線',
+  studioVoiceGroupLabel: '跨裝置共享聲線（iPhone 與 Mac 一致）',
+  deviceVoiceGroupLabel: '裝置內建聲線（離線）',
+  studioVoiceOptionLabel: (name) => `共享聲線 · ${name}`,
   fontSizeAria: '閱讀字體大小',
   fontSizes: {
     sm: '小',
@@ -1323,7 +1332,10 @@ const ZH_CN_STRINGS: UiStrings = {
   audioFallbackError: '无法载入备用语音音频。',
   audioSynthUnavailable: (bcp47) => `此浏览器尚未安装 ${bcp47} 语音合成声线。`,
   voicePickerAuto: '自动（最佳系统声线）',
-  voicePickerAria: '选择设备语音',
+  voicePickerAria: '选择朗读声线',
+  studioVoiceGroupLabel: '跨设备共享声线（iPhone 与 Mac 一致）',
+  deviceVoiceGroupLabel: '设备内置声线（离线）',
+  studioVoiceOptionLabel: (name) => `共享声线 · ${name}`,
   fontSizeAria: '阅读字体大小',
   fontSizes: {
     sm: '小',

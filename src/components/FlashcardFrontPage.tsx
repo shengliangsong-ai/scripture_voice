@@ -26,7 +26,19 @@ import {
 } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
+import {
+  fetchStudioTtsWavUrl,
+  getSharedStudioAudioElement,
+  unlockAudioElementSync,
+} from '../services/studioTtsService';
 import { SupportedLang, VerseBookmark } from '../types/scripture';
+import {
+  DEFAULT_STUDIO_VOICE_ID,
+  OS_AUTO_VOICE_ID,
+  STUDIO_VOICES,
+  getStudioVoiceName,
+  isStudioVoiceId,
+} from '../utils/speechVoices';
 
 type DeckScope = 'NT' | 'OT' | 'ALL' | 'BOOKMARKED';
 type NtSectionFilter = 'ALL' | 'GOSPELS' | 'ACTS' | 'PAUL' | 'GENERAL' | 'REVELATION';
@@ -46,6 +58,23 @@ interface ChapterSpeechChunk {
   verse: number;
 }
 
+interface ChapterStudioPassage {
+  text: string;
+  verseStart: number;
+  verseEnd: number;
+  displayWords: string;
+}
+
+interface CardResumePosition {
+  mode: 'studio' | 'os';
+  voiceId: string;
+  chunkIdx: number;
+  currentTime: number;
+  blobUrl?: string;
+  verse: number;
+  text: string;
+}
+
 interface FlashcardFrontPageProps {
   lang: SupportedLang;
   availableLangs?: SupportedLang[];
@@ -53,6 +82,8 @@ interface FlashcardFrontPageProps {
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   activeOsVoice?: SpeechSynthesisVoice | null;
+  selectedVoiceURI?: string;
+  onVoiceURIChange?: (voiceURI: string) => void;
   playbackRate: number;
   bookmarks: VerseBookmark[];
   isModalOpen: boolean;
@@ -132,6 +163,77 @@ function buildChapterSpeechChunks(
   return chunks;
 }
 
+function buildChapterStudioPassages(
+  bundle: LoadedChapterBundle,
+  bookName: string,
+  chapter: number,
+  lang: SupportedLang,
+  includeIntro = true
+): ChapterStudioPassage[] {
+  const isCjk = lang === 'zh' || lang === 'zh-CN';
+  const verses = bundle.scripture.verses;
+  if (verses.length === 0) return [];
+
+  const passages: ChapterStudioPassage[] = [];
+  const maxLen = isCjk ? 105 : 220;
+  const firstVerse = verses[0];
+  const intro = includeIntro
+    ? isCjk
+      ? `${bookName}第${chapter}章。`
+      : `${bookName}, chapter ${chapter}. `
+    : '';
+
+  // Passage 0 stays short (intro + first verse) so initial studio audio starts fast on mobile
+  passages.push({
+    text: `${intro}${firstVerse.text}`.trim(),
+    verseStart: firstVerse.verse,
+    verseEnd: firstVerse.verse,
+    displayWords: firstVerse.text,
+  });
+
+  let bufText = '';
+  let bufWords = '';
+  let startVerse = verses[1]?.verse ?? firstVerse.verse;
+  let endVerse = startVerse;
+
+  for (let i = 1; i < verses.length; i++) {
+    const v = verses[i];
+    const clean = v.text.trim();
+    if (!clean) continue;
+
+    const candidate = bufText ? `${bufText}${isCjk ? '' : ' '}${clean}` : clean;
+    if (bufText && candidate.length > maxLen) {
+      passages.push({
+        text: bufText,
+        verseStart: startVerse,
+        verseEnd: endVerse,
+        displayWords: bufWords,
+      });
+      bufText = clean;
+      bufWords = clean;
+      startVerse = v.verse;
+      endVerse = v.verse;
+    } else {
+      bufText = candidate;
+      bufWords = bufWords ? `${bufWords} ${clean}` : clean;
+      if (!bufWords || startVerse > v.verse) startVerse = v.verse;
+      if (bufText === clean) startVerse = v.verse;
+      endVerse = v.verse;
+    }
+  }
+
+  if (bufText) {
+    passages.push({
+      text: bufText,
+      verseStart: startVerse,
+      verseEnd: endVerse,
+      displayWords: bufWords,
+    });
+  }
+
+  return passages;
+}
+
 export function FlashcardFrontPage({
   lang,
   availableLangs = DEFAULT_UI_LANGS,
@@ -139,6 +241,8 @@ export function FlashcardFrontPage({
   isDarkMode,
   onToggleDarkMode,
   activeOsVoice,
+  selectedVoiceURI = DEFAULT_STUDIO_VOICE_ID,
+  onVoiceURIChange,
   playbackRate,
   bookmarks,
   isModalOpen,
@@ -174,10 +278,15 @@ export function FlashcardFrontPage({
   const speechSessionRef = useRef<number>(0);
   const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const speechWatchdogRef = useRef<number | null>(null);
-  const pausedChunkByCardRef = useRef<Map<string, number>>(new Map());
+  const studioAbortRef = useRef<AbortController | null>(null);
+  const pausedResumeByCardRef = useRef<Map<string, CardResumePosition>>(new Map());
   const currentPlaybackRef = useRef<{
     resumeKey: string;
+    mode: 'studio' | 'os';
+    voiceId: string;
     chunkIdx: number;
+    currentTime: number;
+    blobUrl?: string;
     verse: number;
     text: string;
   } | null>(null);
@@ -185,6 +294,8 @@ export function FlashcardFrontPage({
 
   const activeOsVoiceRef = useRef<SpeechSynthesisVoice | null | undefined>(activeOsVoice);
   activeOsVoiceRef.current = activeOsVoice;
+  const selectedVoiceURIRef = useRef<string>(selectedVoiceURI);
+  selectedVoiceURIRef.current = selectedVoiceURI;
   const playbackRateRef = useRef<number>(playbackRate);
   playbackRateRef.current = playbackRate;
 
@@ -275,20 +386,48 @@ export function FlashcardFrontPage({
 
   const stopSpeech = useCallback((preserveResume = true) => {
     speechSessionRef.current += 1;
+    studioAbortRef.current?.abort();
+    studioAbortRef.current = null;
     activeUtteranceRef.current = null;
     if (speechWatchdogRef.current !== null) {
       window.clearInterval(speechWatchdogRef.current);
       speechWatchdogRef.current = null;
     }
+
     const activePos = currentPlaybackRef.current;
+    let pausedCurrentTime = activePos?.currentTime ?? 0;
+
+    if (typeof window !== 'undefined') {
+      const audioEl = getSharedStudioAudioElement();
+      if (
+        activePos?.mode === 'studio' &&
+        Number.isFinite(audioEl.currentTime) &&
+        audioEl.currentTime > 0
+      ) {
+        pausedCurrentTime = audioEl.currentTime;
+      }
+      audioEl.onended = null;
+      audioEl.onerror = null;
+      audioEl.ontimeupdate = null;
+      audioEl.pause();
+    }
+
     if (preserveResume && activePos) {
-      pausedChunkByCardRef.current.set(activePos.resumeKey, activePos.chunkIdx);
+      pausedResumeByCardRef.current.set(activePos.resumeKey, {
+        mode: activePos.mode,
+        voiceId: activePos.voiceId,
+        chunkIdx: activePos.chunkIdx,
+        currentTime: activePos.mode === 'studio' ? pausedCurrentTime : 0,
+        blobUrl: activePos.blobUrl,
+        verse: activePos.verse,
+        text: activePos.text,
+      });
       setPausedPreviewByCard((prev) => ({
         ...prev,
         [activePos.resumeKey]: { verse: activePos.verse, text: activePos.text },
       }));
     } else if (!preserveResume && activePos) {
-      pausedChunkByCardRef.current.delete(activePos.resumeKey);
+      pausedResumeByCardRef.current.delete(activePos.resumeKey);
       setPausedPreviewByCard((prev) => {
         if (!prev[activePos.resumeKey]) return prev;
         const next = { ...prev };
@@ -311,6 +450,11 @@ export function FlashcardFrontPage({
   useEffect(() => {
     return () => stopSpeech(false);
   }, [stopSpeech]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    getSharedStudioAudioElement().playbackRate = Math.min(2, Math.max(0.5, playbackRate));
+  }, [playbackRate]);
 
   // Safari / mobile SpeechSynthesis keep-alive while speaking a full chapter
   useEffect(() => {
@@ -446,7 +590,7 @@ export function FlashcardFrontPage({
 
   useEffect(() => {
     stopSpeech();
-  }, [lang, stopSpeech]);
+  }, [lang, selectedVoiceURI, stopSpeech]);
 
   const goToIndex = useCallback(
     (nextIndex: number) => {
@@ -471,12 +615,22 @@ export function FlashcardFrontPage({
         speechWatchdogRef.current = null;
       }
       if (speechSessionRef.current !== session) return;
+      if (
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof SpeechSynthesisUtterance === 'undefined'
+      ) {
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+        return;
+      }
 
       const resumeKey = `${cardKey}_${cardLang}`;
+      const voiceId = selectedVoiceURIRef.current || OS_AUTO_VOICE_ID;
       if (chunkIdx >= chunks.length) {
         activeUtteranceRef.current = null;
         currentPlaybackRef.current = null;
-        pausedChunkByCardRef.current.delete(resumeKey);
+        pausedResumeByCardRef.current.delete(resumeKey);
         setPausedPreviewByCard((prev) => {
           if (!prev[resumeKey]) return prev;
           const next = { ...prev };
@@ -491,10 +645,20 @@ export function FlashcardFrontPage({
       }
 
       const chunk = chunks[chunkIdx];
-      pausedChunkByCardRef.current.set(resumeKey, chunkIdx);
+      pausedResumeByCardRef.current.set(resumeKey, {
+        mode: 'os',
+        voiceId,
+        chunkIdx,
+        currentTime: 0,
+        verse: chunk.verse,
+        text: chunk.text,
+      });
       currentPlaybackRef.current = {
         resumeKey,
+        mode: 'os',
+        voiceId,
         chunkIdx,
+        currentTime: 0,
         verse: chunk.verse,
         text: chunk.text,
       };
@@ -518,6 +682,7 @@ export function FlashcardFrontPage({
 
       let finished = false;
       let started = false;
+      let retriedWithoutVoice = false;
       const queuedAt = Date.now();
 
       const advance = () => {
@@ -528,6 +693,35 @@ export function FlashcardFrontPage({
           speechWatchdogRef.current = null;
         }
         speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey);
+      };
+
+      const retryWithoutExplicitVoice = () => {
+        if (finished || retriedWithoutVoice || speechSessionRef.current !== session) return;
+        retriedWithoutVoice = true;
+        finished = true;
+        if (speechWatchdogRef.current !== null) {
+          window.clearInterval(speechWatchdogRef.current);
+          speechWatchdogRef.current = null;
+        }
+        window.speechSynthesis.cancel();
+        const retry = new SpeechSynthesisUtterance(chunk.text);
+        activeUtteranceRef.current = retry;
+        retry.lang = bcp47;
+        retry.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+        retry.onend = () => {
+          if (speechSessionRef.current !== session) return;
+          speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey);
+        };
+        retry.onerror = () => {
+          if (speechSessionRef.current !== session) return;
+          activeUtteranceRef.current = null;
+          setIsSpeaking(false);
+          setSpeakingCardKey(null);
+        };
+        window.speechSynthesis.speak(retry);
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
       };
 
       utterance.onstart = () => {
@@ -553,27 +747,8 @@ export function FlashcardFrontPage({
           setSpeakingCardKey(null);
           return;
         }
-        if (voice) {
-          finished = true;
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          const retry = new SpeechSynthesisUtterance(chunk.text);
-          activeUtteranceRef.current = retry;
-          retry.lang = bcp47;
-          retry.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
-          retry.onend = () => {
-            if (speechSessionRef.current !== session) return;
-            speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey);
-          };
-          retry.onerror = () => {
-            if (speechSessionRef.current !== session) return;
-            activeUtteranceRef.current = null;
-            setIsSpeaking(false);
-            setSpeakingCardKey(null);
-          };
-          window.speechSynthesis.speak(retry);
+        if (voice && !retriedWithoutVoice) {
+          retryWithoutExplicitVoice();
           return;
         }
         finished = true;
@@ -591,7 +766,7 @@ export function FlashcardFrontPage({
         window.speechSynthesis.resume();
       }
 
-      // Guard against Safari / Chrome silently finishing a chunk without firing onend
+      // Guard against iOS silently stalling when an OS voice isn't downloaded or Safari omits onend
       speechWatchdogRef.current = window.setInterval(() => {
         if (finished || speechSessionRef.current !== session) {
           if (speechWatchdogRef.current !== null) {
@@ -602,6 +777,10 @@ export function FlashcardFrontPage({
         }
         const elapsed = Date.now() - queuedAt;
         const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (!started && voice && !retriedWithoutVoice && elapsed > 1100) {
+          retryWithoutExplicitVoice();
+          return;
+        }
         if (started && !synthBusy && !window.speechSynthesis.paused && elapsed > 800) {
           advance();
         }
@@ -610,7 +789,165 @@ export function FlashcardFrontPage({
     []
   );
 
-  // Synchronous onClick entry point: guaranteed to start inside iOS Safari's user gesture stack
+  const playStudioPassageAt = useCallback(
+    (
+      passages: ChapterStudioPassage[],
+      passageIdx: number,
+      session: number,
+      cardLang: SupportedLang,
+      cardKey: string,
+      voiceId: string,
+      bundle: LoadedChapterBundle,
+      bookName: string,
+      chapter: number,
+      resumeTimeSec = 0
+    ) => {
+      if (speechSessionRef.current !== session) return;
+      const resumeKey = `${cardKey}_${cardLang}`;
+
+      if (passageIdx >= passages.length) {
+        currentPlaybackRef.current = null;
+        pausedResumeByCardRef.current.delete(resumeKey);
+        setPausedPreviewByCard((prev) => {
+          if (!prev[resumeKey]) return prev;
+          const next = { ...prev };
+          delete next[resumeKey];
+          return next;
+        });
+        setIsSpeaking(false);
+        setSpeakingCardKey(null);
+        setActiveSpokenVerse(undefined);
+        setActiveSpokenText('');
+        return;
+      }
+
+      const passage = passages[passageIdx];
+      const studioVoiceName = getStudioVoiceName(voiceId);
+      setActiveSpokenVerse(passage.verseStart);
+      setActiveSpokenText(passage.displayWords);
+
+      pausedResumeByCardRef.current.set(resumeKey, {
+        mode: 'studio',
+        voiceId,
+        chunkIdx: passageIdx,
+        currentTime: resumeTimeSec,
+        verse: passage.verseStart,
+        text: passage.displayWords,
+      });
+      currentPlaybackRef.current = {
+        resumeKey,
+        mode: 'studio',
+        voiceId,
+        chunkIdx: passageIdx,
+        currentTime: resumeTimeSec,
+        verse: passage.verseStart,
+        text: passage.displayWords,
+      };
+
+      studioAbortRef.current?.abort();
+      const controller = new AbortController();
+      studioAbortRef.current = controller;
+
+      // Prefetch upcoming passage so chapter playback flows seamlessly without gaps
+      const nextPassage = passages[passageIdx + 1];
+      if (nextPassage?.text) {
+        void fetchStudioTtsWavUrl(nextPassage.text, studioVoiceName, cardLang).catch(
+          () => undefined
+        );
+      }
+
+      const fallbackToOsSpeech = () => {
+        if (speechSessionRef.current !== session) return;
+        const osChunks = buildChapterSpeechChunks(bundle, bookName, chapter, cardLang, passageIdx === 0);
+        if (osChunks.length === 0) {
+          setIsSpeaking(false);
+          setSpeakingCardKey(null);
+          return;
+        }
+        const matchIdx = osChunks.findIndex((c) => c.verse >= passage.verseStart);
+        speakChunkAt(osChunks, matchIdx >= 0 ? matchIdx : 0, session, cardLang, cardKey);
+      };
+
+      void fetchStudioTtsWavUrl(passage.text, studioVoiceName, cardLang, controller.signal)
+        .then(async (blobUrl) => {
+          if (speechSessionRef.current !== session || controller.signal.aborted) return;
+
+          const audioEl = getSharedStudioAudioElement();
+          audioEl.onended = null;
+          audioEl.onerror = null;
+          audioEl.ontimeupdate = null;
+
+          if (currentPlaybackRef.current) {
+            currentPlaybackRef.current.blobUrl = blobUrl;
+          }
+          const savedPos = pausedResumeByCardRef.current.get(resumeKey);
+          if (savedPos && savedPos.mode === 'studio' && savedPos.chunkIdx === passageIdx) {
+            savedPos.blobUrl = blobUrl;
+          }
+
+          audioEl.src = blobUrl;
+          audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+
+          if (resumeTimeSec > 0.25) {
+            const seekTarget = resumeTimeSec;
+            const applySeek = () => {
+              try {
+                if (Number.isFinite(audioEl.duration) && seekTarget < audioEl.duration - 0.3) {
+                  audioEl.currentTime = seekTarget;
+                } else if (!Number.isFinite(audioEl.duration)) {
+                  audioEl.currentTime = seekTarget;
+                }
+              } catch {
+                // Ignore unseekable state
+              }
+            };
+            if (audioEl.readyState >= 1) {
+              applySeek();
+            } else {
+              audioEl.addEventListener('loadedmetadata', applySeek, { once: true });
+            }
+          }
+
+          audioEl.ontimeupdate = () => {
+            if (speechSessionRef.current !== session) return;
+            if (currentPlaybackRef.current && currentPlaybackRef.current.resumeKey === resumeKey) {
+              currentPlaybackRef.current.currentTime = audioEl.currentTime;
+            }
+          };
+
+          audioEl.onended = () => {
+            if (speechSessionRef.current !== session) return;
+            playStudioPassageAt(
+              passages,
+              passageIdx + 1,
+              session,
+              cardLang,
+              cardKey,
+              voiceId,
+              bundle,
+              bookName,
+              chapter,
+              0
+            );
+          };
+
+          audioEl.onerror = () => {
+            if (speechSessionRef.current !== session) return;
+            fallbackToOsSpeech();
+          };
+
+          await audioEl.play();
+        })
+        .catch((err) => {
+          if (controller.signal.aborted || speechSessionRef.current !== session) return;
+          if (err instanceof DOMException && err.name === 'AbortError') return;
+          fallbackToOsSpeech();
+        });
+    },
+    [speakChunkAt]
+  );
+
+  // Synchronous onClick entry point: unlocks iOS Safari HTML5 audio & SpeechSynthesis immediately
   const handleToggleAudio = useCallback(
     (targetCard?: ShortsCardItem) => {
       const card = targetCard ?? activeCard;
@@ -618,6 +955,228 @@ export function FlashcardFrontPage({
 
       if (isSpeaking && speakingCardKey === card.key) {
         stopSpeech(true);
+        return;
+      }
+
+      const voiceId = selectedVoiceURIRef.current || DEFAULT_STUDIO_VOICE_ID;
+      const useStudio =
+        isStudioVoiceId(voiceId) &&
+        (typeof navigator === 'undefined' || navigator.onLine !== false);
+
+      const cacheKey = `${card.bookSlug}_${card.chapter}_${lang}`;
+      const resumeKey = `${card.key}_${lang}`;
+      const savedResume = pausedResumeByCardRef.current.get(resumeKey);
+      const cachedBundle = bundleCacheRef.current.get(cacheKey);
+      const book = getBookBySlug(card.bookSlug);
+      const bookName = book ? getBookName(book, lang) : card.bookSlug;
+
+      if (useStudio) {
+        const audioEl = getSharedStudioAudioElement();
+        const canInstantResume = Boolean(
+          savedResume &&
+            savedResume.mode === 'studio' &&
+            savedResume.voiceId === voiceId &&
+            savedResume.blobUrl &&
+            audioEl.src === savedResume.blobUrl &&
+            cachedBundle
+        );
+
+        const session = ++speechSessionRef.current;
+        studioAbortRef.current?.abort();
+        studioAbortRef.current = null;
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+          }
+        }
+
+        setIsSpeaking(true);
+        setSpeakingCardKey(card.key);
+
+        if (canInstantResume && savedResume && cachedBundle) {
+          const passages = buildChapterStudioPassages(
+            cachedBundle,
+            bookName,
+            card.chapter,
+            lang,
+            true
+          );
+          const safeIdx =
+            savedResume.chunkIdx >= 0 && savedResume.chunkIdx < passages.length
+              ? savedResume.chunkIdx
+              : 0;
+          const passage = passages[safeIdx];
+          if (passage) {
+            setActiveSpokenVerse(passage.verseStart);
+            setActiveSpokenText(passage.displayWords);
+            currentPlaybackRef.current = {
+              resumeKey,
+              mode: 'studio',
+              voiceId,
+              chunkIdx: safeIdx,
+              currentTime: savedResume.currentTime,
+              blobUrl: savedResume.blobUrl,
+              verse: passage.verseStart,
+              text: passage.displayWords,
+            };
+
+            const nextPassage = passages[safeIdx + 1];
+            if (nextPassage?.text) {
+              void fetchStudioTtsWavUrl(
+                nextPassage.text,
+                getStudioVoiceName(voiceId),
+                lang
+              ).catch(() => undefined);
+            }
+
+            audioEl.playbackRate = Math.min(2, Math.max(0.5, playbackRateRef.current));
+            audioEl.ontimeupdate = () => {
+              if (speechSessionRef.current !== session) return;
+              if (
+                currentPlaybackRef.current &&
+                currentPlaybackRef.current.resumeKey === resumeKey
+              ) {
+                currentPlaybackRef.current.currentTime = audioEl.currentTime;
+              }
+            };
+            audioEl.onended = () => {
+              if (speechSessionRef.current !== session) return;
+              playStudioPassageAt(
+                passages,
+                safeIdx + 1,
+                session,
+                lang,
+                card.key,
+                voiceId,
+                cachedBundle,
+                bookName,
+                card.chapter,
+                0
+              );
+            };
+            audioEl.onerror = () => {
+              if (speechSessionRef.current !== session) return;
+              playStudioPassageAt(
+                passages,
+                safeIdx,
+                session,
+                lang,
+                card.key,
+                voiceId,
+                cachedBundle,
+                bookName,
+                card.chapter,
+                0
+              );
+            };
+
+            try {
+              if (
+                savedResume.currentTime > 0.1 &&
+                (!Number.isFinite(audioEl.duration) ||
+                  savedResume.currentTime < audioEl.duration - 0.25)
+              ) {
+                audioEl.currentTime = savedResume.currentTime;
+              }
+            } catch {
+              // Ignore unseekable position
+            }
+
+            void audioEl.play().catch(() => {
+              playStudioPassageAt(
+                passages,
+                safeIdx,
+                session,
+                lang,
+                card.key,
+                voiceId,
+                cachedBundle,
+                bookName,
+                card.chapter,
+                savedResume.currentTime
+              );
+            });
+            return;
+          }
+        }
+
+        // Synchronous tap-unlock so iOS Safari allows async WAV audio playback once /api/tts returns
+        unlockAudioElementSync(audioEl);
+
+        if (cachedBundle) {
+          const passages = buildChapterStudioPassages(
+            cachedBundle,
+            bookName,
+            card.chapter,
+            lang,
+            true
+          );
+          let startIdx = 0;
+          let resumeTimeSec = 0;
+          if (savedResume) {
+            if (savedResume.mode === 'studio') {
+              startIdx =
+                savedResume.chunkIdx >= 0 && savedResume.chunkIdx < passages.length
+                  ? savedResume.chunkIdx
+                  : 0;
+              resumeTimeSec = savedResume.currentTime;
+            } else {
+              const matched = passages.findIndex((p) => p.verseEnd >= savedResume.verse);
+              startIdx = matched >= 0 ? matched : 0;
+            }
+          }
+          playStudioPassageAt(
+            passages,
+            startIdx,
+            session,
+            lang,
+            card.key,
+            voiceId,
+            cachedBundle,
+            bookName,
+            card.chapter,
+            resumeTimeSec
+          );
+          return;
+        }
+
+        const introLabel = lang.startsWith('zh')
+          ? `${bookName}第${card.chapter}章`
+          : `${bookName} ${card.chapter}`;
+        setActiveSpokenVerse(1);
+        setActiveSpokenText(introLabel);
+
+        void loadChapterBundle(card.bookSlug, card.chapter, lang)
+          .then((bundle) => {
+            bundleCacheRef.current.set(cacheKey, bundle);
+            setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: bundle }));
+            if (speechSessionRef.current !== session) return;
+            const passages = buildChapterStudioPassages(
+              bundle,
+              bookName,
+              card.chapter,
+              lang,
+              true
+            );
+            playStudioPassageAt(
+              passages,
+              0,
+              session,
+              lang,
+              card.key,
+              voiceId,
+              bundle,
+              bookName,
+              card.chapter,
+              0
+            );
+          })
+          .catch(() => {
+            if (speechSessionRef.current === session) {
+              setIsSpeaking(false);
+              setSpeakingCardKey(null);
+            }
+          });
         return;
       }
 
@@ -637,16 +1196,20 @@ export function FlashcardFrontPage({
       setIsSpeaking(true);
       setSpeakingCardKey(card.key);
 
-      const cacheKey = `${card.bookSlug}_${card.chapter}_${lang}`;
-      const resumeKey = `${card.key}_${lang}`;
-      const savedChunkIdx = pausedChunkByCardRef.current.get(resumeKey) ?? 0;
-      const cachedBundle = bundleCacheRef.current.get(cacheKey);
-      const book = getBookBySlug(card.bookSlug);
-      const bookName = book ? getBookName(book, lang) : card.bookSlug;
-
       if (cachedBundle) {
         const chunks = buildChapterSpeechChunks(cachedBundle, bookName, card.chapter, lang, true);
-        const startIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
+        let startIdx = 0;
+        if (savedResume) {
+          if (savedResume.mode === 'os') {
+            startIdx =
+              savedResume.chunkIdx >= 0 && savedResume.chunkIdx < chunks.length
+                ? savedResume.chunkIdx
+                : 0;
+          } else {
+            const matched = chunks.findIndex((c) => c.verse >= savedResume.verse);
+            startIdx = matched >= 0 ? matched : 0;
+          }
+        }
         speakChunkAt(chunks, startIdx, session, lang, card.key);
         return;
       }
@@ -713,7 +1276,7 @@ export function FlashcardFrontPage({
           }
         });
     },
-    [activeCard, isSpeaking, speakingCardKey, lang, speakChunkAt, stopSpeech]
+    [activeCard, isSpeaking, speakingCardKey, lang, playStudioPassageAt, speakChunkAt, stopSpeech]
   );
 
   // Keyboard navigation for Shorts feed
@@ -1262,6 +1825,36 @@ export function FlashcardFrontPage({
                 </select>
               </label>
             </div>
+
+            {/* Voice Selector (Shared Studio Voice & Offline Device Voice) */}
+            {onVoiceURIChange && (
+              <div className="space-y-2 pt-1 border-t border-bible-200/80 dark:border-[#362e29]">
+                <label className="block text-xs font-medium text-bible-500 dark:text-[#9c897c]">
+                  {ui.voiceLabel}
+                  <select
+                    value={
+                      isStudioVoiceId(selectedVoiceURI) || selectedVoiceURI === OS_AUTO_VOICE_ID
+                        ? selectedVoiceURI
+                        : DEFAULT_STUDIO_VOICE_ID
+                    }
+                    onChange={(e) => onVoiceURIChange(e.target.value)}
+                    aria-label={ui.voicePickerAria}
+                    className="mt-1.5 w-full h-11 px-3 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl"
+                  >
+                    <optgroup label={ui.studioVoiceGroupLabel}>
+                      {STUDIO_VOICES.map((name) => (
+                        <option key={name} value={`studio:${name}`}>
+                          {ui.studioVoiceOptionLabel(name)}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label={ui.deviceVoiceGroupLabel}>
+                      <option value={OS_AUTO_VOICE_ID}>{ui.voicePickerAuto}</option>
+                    </optgroup>
+                  </select>
+                </label>
+              </div>
+            )}
 
             {/* Language & Theme */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-bible-200/80 dark:border-[#362e29]">
