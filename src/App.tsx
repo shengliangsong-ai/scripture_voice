@@ -90,6 +90,7 @@ const PREFS_STORAGE_KEY = 'scripture_voice_prefs_v1';
 
 interface StoredPrefs {
   lang?: SupportedLang;
+  chineseScript?: 'zh-CN' | 'zh';
   devotionalLength?: DevotionalLength;
   fontSize?: ReaderFontSize;
   playbackRate?: number;
@@ -205,6 +206,13 @@ export default function App() {
     }
     return DEFAULT_UI_LANGS.includes(initialPrefs.lang as SupportedLang) ? initialPrefs.lang! : 'en';
   });
+  const [chineseScript, setChineseScript] = useState<'zh-CN' | 'zh'>(() => {
+    if (initialUrlSession.lang === 'zh') return 'zh';
+    if (initialUrlSession.lang === 'zh-CN') return 'zh-CN';
+    if (initialPrefs.lang === 'zh') return 'zh';
+    if (initialPrefs.lang === 'zh-CN') return 'zh-CN';
+    return initialPrefs.chineseScript === 'zh' ? 'zh' : 'zh-CN';
+  });
   const [devotionalLength, setDevotionalLength] = useState<DevotionalLength>(() =>
     DEVOTIONAL_LENGTHS.includes(initialPrefs.devotionalLength as DevotionalLength)
       ? initialPrefs.devotionalLength!
@@ -306,11 +314,18 @@ export default function App() {
   }, [isDarkMode]);
 
   useEffect(() => {
+    if (lang === 'zh' || lang === 'zh-CN') {
+      setChineseScript(lang);
+    }
+  }, [lang]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(
         PREFS_STORAGE_KEY,
         JSON.stringify({
           lang,
+          chineseScript,
           devotionalLength,
           fontSize,
           playbackRate,
@@ -323,7 +338,7 @@ export default function App() {
     } catch {
       // Ignore storage quota errors
     }
-  }, [lang, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
+  }, [lang, chineseScript, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
   const [viewMode, setViewMode] = useState<'flashcards' | 'reader'>(() =>
     initialUrlSession.bookSlug ? 'reader' : 'flashcards'
@@ -515,7 +530,19 @@ export default function App() {
     }
   }, [activeBookSlug, activeChapter]);
 
-  const companionLang: SupportedLang = lang === 'en' ? 'zh-CN' : 'en';
+  const handleToggleChineseScript = useCallback(() => {
+    const nextScript: 'zh-CN' | 'zh' = chineseScript === 'zh-CN' ? 'zh' : 'zh-CN';
+    setChineseScript(nextScript);
+    if (lang === 'zh-CN' || lang === 'zh' || !isBilingual) {
+      setLang(nextScript);
+    }
+  }, [chineseScript, lang, isBilingual]);
+
+  const handleTogglePrimaryLanguage = useCallback(() => {
+    setLang((prev) => (prev === 'en' ? chineseScript : 'en'));
+  }, [chineseScript]);
+
+  const companionLang: SupportedLang = lang === 'en' ? chineseScript : 'en';
 
   useEffect(() => {
     if (!isBilingual) {
@@ -1262,8 +1289,11 @@ export default function App() {
     <div id="top" className="min-h-screen flex flex-col">
       <Header
         lang={lang}
+        chineseScript={chineseScript}
         availableLangs={availableLangs}
         onLangChange={setLang}
+        onToggleChineseScript={handleToggleChineseScript}
+        onTogglePrimaryLang={handleTogglePrimaryLanguage}
         devotionalLength={devotionalLength}
         onLengthChange={setDevotionalLength}
         osVoices={matchingOsVoices}
@@ -1314,8 +1344,13 @@ export default function App() {
           <main className="flex-1 min-w-0 overflow-hidden">
             <FlashcardFrontPage
               lang={lang}
+              chineseScript={chineseScript}
               availableLangs={availableLangs}
               onLangChange={setLang}
+              onToggleChineseScript={handleToggleChineseScript}
+              onTogglePrimaryLang={handleTogglePrimaryLanguage}
+              isBilingual={isBilingual}
+              onToggleBilingual={() => setIsBilingual((v) => !v)}
               isDarkMode={isDarkMode}
               onToggleDarkMode={() => setIsDarkMode((v) => !v)}
               activeOsVoice={activeOsVoice}
@@ -1463,6 +1498,7 @@ export default function App() {
                   <PassageReader
                     bundle={bundle}
                     secondaryBundle={secondaryBundle}
+                    chineseScript={chineseScript}
                     isBilingual={isBilingual}
                     onToggleBilingual={() => setIsBilingual((v) => !v)}
                     isLoading={isLoading}

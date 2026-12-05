@@ -56,8 +56,13 @@ interface ChapterSpeechChunk {
 
 interface FlashcardFrontPageProps {
   lang: SupportedLang;
+  chineseScript: 'zh-CN' | 'zh';
   availableLangs?: SupportedLang[];
   onLangChange: (lang: SupportedLang) => void;
+  onToggleChineseScript: () => void;
+  onTogglePrimaryLang: () => void;
+  isBilingual?: boolean;
+  onToggleBilingual?: () => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   activeOsVoice?: SpeechSynthesisVoice | null;
@@ -144,8 +149,13 @@ function buildChapterSpeechChunks(
 
 export function FlashcardFrontPage({
   lang,
+  chineseScript,
   availableLangs = DEFAULT_UI_LANGS,
   onLangChange,
+  onToggleChineseScript,
+  onTogglePrimaryLang,
+  isBilingual = false,
+  onToggleBilingual,
   isDarkMode,
   onToggleDarkMode,
   activeOsVoice,
@@ -429,10 +439,13 @@ export function FlashcardFrontPage({
   }, [deck]);
 
   // Preload active & neighboring chapter bundles (for synchronous iOS speech + words overlay) and artwork
+  const companionLang: SupportedLang = lang === 'en' ? chineseScript : 'en';
+
   useEffect(() => {
     if (!activeCard) return;
     let cancelled = false;
 
+    const langsToPreload: SupportedLang[] = isBilingual ? [lang, companionLang] : [lang];
     const candidateIndices = [safeIndex, safeIndex + 1, safeIndex - 1];
     for (const idx of candidateIndices) {
       if (idx < 0 || idx >= deck.length) continue;
@@ -446,25 +459,27 @@ export function FlashcardFrontPage({
         img.src = target.artworkUrl;
       }
 
-      const cacheKey = `${target.bookSlug}_${target.chapter}_${lang}`;
-      if (!bundleCacheRef.current.has(cacheKey)) {
-        void loadChapterBundle(target.bookSlug, target.chapter, lang)
-          .then((loaded) => {
-            if (cancelled) return;
-            bundleCacheRef.current.set(cacheKey, loaded);
-            setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: loaded }));
-          })
-          .catch(() => undefined);
-      } else {
-        const cached = bundleCacheRef.current.get(cacheKey)!;
-        setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: cached }));
+      for (const targetLang of langsToPreload) {
+        const cacheKey = `${target.bookSlug}_${target.chapter}_${targetLang}`;
+        if (!bundleCacheRef.current.has(cacheKey)) {
+          void loadChapterBundle(target.bookSlug, target.chapter, targetLang)
+            .then((loaded) => {
+              if (cancelled) return;
+              bundleCacheRef.current.set(cacheKey, loaded);
+              setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: loaded }));
+            })
+            .catch(() => undefined);
+        } else {
+          const cached = bundleCacheRef.current.get(cacheKey)!;
+          setLoadedBundles((prev) => (prev[cacheKey] ? prev : { ...prev, [cacheKey]: cached }));
+        }
       }
     }
 
     return () => {
       cancelled = true;
     };
-  }, [safeIndex, activeCard, deck, lang]);
+  }, [safeIndex, activeCard, deck, lang, companionLang, isBilingual]);
 
   // Stop speech cleanly when user scrolls to a different slide or changes language
   useEffect(() => {
@@ -879,20 +894,58 @@ export function FlashcardFrontPage({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCaptions((v) => !v)}
-          aria-pressed={showCaptions}
-          aria-label={ui.flashcards.shortsCaptionsButton}
-          className={`pointer-events-auto inline-flex items-center gap-1.5 min-h-[36px] px-3 text-xs font-medium rounded-xl backdrop-blur-md border transition-colors whitespace-nowrap shrink-0 ${
-            showCaptions
-              ? 'bg-white/95 text-[#1a1614] border-white'
-              : 'bg-black/50 text-white/85 border-white/15 hover:text-white'
-          }`}
-        >
-          <Captions className="w-4 h-4" />
-          <span>{ui.flashcards.shortsCaptionsButton}</span>
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {/* One-Click Simplified / Traditional Chinese Toggle */}
+          <button
+            type="button"
+            onClick={onToggleChineseScript}
+            aria-pressed={chineseScript === 'zh'}
+            aria-label={ui.scriptToggleAria(chineseScript === 'zh')}
+            title={ui.scriptToggleAria(chineseScript === 'zh')}
+            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 text-xs rounded-xl bg-black/50 backdrop-blur-md border border-white/15 text-white/85 hover:text-white transition-colors whitespace-nowrap shrink-0"
+          >
+            <span className={chineseScript === 'zh-CN' ? 'font-bold text-white underline decoration-2 underline-offset-2' : 'text-white/55'}>
+              {ui.scriptSimplifiedShort}
+            </span>
+            <span aria-hidden="true" className="text-white/35">/</span>
+            <span className={chineseScript === 'zh' ? 'font-bold text-white underline decoration-2 underline-offset-2' : 'text-white/55'}>
+              {ui.scriptTraditionalShort}
+            </span>
+          </button>
+
+          {/* One-Click Chinese <-> English Toggle */}
+          <button
+            type="button"
+            onClick={onTogglePrimaryLang}
+            aria-pressed={lang !== 'en'}
+            aria-label={ui.langToggleAria(lang === 'en', chineseScript)}
+            title={ui.langToggleAria(lang === 'en', chineseScript)}
+            className="inline-flex items-center gap-1 min-h-[36px] px-2.5 text-xs font-medium rounded-xl bg-black/50 backdrop-blur-md border border-white/15 text-white hover:bg-black/65 transition-colors whitespace-nowrap shrink-0"
+          >
+            <span className={lang !== 'en' ? 'font-bold text-white' : 'text-white/60'}>
+              {chineseScript === 'zh' ? ui.scriptTraditionalShort : ui.scriptSimplifiedShort}
+            </span>
+            <span aria-hidden="true" className="text-white/35">/</span>
+            <span className={lang === 'en' ? 'font-bold text-white' : 'text-white/60'}>
+              {ui.englishSwitchLabel}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCaptions((v) => !v)}
+            aria-pressed={showCaptions}
+            aria-label={ui.flashcards.shortsCaptionsButton}
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 sm:px-3 text-xs font-medium rounded-xl backdrop-blur-md border transition-colors whitespace-nowrap shrink-0 ${
+              showCaptions
+                ? 'bg-white/95 text-[#1a1614] border-white'
+                : 'bg-black/50 text-white/85 border-white/15 hover:text-white'
+            }`}
+          >
+            <Captions className="w-4 h-4" />
+            <span>{ui.flashcards.shortsCaptionsButton}</span>
+          </button>
+        </div>
       </div>
 
       {/* Empty Deck Fallback */}
@@ -935,6 +988,9 @@ export function FlashcardFrontPage({
             const isThisSpeaking = isSpeaking && speakingCardKey === card.key;
 
             const bundle = loadedBundles[`${card.bookSlug}_${card.chapter}_${lang}`];
+            const companionBundle = isBilingual
+              ? loadedBundles[`${card.bookSlug}_${card.chapter}_${companionLang}`]
+              : undefined;
             const verses = bundle?.scripture.verses ?? [];
             const totalVerses = verses.length;
             const firstVerse = verses[0];
@@ -947,6 +1003,11 @@ export function FlashcardFrontPage({
             const overlayWords = isThisSpeaking
               ? activeSpokenText || firstVerse?.text || ''
               : pausedPreview?.text ?? firstVerse?.text ?? '';
+            const companionOverlayWords = isBilingual
+              ? companionBundle?.scripture.verses.find(
+                  (v) => v.verse === (overlayVerseNum ?? firstVerse?.verse ?? 1)
+                )?.text
+              : undefined;
 
             return (
               <section
@@ -1016,6 +1077,11 @@ export function FlashcardFrontPage({
                           <p className="text-sm leading-snug text-white line-clamp-3">
                             {overlayWords}
                           </p>
+                          {companionOverlayWords && (
+                            <p className="mt-1.5 pt-1.5 border-t border-white/15 text-xs leading-snug text-white/80 line-clamp-2">
+                              {companionOverlayWords}
+                            </p>
+                          )}
                         </div>
                       </div>
                     )}
@@ -1042,6 +1108,11 @@ export function FlashcardFrontPage({
                         <p className="text-[13px] leading-snug text-white line-clamp-3">
                           {overlayWords}
                         </p>
+                        {companionOverlayWords && (
+                          <p className="mt-1 pt-1 border-t border-white/15 text-xs leading-snug text-white/80 line-clamp-2">
+                            {companionOverlayWords}
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1381,27 +1452,75 @@ export function FlashcardFrontPage({
               </div>
             )}
 
-            {/* Language & Theme */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-bible-200/80 dark:border-[#362e29]">
-              <label className="block text-xs font-medium text-bible-500 dark:text-[#9c897c]">
-                {ui.languageLabel}
-                <select
-                  value={lang}
-                  onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                  className="mt-1.5 w-full h-11 px-3 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl"
-                >
-                  {visibleLanguages.map((opt) => (
-                    <option key={opt.code} value={opt.code}>
-                      {opt.nativeLabel}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
+            {/* Language, Simplified/Traditional & Bilingual + Theme */}
+            <div className="space-y-3 pt-1 border-t border-bible-200/80 dark:border-[#362e29]">
               <div className="space-y-1.5">
                 <span className="block text-xs font-medium text-bible-500 dark:text-[#9c897c]">
-                  {isDarkMode ? ui.themeDarkLabel : ui.themeLightLabel}
+                  {ui.languageLabel}
                 </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(
+                    [
+                      { code: 'en', label: 'English' },
+                      { code: 'zh-CN', label: '简体中文' },
+                      { code: 'zh', label: '繁體中文' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      onClick={() => onLangChange(opt.code)}
+                      aria-pressed={lang === opt.code}
+                      className={`min-h-[44px] px-2.5 text-xs font-medium rounded-xl border transition-colors ${
+                        lang === opt.code
+                          ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white font-semibold'
+                          : 'bg-[#FAFAF9] dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {visibleLanguages.some(
+                  (opt) => opt.code !== 'en' && opt.code !== 'zh' && opt.code !== 'zh-CN'
+                ) && (
+                  <select
+                    aria-label={ui.languageLabel}
+                    value={lang}
+                    onChange={(e) => onLangChange(e.target.value as SupportedLang)}
+                    className="mt-1.5 w-full h-11 px-3 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#FAFAF9] dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-xl"
+                  >
+                    {visibleLanguages.map((opt) => (
+                      <option key={opt.code} value={opt.code}>
+                        {opt.nativeLabel}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {onToggleBilingual && (
+                  <button
+                    type="button"
+                    onClick={onToggleBilingual}
+                    aria-pressed={isBilingual}
+                    className={`w-full h-11 px-3 inline-flex items-center justify-center gap-2 text-xs font-medium rounded-xl border transition-colors ${
+                      isBilingual
+                        ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white'
+                        : 'bg-[#FAFAF9] dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-900 dark:text-[#f3ece6]'
+                    }`}
+                  >
+                    <span>
+                      {ui.bilingualButton} ({ui.englishSwitchLabel} +{' '}
+                      {chineseScript === 'zh'
+                        ? ui.scriptTraditionalShort
+                        : ui.scriptSimplifiedShort}
+                      )
+                    </span>
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={onToggleDarkMode}

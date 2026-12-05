@@ -11,8 +11,11 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   lang: SupportedLang;
+  chineseScript: 'zh-CN' | 'zh';
   availableLangs?: SupportedLang[];
   onLangChange: (lang: SupportedLang) => void;
+  onToggleChineseScript: () => void;
+  onTogglePrimaryLang: () => void;
   devotionalLength: DevotionalLength;
   onLengthChange: (len: DevotionalLength) => void;
   osVoices: SpeechSynthesisVoice[];
@@ -36,8 +39,11 @@ interface HeaderProps {
 
 export function Header({
   lang,
+  chineseScript,
   availableLangs = DEFAULT_UI_LANGS,
   onLangChange,
+  onToggleChineseScript,
+  onTogglePrimaryLang,
   devotionalLength,
   onLengthChange,
   osVoices,
@@ -212,23 +218,89 @@ export function Header({
 
           {/* Study Selectors */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="flex items-center gap-1.5 text-xs text-bible-700 dark:text-[#c7b5a8] whitespace-nowrap">
-              <span className="hidden sm:inline font-medium text-bible-500 dark:text-[#9c897c]">
-                {ui.languageLabel}
-              </span>
-              <select
+            {/* One-Click English <-> Chinese (2 options) + Simplified/Traditional Toggle */}
+            <div className="flex items-center gap-1.5">
+              <div
+                role="group"
                 aria-label={ui.languageLabel}
-                value={lang}
-                onChange={(e) => onLangChange(e.target.value as SupportedLang)}
-                className="h-8 pl-2.5 pr-7 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer"
+                className="inline-flex items-center p-0.5 bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md"
               >
-                {visibleLanguages.map((opt) => (
-                  <option key={opt.code} value={opt.code}>
-                    {opt.nativeLabel}
-                  </option>
-                ))}
-              </select>
-            </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (lang !== 'en') onTogglePrimaryLang();
+                  }}
+                  aria-pressed={lang === 'en'}
+                  className={`h-7 px-2.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                    lang === 'en'
+                      ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white font-semibold'
+                      : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
+                  }`}
+                >
+                  {ui.englishSwitchLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (lang === 'en') onTogglePrimaryLang();
+                  }}
+                  aria-pressed={lang === 'zh' || lang === 'zh-CN'}
+                  className={`h-7 px-2.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                    lang === 'zh' || lang === 'zh-CN'
+                      ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white font-semibold'
+                      : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
+                  }`}
+                >
+                  {ui.chineseSwitchLabel}
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={onToggleChineseScript}
+                aria-pressed={chineseScript === 'zh'}
+                aria-label={ui.scriptToggleAria(chineseScript === 'zh')}
+                title={ui.scriptToggleAria(chineseScript === 'zh')}
+                className="inline-flex items-center gap-1 h-8 px-2.5 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md hover:border-bible-400 dark:hover:border-[#63544b] focus-visible:outline-2 focus-visible:outline-bible-700 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span
+                  className={
+                    chineseScript === 'zh-CN'
+                      ? 'font-bold text-bible-900 dark:text-amber-200 underline decoration-2 underline-offset-2'
+                      : 'text-bible-400 dark:text-[#7c6d63]'
+                  }
+                >
+                  {ui.scriptSimplifiedShort}
+                </span>
+                <span aria-hidden="true" className="text-bible-300 dark:text-[#52463e]">/</span>
+                <span
+                  className={
+                    chineseScript === 'zh'
+                      ? 'font-bold text-bible-900 dark:text-amber-200 underline decoration-2 underline-offset-2'
+                      : 'text-bible-400 dark:text-[#7c6d63]'
+                  }
+                >
+                  {ui.scriptTraditionalShort}
+                </span>
+              </button>
+
+              {visibleLanguages.some(
+                (opt) => opt.code !== 'en' && opt.code !== 'zh' && opt.code !== 'zh-CN'
+              ) && (
+                <select
+                  aria-label={ui.languageLabel}
+                  value={lang}
+                  onChange={(e) => onLangChange(e.target.value as SupportedLang)}
+                  className="h-8 pl-2 pr-6 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-white dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] rounded-md"
+                >
+                  {visibleLanguages.map((opt) => (
+                    <option key={opt.code} value={opt.code}>
+                      {opt.nativeLabel}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
 
             <label className="flex items-center gap-1.5 text-xs text-bible-700 dark:text-[#c7b5a8] whitespace-nowrap">
               <span className="hidden sm:inline font-medium text-bible-500 dark:text-[#9c897c]">

@@ -191,7 +191,16 @@ export interface UiStrings {
   playFromVerseAria: (verse: number) => string;
   bilingualButton: string;
   bilingualTooltip: string;
+  bilingualTooltipDynamic: (chineseScript: 'zh-CN' | 'zh') => string;
   bilingualHeaderLabel: (translation: string) => string;
+  chineseSwitchLabel: string;
+  englishSwitchLabel: string;
+  scriptSimplifiedShort: string;
+  scriptTraditionalShort: string;
+  scriptSimplifiedLabel: string;
+  scriptTraditionalLabel: string;
+  scriptToggleAria: (isTraditional: boolean) => string;
+  langToggleAria: (isEnglish: boolean, chineseScript: 'zh-CN' | 'zh') => string;
   audioModeFull: string;
   audioModeScripture: string;
   autoNextLabel: string;
@@ -508,8 +517,26 @@ const EN_STRINGS: UiStrings = {
   bookmarkVerseAria: (verse, saved) => (saved ? `Remove bookmark for verse ${verse}` : `Bookmark verse ${verse}`),
   playFromVerseAria: (verse) => `Play audio from verse ${verse}`,
   bilingualButton: 'Bilingual',
-  bilingualTooltip: 'Compare English & Simplified Chinese side-by-side',
+  bilingualTooltip: 'Compare English & Chinese side-by-side',
+  bilingualTooltipDynamic: (chineseScript) =>
+    chineseScript === 'zh'
+      ? 'Compare English & Traditional Chinese side-by-side'
+      : 'Compare English & Simplified Chinese side-by-side',
   bilingualHeaderLabel: (translation) => `Parallel: ${translation}`,
+  chineseSwitchLabel: '中文',
+  englishSwitchLabel: 'EN',
+  scriptSimplifiedShort: '简',
+  scriptTraditionalShort: '繁',
+  scriptSimplifiedLabel: 'Simplified (简)',
+  scriptTraditionalLabel: 'Traditional (繁)',
+  scriptToggleAria: (isTraditional) =>
+    isTraditional
+      ? 'Switch Chinese script to Simplified (简体)'
+      : 'Switch Chinese script to Traditional (繁體)',
+  langToggleAria: (isEnglish, chineseScript) =>
+    isEnglish
+      ? `Switch primary language to ${chineseScript === 'zh' ? 'Traditional Chinese' : 'Simplified Chinese'}`
+      : 'Switch primary language to English',
   audioModeFull: 'Full Guide',
   audioModeScripture: 'Scripture Only',
   autoNextLabel: 'Auto-Next',
@@ -929,7 +956,19 @@ const ZH_TW_STRINGS: UiStrings = {
   playFromVerseAria: (verse) => `從第 ${verse} 節開始朗讀`,
   bilingualButton: '雙語對照',
   bilingualTooltip: '並排對照英文與中文經文',
+  bilingualTooltipDynamic: (chineseScript) =>
+    chineseScript === 'zh' ? '並排對照英文與繁體中文經文' : '並排對照英文與簡體中文經文',
   bilingualHeaderLabel: (translation) => `對照譯本：${translation}`,
+  chineseSwitchLabel: '中文',
+  englishSwitchLabel: 'EN',
+  scriptSimplifiedShort: '简',
+  scriptTraditionalShort: '繁',
+  scriptSimplifiedLabel: '簡體中文',
+  scriptTraditionalLabel: '繁體中文',
+  scriptToggleAria: (isTraditional) =>
+    isTraditional ? '一鍵切換為簡體中文' : '一鍵切換為繁體中文',
+  langToggleAria: (isEnglish) =>
+    isEnglish ? '切換為中文介面與經文' : '切換為英文介面與經文',
   audioModeFull: '完整導讀',
   audioModeScripture: '僅讀經文',
   autoNextLabel: '連播下一章',
@@ -1349,7 +1388,19 @@ const ZH_CN_STRINGS: UiStrings = {
   playFromVerseAria: (verse) => `从第 ${verse} 节开始朗读`,
   bilingualButton: '中英对照',
   bilingualTooltip: '并排对照中英文经文',
+  bilingualTooltipDynamic: (chineseScript) =>
+    chineseScript === 'zh' ? '并排对照英文与繁体中文经文' : '并排对照英文与简体中文经文',
   bilingualHeaderLabel: (translation) => `对照译本：${translation}`,
+  chineseSwitchLabel: '中文',
+  englishSwitchLabel: 'EN',
+  scriptSimplifiedShort: '简',
+  scriptTraditionalShort: '繁',
+  scriptSimplifiedLabel: '简体中文',
+  scriptTraditionalLabel: '繁体中文',
+  scriptToggleAria: (isTraditional) =>
+    isTraditional ? '一键切换为简体中文' : '一键切换为繁体中文',
+  langToggleAria: (isEnglish) =>
+    isEnglish ? '切换为中文界面与经文' : '切换为英文界面与经文',
   audioModeFull: '完整导读',
   audioModeScripture: '仅读经文',
   autoNextLabel: '连播下一章',

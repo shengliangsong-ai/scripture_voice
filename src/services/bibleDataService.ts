@@ -321,7 +321,17 @@ export function getAvailableLanguagesFromManifest(
       }
     }
   }
-  return active.size > 0 ? Array.from(active) : ['en', 'zh-CN'];
+  if (active.has('zh-CN') && !active.has('zh')) {
+    active.add('zh');
+  }
+  if (active.size === 0) return ['en', 'zh', 'zh-CN'];
+
+  const preferredOrder: SupportedLang[] = ['en', 'zh', 'zh-CN'];
+  const ordered = preferredOrder.filter((l) => active.has(l));
+  for (const l of active) {
+    if (!ordered.includes(l)) ordered.push(l);
+  }
+  return ordered;
 }
 
 export const bibleDataService: BibleDataService = {

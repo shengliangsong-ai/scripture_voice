@@ -45,6 +45,7 @@ import {
 interface PassageReaderProps {
   bundle: LoadedChapterBundle;
   secondaryBundle?: LoadedChapterBundle | null;
+  chineseScript?: 'zh-CN' | 'zh';
   isBilingual: boolean;
   onToggleBilingual: () => void;
   isLoading: boolean;
@@ -86,6 +87,7 @@ const DEVOTIONAL_SIZE_CLASSES: Record<ReaderFontSize, string> = {
 export function PassageReader({
   bundle,
   secondaryBundle,
+  chineseScript = 'zh-CN',
   isBilingual,
   onToggleBilingual,
   isLoading,
@@ -588,7 +590,7 @@ export function PassageReader({
     try {
       const primaryChapters = await loadCompleteBookForExport(scripture.bookSlug, scripture.lang);
       const companionLang =
-        secondaryBundle?.scripture.lang ?? (scripture.lang === 'en' ? 'zh-CN' : 'en');
+        secondaryBundle?.scripture.lang ?? (scripture.lang === 'en' ? chineseScript : 'en');
       const secondaryChapters = isBilingual
         ? await loadCompleteBookForExport(scripture.bookSlug, companionLang).catch(() => undefined)
         : undefined;
@@ -1142,7 +1144,7 @@ export function PassageReader({
               type="button"
               onClick={onToggleBilingual}
               aria-pressed={isBilingual}
-              title={ui.bilingualTooltip}
+              title={ui.bilingualTooltipDynamic(chineseScript)}
               className={`inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium border rounded-md transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-bible-700 ${
                 isBilingual
                   ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
@@ -1150,7 +1152,16 @@ export function PassageReader({
               }`}
             >
               <Languages className={`w-3.5 h-3.5 ${isBilingual ? 'text-white' : 'text-bible-700 dark:text-[#c7b5a8]'}`} />
-              <span>{ui.bilingualButton}</span>
+              <span>
+                {ui.bilingualButton}
+                {isBilingual
+                  ? ` (${ui.englishSwitchLabel}+${
+                      chineseScript === 'zh'
+                        ? ui.scriptTraditionalShort
+                        : ui.scriptSimplifiedShort
+                    })`
+                  : ''}
+              </span>
             </button>
 
             {scripture.verses.length >= 12 && (

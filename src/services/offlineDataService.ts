@@ -32,6 +32,11 @@ import {
   loadManifest,
   withDataVersion,
 } from './bibleDataService';
+import {
+  convertChapterBundleToTraditional,
+  toSimplifiedChinese,
+  toTraditionalChinese,
+} from '../utils/chineseConverter';
 import { requestPersistentStorage } from './studyStorageService';
 
 export {
@@ -120,13 +125,25 @@ export function parseBibleReferenceQuery(
   if (!match) return null;
 
   const bookPart = match[1].trim().toLowerCase();
+  const simplifiedBookPart = toSimplifiedChinese(bookPart);
   const chapterNum = Number.parseInt(match[2], 10);
   const verseNum = match[3] ? Number.parseInt(match[3], 10) : undefined;
 
   if (!Number.isFinite(chapterNum) || chapterNum < 1) return null;
 
-  const foundBook = BIBLE_BOOKS.find((b) =>
-    b.aliases.some((alias) => alias.toLowerCase() === bookPart || alias.toLowerCase().startsWith(bookPart))
+  const foundBook = BIBLE_BOOKS.find(
+    (b) =>
+      b.aliases.some(
+        (alias) =>
+          alias.toLowerCase() === bookPart ||
+          alias.toLowerCase().startsWith(bookPart) ||
+          alias.toLowerCase() === simplifiedBookPart ||
+          alias.toLowerCase().startsWith(simplifiedBookPart)
+      ) ||
+      b.names.zh.toLowerCase() === bookPart ||
+      b.names.zh.toLowerCase().startsWith(bookPart) ||
+      b.names['zh-CN'].toLowerCase() === simplifiedBookPart ||
+      b.names['zh-CN'].toLowerCase().startsWith(simplifiedBookPart)
   );
 
   if (!foundBook || chapterNum > foundBook.chapters) return null;
@@ -134,24 +151,38 @@ export function parseBibleReferenceQuery(
 }
 
 function tokenizeQuery(query: string): string[] {
-  const words = query
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .split(/\s+/)
-    .filter((w) => w.length >= 2);
-
-  const cjkChars = query.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? [];
-  const bigrams: string[] = [];
-  for (let i = 0; i < cjkChars.length - 1; i++) {
-    bigrams.push(cjkChars[i] + cjkChars[i + 1]);
+  const normalizedVariants = [query];
+  if (/\p{Script=Han}/u.test(query)) {
+    const simplified = toSimplifiedChinese(query);
+    if (simplified !== query) normalizedVariants.push(simplified);
   }
-  return Array.from(new Set([...words, ...cjkChars, ...bigrams]));
+
+  const allTokens: string[] = [];
+  for (const variant of normalizedVariants) {
+    const words = variant
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+
+    const cjkChars =
+      variant.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu) ?? [];
+    const bigrams: string[] = [];
+    for (let i = 0; i < cjkChars.length - 1; i++) {
+      bigrams.push(cjkChars[i] + cjkChars[i + 1]);
+    }
+    allTokens.push(...words, ...cjkChars, ...bigrams);
+  }
+
+  return Array.from(new Set(allTokens));
 }
 
 function pickTopicsForLang(topics: string[], lang: SupportedLang): string[] {
   if (lang === 'zh' || lang === 'zh-CN') {
     const hanTopics = topics.filter((t) => /[\p{Script=Han}]/u.test(t));
-    if (hanTopics.length > 0) return hanTopics;
+    if (hanTopics.length > 0) {
+      return lang === 'zh' ? hanTopics.map(toTraditionalChinese) : hanTopics;
+    }
   } else {
     const nonHanTopics = topics.filter((t) => !/[\p{Script=Han}]/u.test(t));
     if (nonHanTopics.length > 0) return nonHanTopics;
@@ -170,21 +201,24 @@ async function findMatchingCjkVerse(
   query: string,
   specificVerse?: number
 ): Promise<{ verse: number; text: string; exact: boolean } | null> {
-  const bookContent = await loadBookContent(bookSlug, lang);
+  const sourceLang: SupportedLang = lang === 'zh' ? 'zh-CN' : lang;
+  const bookContent = await loadBookContent(bookSlug, sourceLang);
   const verses = bookContent?.chapters?.[String(chapter)]?.scripture?.verses;
   if (!verses || verses.length === 0) return null;
 
+  const formatText = (txt: string) => (lang === 'zh' ? toTraditionalChinese(txt) : txt);
+
   if (specificVerse) {
     const found = verses.find((v) => v.verse === specificVerse);
-    if (found) return { verse: found.verse, text: found.text, exact: true };
+    if (found) return { verse: found.verse, text: formatText(found.text), exact: true };
   }
 
-  const normalizedQuery = normalizeSearchText(query);
+  const normalizedQuery = normalizeSearchText(toSimplifiedChinese(query));
   if (!normalizedQuery) return null;
 
   const exactVerse = verses.find((v) => normalizeSearchText(v.text).includes(normalizedQuery));
   if (exactVerse) {
-    return { verse: exactVerse.verse, text: exactVerse.text, exact: true };
+    return { verse: exactVerse.verse, text: formatText(exactVerse.text), exact: true };
   }
 
   const tokens = tokenizeQuery(query);
@@ -204,7 +238,7 @@ async function findMatchingCjkVerse(
     }
   }
 
-  return best ? { verse: best.verse, text: best.text, exact: false } : null;
+  return best ? { verse: best.verse, text: formatText(best.text), exact: false } : null;
 }
 
 async function buildReferenceHit(
@@ -238,6 +272,12 @@ async function buildReferenceHit(
     ? pickTopicsForLang(indexed.topics, lang).slice(0, 3)
     : [ui.unseeded.referenceTopic];
 
+  const indexedSnippet =
+    indexed?.snippet[lang] ??
+    (lang === 'zh' && indexed?.snippet['zh-CN']
+      ? toTraditionalChinese(indexed.snippet['zh-CN'])
+      : undefined);
+
   return {
     bookSlug: refMatch.book.slug,
     chapter: refMatch.chapter,
@@ -246,7 +286,7 @@ async function buildReferenceHit(
     title: ui.unseeded.searchTitle(localizedRef),
     snippet:
       matchedVerse ??
-      indexed?.snippet[lang] ??
+      indexedSnippet ??
       indexed?.snippet.en ??
       ui.unseeded.searchSnippet(localizedRef),
     score: 1000,
@@ -326,8 +366,14 @@ function scoreEntriesBm25(
     if (matchedVerseObj) {
       score += 8.0;
     }
-    const localizedSnippet = doc.snippet[lang] ?? '';
-    if (isCjkLang && localizedSnippet && normalizeSearchText(localizedSnippet).includes(normalizeSearchText(trimmed))) {
+    const rawCjkSnippet =
+      doc.snippet[lang] ?? (lang === 'zh' ? doc.snippet['zh-CN'] : undefined) ?? '';
+    const simplifiedQ = isCjkLang ? toSimplifiedChinese(trimmed) : trimmed;
+    if (
+      isCjkLang &&
+      rawCjkSnippet &&
+      normalizeSearchText(rawCjkSnippet).includes(normalizeSearchText(simplifiedQ))
+    ) {
       score += 8.0;
     }
 
@@ -335,6 +381,11 @@ function scoreEntriesBm25(
       const bookMeta = getBookBySlug(doc.bookSlug);
       const bookName = bookMeta ? getBookName(bookMeta, lang) : doc.reference;
       const fallbackTopics = pickTopicsForLang(doc.topics, lang).slice(0, 2);
+      const localizedSnippet =
+        doc.snippet[lang] ??
+        (lang === 'zh' && doc.snippet['zh-CN']
+          ? toTraditionalChinese(doc.snippet['zh-CN'])
+          : undefined);
       results.push({
         bookSlug: doc.bookSlug,
         chapter: doc.chapter,
@@ -343,7 +394,7 @@ function scoreEntriesBm25(
         title: ui.unseeded.searchTitle(`${bookName} ${doc.chapter}`),
         snippet:
           (!isCjkLang ? matchedVerseObj?.text : undefined) ??
-          doc.snippet[lang] ??
+          localizedSnippet ??
           doc.snippet.en,
         score,
         matchedTopics: matchedTopics.length > 0 ? matchedTopics : fallbackTopics,
@@ -482,21 +533,25 @@ export async function loadChapterBundle(
       const ui = getUiStrings(lang);
 
       try {
-        const bookContent = await loadBookContent(bookSlug, lang);
+        const sourceLang: SupportedLang = lang === 'zh' ? 'zh-CN' : lang;
+        const bookContent = await loadBookContent(bookSlug, sourceLang);
         const chapterData = bookContent?.chapters?.[String(chapter)];
         if (chapterData?.scripture && chapterData?.devotional && chapterData?.lyrics) {
-          const loadedBundle: LoadedChapterBundle = {
-            scripture: chapterData.scripture,
-            devotional: chapterData.devotional,
-            lyrics: chapterData.lyrics,
-            artwork,
-          };
+          const loadedBundle: LoadedChapterBundle =
+            lang === 'zh'
+              ? convertChapterBundleToTraditional({ ...chapterData, artwork }, bookName)
+              : {
+                  scripture: chapterData.scripture,
+                  devotional: chapterData.devotional,
+                  lyrics: chapterData.lyrics,
+                  artwork,
+                };
           chapterBundleCache.set(cacheKey, loadedBundle);
           return loadedBundle;
         }
 
         // Legacy fallback ONLY if per-book content file did not exist
-        if (bookContent === null) {
+        if (bookContent === null && lang !== 'zh') {
           const [bibleRes, devRes, lyricsRes] = await Promise.all([
             fetch(withDataVersion(`/data/bible/${lang}/${key}.json`)),
             fetch(withDataVersion(`/data/devotionals/${lang}/${key}.json`)),
@@ -608,23 +663,32 @@ export async function precacheBookChapters(
     'scripture-books-cache'
   );
 
-  const bookContent = await loadBookContent(bookSlug, lang);
+  const contentLang: SupportedLang = lang === 'zh' ? 'zh-CN' : lang;
+  const bookContent = await loadBookContent(bookSlug, contentLang);
   let cachedCount = 0;
 
   if (bookContent) {
     await cacheFetchUrl(
-      withDataVersion(`/data/content/${encodeURIComponent(lang)}/${encodeURIComponent(bookSlug)}.json`),
+      withDataVersion(`/data/content/${encodeURIComponent(contentLang)}/${encodeURIComponent(bookSlug)}.json`),
       'scripture-data-cache'
     );
+    const traditionalBookName = bookMeta ? getBookName(bookMeta, 'zh') : bookSlug;
     for (const [chKey, chData] of Object.entries(bookContent.chapters)) {
       const chNum = Number.parseInt(chKey, 10) || 1;
       const chapterArt = getChapterArtwork(bookSlug, chNum);
-      chapterBundleCache.set(`${lang}:${bookSlug}_${chKey}`, {
-        scripture: chData.scripture,
-        devotional: chData.devotional,
-        lyrics: chData.lyrics,
-        artwork: chapterArt,
-      });
+      if (lang === 'zh') {
+        chapterBundleCache.set(
+          `${lang}:${bookSlug}_${chKey}`,
+          convertChapterBundleToTraditional({ ...chData, artwork: chapterArt }, traditionalBookName)
+        );
+      } else {
+        chapterBundleCache.set(`${lang}:${bookSlug}_${chKey}`, {
+          scripture: chData.scripture,
+          devotional: chData.devotional,
+          lyrics: chData.lyrics,
+          artwork: chapterArt,
+        });
+      }
       cachedCount += 1;
     }
   } else {
@@ -668,14 +732,22 @@ export async function loadCompleteBookForExport(
 ): Promise<ChapterScripture[]> {
   const bookMeta = getBookBySlug(bookSlug);
   const totalChapters = bookMeta?.chapters ?? 1;
-  const bookContent = await loadBookContent(bookSlug, lang);
+  const contentLang: SupportedLang = lang === 'zh' ? 'zh-CN' : lang;
+  const bookContent = await loadBookContent(bookSlug, contentLang);
 
   if (bookContent && bookContent.chapters) {
+    const traditionalBookName = bookMeta ? getBookName(bookMeta, 'zh') : bookSlug;
     const chapters: ChapterScripture[] = [];
     for (let ch = 1; ch <= totalChapters; ch++) {
       const chData = bookContent.chapters[String(ch)];
       if (chData?.scripture?.verses?.length) {
-        chapters.push(chData.scripture);
+        if (lang === 'zh') {
+          chapters.push(
+            convertChapterBundleToTraditional(chData, traditionalBookName).scripture
+          );
+        } else {
+          chapters.push(chData.scripture);
+        }
       } else {
         const loaded = await loadChapterBundle(bookSlug, ch, lang);
         chapters.push(loaded.scripture);
@@ -734,7 +806,10 @@ export async function precacheEntireBible(
 ): Promise<{ cachedFiles: number; totalFiles: number }> {
   void requestPersistentStorage();
   const manifest = await loadManifest();
-  const targetLangs = langs.length > 0 ? langs : (['en', 'zh-CN'] as SupportedLang[]);
+  const targetLangs = langs.length > 0 ? langs : (['en', 'zh', 'zh-CN'] as SupportedLang[]);
+  const contentFetchLangs = Array.from(
+    new Set(targetLangs.map((l): SupportedLang => (l === 'zh' ? 'zh-CN' : l)))
+  );
 
   const tasks: Array<{ url: string; cacheName: string }> = [
     { url: withDataVersion('/data/books-manifest.json'), cacheName: 'scripture-books-cache' },
@@ -765,7 +840,7 @@ export async function precacheEntireBible(
       cacheName: 'scripture-books-cache',
     });
     tasks.push({ url: `/data/images/books/${slug}.svg`, cacheName: 'scripture-data-cache' });
-    for (const lang of targetLangs) {
+    for (const lang of contentFetchLangs) {
       tasks.push({
         url: withDataVersion(`/data/content/${encodeURIComponent(lang)}/${slug}.json`),
         cacheName: 'scripture-data-cache',
