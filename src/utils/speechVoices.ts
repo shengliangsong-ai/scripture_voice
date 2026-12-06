@@ -16,52 +16,14 @@ export function isIosDevice(): boolean {
   );
 }
 
-let iosSpeakerAudioEl: HTMLAudioElement | null = null;
-let cachedSilentWavDataUri: string | null = null;
-
-function createSilentWavDataUri(): string {
-  if (cachedSilentWavDataUri) return cachedSilentWavDataUri;
-  const sampleRate = 8000;
-  const numSamples = 4000; // 0.5s mono 16-bit PCM silence
-  const dataSize = numSamples * 2;
-  const buffer = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buffer);
-
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  };
-
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
-
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  cachedSilentWavDataUri = `data:audio/wav;base64,${btoa(binary)}`;
-  return cachedSilentWavDataUri;
-}
+let iosAudioCtx: AudioContext | null = null;
 
 /**
- * Forces iOS Safari into AVAudioSessionCategoryPlayback (built-in loudspeaker / auto headphone switch)
- * by playing an inaudible 0-amplitude HTMLAudioElement alongside speechSynthesis.
+ * Configures iOS Safari / Chrome WebKit audio session for speaker playback and primes
+ * Web Audio AudioContext synchronously inside a user tap gesture.
  */
 export function activateIosSpeakerSession(): void {
-  if (typeof window === 'undefined' || typeof Audio === 'undefined' || !isIosDevice()) {
+  if (typeof window === 'undefined' || !isIosDevice()) {
     return;
   }
   try {
@@ -73,34 +35,28 @@ export function activateIosSpeakerSession(): void {
     // Ignore unsupported audioSession
   }
   try {
-    if (!iosSpeakerAudioEl) {
-      const audio = new Audio(createSilentWavDataUri());
-      audio.loop = true;
-      audio.preload = 'auto';
-      audio.muted = false;
-      audio.volume = 1;
-      audio.setAttribute('playsinline', '');
-      audio.setAttribute('webkit-playsinline', '');
-      iosSpeakerAudioEl = audio;
-    }
-    if (iosSpeakerAudioEl.paused) {
-      void iosSpeakerAudioEl.play().catch(() => undefined);
+    const win = window as Window & { webkitAudioContext?: typeof AudioContext };
+    const AudioCtx = window.AudioContext || win.webkitAudioContext;
+    if (AudioCtx) {
+      if (!iosAudioCtx || iosAudioCtx.state === 'closed') {
+        iosAudioCtx = new AudioCtx();
+      }
+      if (iosAudioCtx.state === 'suspended') {
+        void iosAudioCtx.resume().catch(() => undefined);
+      }
+      const silentBuf = iosAudioCtx.createBuffer(1, 1, 22050);
+      const src = iosAudioCtx.createBufferSource();
+      src.buffer = silentBuf;
+      src.connect(iosAudioCtx.destination);
+      src.start(0);
     }
   } catch {
-    // Ignore media bridge errors
+    // Ignore AudioContext priming errors
   }
 }
 
 export function deactivateIosSpeakerSession(): void {
-  if (!iosSpeakerAudioEl) return;
-  try {
-    if (!iosSpeakerAudioEl.paused) {
-      iosSpeakerAudioEl.pause();
-    }
-    iosSpeakerAudioEl.currentTime = 0;
-  } catch {
-    // Ignore cleanup errors
-  }
+  // No persistent media element held open
 }
 
 /**
