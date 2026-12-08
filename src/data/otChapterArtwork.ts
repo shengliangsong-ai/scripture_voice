@@ -967,6 +967,30 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/samuel1_seven_ebenezer_1796579829343.jpg',
     caption: 'Classical Study — Sunbeams Breaking Through Clearing Storm Clouds Over Mizpah’s Ebenezer Memorial Pillar, Uncut Stone Altar & Poured Water Vessel (1 Samuel 7)',
   },
+  '1samuel_8': {
+    url: '/src/assets/images/samuel1_eight_ramah_1796699497501.jpg',
+    caption: 'Classical Study — Cedar Judgment Bench at Ramah With Unrolled Blank Parchment Scroll, Brass Scales, Shepherd’s Staff & Olive Sprig Overlooking Terraced Judean Hills (1 Samuel 8)',
+  },
+  '1samuel_9': {
+    url: '/src/assets/images/samuel1_nine_rooftop_1796699495289.jpg',
+    caption: 'Classical Study — Sunrise Over Ramah’s Limestone Rooftop Terrace With Flatbread, Feast Platter, Polished Olive-Oil Horn, Travel Staff & Stone Steps Toward the City Gate (1 Samuel 9)',
+  },
+  '1samuel_10': {
+    url: '/src/assets/images/samuel1_ten_anointing_1796699497239.jpg',
+    caption: 'Classical Study — Sunlit Judean Hilltop Olive Grove Beside a Horn of Anointing Olive Oil, Three Loaves in a Woven Basket, Wineskin, Wooden Lyre & Tambourine (1 Samuel 10)',
+  },
+  '1samuel_11': {
+    url: '/src/assets/images/samuel1_eleven_jabesh_1796699497641.jpg',
+    caption: 'Classical Study — Morning Sunbeams Over Jordan Valley Date-Palm Groves at Gilgal With Uncut Stone Peace Altar, Twelve Standing Stones, Bronze Trumpets & Olive Boughs (1 Samuel 11)',
+  },
+  '1samuel_12': {
+    url: '/src/assets/images/samuel1_twelve_farewell_1796699498440.jpg',
+    caption: 'Classical Study — Slate Thunderclouds & Rain Pierced by Amber Sunbeams Over Golden Wheat Harvest Fields With Bound Sheaves, Stone Altar Embers & Prophet’s Staff (1 Samuel 12)',
+  },
+  '1samuel_13': {
+    url: '/src/assets/images/samuel1_thirteen_michmash_1796699498501.jpg',
+    caption: 'Classical Study — Dawn Mist Winding Through the Deep Rocky Canyon of Michmash Between Sunlit Amber Crag & Shadowed Cliff Beside Uncut Field-Stone Altar Embers (1 Samuel 13)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -1216,6 +1240,12 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   '1samuel_5': '古典油畫研經圖版 — 晨光照入亞實突石殿穹窗映照安然屹立的純金約櫃與階前碎裂倒塌的偶像石座殘骸顯明耶和華至高權能（撒母耳記上 5）',
   '1samuel_6': '古典油畫研經圖版 — 伯示麥金色麥收山谷大石旁停駐載著純金約櫃與雪松寶匣的新木車以及安息草地的雙頭紅棕乳牛（撒母耳記上 6）',
   '1samuel_7': '古典油畫研經圖版 — 雷雨放晴天光穿雲照耀米斯巴山脊的以便以謝紀念石柱、原石祭壇升起煙雲與傾倒於磐石的水罐見證到如今耶和華都幫助我們（撒母耳記上 7）',
+  '1samuel_8': '古典油畫研經圖版 — 拉瑪高岡雪松木審判長椅上的展開潔白羊皮卷、黃銅天平、牧羊手杖與青翠橄欖枝遠眺猶大梯田群山（撒母耳記上 8）',
+  '1samuel_9': '古典油畫研經圖版 — 拉瑪城石砌屋頂露臺清晨曙光中的無酵餅、筵席銅盤、膏油角瓶、木杖與通往遠方城門的石階（撒母耳記上 9）',
+  '1samuel_10': '古典油畫研經圖版 — 猶大山嶺陽光橄欖林旁的膏油角瓶、編籃中的三個餅、皮袋美酒、木製豎琴與手鼓映照靈感更新（撒母耳記上 10）',
+  '1samuel_11': '古典油畫研經圖版 — 晨光照耀約旦河谷與吉甲椰棗樹林中的原石平安祭壇、青苔立石、銅號角與青翠橄欖枝慶賀堅定國位（撒母耳記上 11）',
+  '1samuel_12': '古典油畫研經圖版 — 烏雲驟雨間琥珀天光破雲照耀麥收時節金色麥田、緊束麥捆、餘燼石壇、先知手杖與橄欖樹（撒母耳記上 12）',
+  '1samuel_13': '古典油畫研經圖版 — 清晨薄霧縈繞密抹深幽險峻峽谷於日照琥珀峭壁與幽藍岩壁之間旁的原石祭壇餘燼與野橄欖叢（撒母耳記上 13）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -1461,4 +1491,10 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   '1samuel_5': '古典油画研经图版 — 晨光照入亚实突石殿穹窗映照安然屹立的纯金约柜与阶前碎裂倒塌的偶像石座残骸显明耶和华至高权能（撒母耳记上 5）',
   '1samuel_6': '古典油画研经图版 — 伯示麦金色麦收山谷大石旁停驻载着纯金约柜与雪松宝匣的新木车以及安息草地的双头红棕乳牛（撒母耳记上 6）',
   '1samuel_7': '古典油画研经图版 — 雷雨放晴天光穿云照耀米斯巴山脊的以便以谢纪念石柱、原石祭坛升起烟云与倾倒于磐石的水罐见证到如今耶和华都帮助我们（撒母耳记上 7）',
+  '1samuel_8': '古典油画研经图版 — 拉玛高冈雪松木审判长椅上的展开洁白羊皮卷、黄铜天平、牧羊手杖与青翠橄榄枝远眺犹大梯田群山（撒母耳记上 8）',
+  '1samuel_9': '古典油画研经图版 — 拉玛城石砌屋顶露台清晨曙光中的无酵饼、筵席铜盘、膏油角瓶、木杖与通往远方城门的石阶（撒母耳记上 9）',
+  '1samuel_10': '古典油画研经图版 — 犹大山岭阳光橄榄林旁的膏油角瓶、编篮中的三个饼、皮袋美酒、木制竖琴与手鼓映照灵感更新（撒母耳记上 10）',
+  '1samuel_11': '古典油画研经图版 — 晨光照耀约旦河谷与吉甲椰枣树林中的原石平安祭坛、青苔立石、铜号角与青翠橄榄枝庆贺坚定国位（撒母耳记上 11）',
+  '1samuel_12': '古典油画研经图版 — 乌云骤雨间琥珀天光破云照耀麦收时节金色麦田、紧束麦捆、余烬石坛、先知手杖与橄榄树（撒母耳记上 12）',
+  '1samuel_13': '古典油画研经图版 — 清晨薄雾萦绕密抹深幽险峻峡谷于日照琥珀峭壁与幽蓝岩壁之间旁的原石祭坛余烬与野橄榄丛（撒母耳记上 13）',
 };
