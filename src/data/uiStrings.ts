@@ -342,6 +342,15 @@ export interface UiStrings {
     exitFullScreenLabel: string;
     enterFullScreenAria: string;
     exitFullScreenAria: string;
+    searchButton: string;
+    searchModalTitle: string;
+    moreMenuButton: string;
+    moreMenuAria: string;
+    viewsSectionLabel: string;
+    toolsSectionLabel: string;
+    noteActionLabel: string;
+    editNoteActionLabel: string;
+    resumedFromBookmark: (ref: string, page?: number) => string;
   };
   flashcards: {
     eyebrow: string;
@@ -817,6 +826,16 @@ const EN_STRINGS: UiStrings = {
     exitFullScreenLabel: 'Exit Full Screen',
     enterFullScreenAria: 'Enter full screen reading view',
     exitFullScreenAria: 'Exit full screen reading view',
+    searchButton: 'Search',
+    searchModalTitle: 'Offline Bible Search',
+    moreMenuButton: 'Views & Tools',
+    moreMenuAria: 'Open views, study tools, and narrator voice menu',
+    viewsSectionLabel: 'Switch Reading View',
+    toolsSectionLabel: 'Offline Study Tools',
+    noteActionLabel: 'Note',
+    editNoteActionLabel: 'Edit Note',
+    resumedFromBookmark: (ref, page) =>
+      page && page > 1 ? `Picked up at ${ref} · p. ${page}` : `Picked up at ${ref}`,
   },
   flashcards: {
     eyebrow: 'Interactive Study Deck',
@@ -1285,6 +1304,16 @@ const ZH_TW_STRINGS: UiStrings = {
     exitFullScreenLabel: '結束全螢幕',
     enterFullScreenAria: '進入全螢幕閱讀',
     exitFullScreenAria: '結束全螢幕閱讀',
+    searchButton: '搜尋',
+    searchModalTitle: '離線聖經全文搜尋',
+    moreMenuButton: '功能與切換',
+    moreMenuAria: '開啟檢視切換、研經工具與朗讀聲線選單',
+    viewsSectionLabel: '切換閱讀模式',
+    toolsSectionLabel: '離線研經工具',
+    noteActionLabel: '筆記',
+    editNoteActionLabel: '編輯筆記',
+    resumedFromBookmark: (ref, page) =>
+      page && page > 1 ? `接續書籤位置：${ref} · 第 ${page} 頁` : `接續書籤位置：${ref}`,
   },
   flashcards: {
     eyebrow: '互動式研經閃卡',
@@ -1753,6 +1782,16 @@ const ZH_CN_STRINGS: UiStrings = {
     exitFullScreenLabel: '退出全屏',
     enterFullScreenAria: '进入全屏阅读',
     exitFullScreenAria: '退出全屏阅读',
+    searchButton: '搜索',
+    searchModalTitle: '离线圣经全文搜索',
+    moreMenuButton: '功能与切换',
+    moreMenuAria: '打开视图切换、研经工具与朗读声线菜单',
+    viewsSectionLabel: '切换阅读模式',
+    toolsSectionLabel: '离线研经工具',
+    noteActionLabel: '笔记',
+    editNoteActionLabel: '编辑笔记',
+    resumedFromBookmark: (ref, page) =>
+      page && page > 1 ? `接续书签位置：${ref} · 第 ${page} 页` : `接续书签位置：${ref}`,
   },
   flashcards: {
     eyebrow: '互动式研经闪卡',

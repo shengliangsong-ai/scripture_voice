@@ -193,6 +193,7 @@ function readStoredLastSession(): LastSessionState | null {
     bookSlug: parsed.bookSlug,
     chapter: parsed.chapter,
     verse: typeof parsed.verse === 'number' ? parsed.verse : undefined,
+    bookPage: typeof parsed.bookPage === 'number' && parsed.bookPage >= 0 ? parsed.bookPage : undefined,
     lang: parsed.lang ?? 'en',
     reference: parsed.reference ?? `${parsed.bookSlug} ${parsed.chapter}`,
     updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : Date.now(),
@@ -201,6 +202,7 @@ function readStoredLastSession(): LastSessionState | null {
 
 export default function App() {
   const [initialUrlSession] = useState(() => parseChapterSessionFromUrl());
+  const [initialSavedSession] = useState<LastSessionState | null>(() => readStoredLastSession());
   const [initialPrefs] = useState<StoredPrefs>(() => readStoredPrefs());
   const [availableLangs, setAvailableLangs] = useState<SupportedLang[]>(DEFAULT_UI_LANGS);
   const [lang, setLang] = useState<SupportedLang>(() => {
@@ -343,6 +345,11 @@ export default function App() {
     }
   }, [lang, chineseScript, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
+  const shouldAutoRestoreBookSession =
+    !initialUrlSession.bookSlug &&
+    !initialUrlSession.view &&
+    Boolean(initialSavedSession && getBookBySlug(initialSavedSession.bookSlug));
+
   const [viewMode, setViewMode] = useState<'flashcards' | 'reader' | 'book'>(() => {
     if (initialUrlSession.view === 'flashcards') return 'flashcards';
     if (initialUrlSession.view === 'reader') return 'reader';
@@ -350,15 +357,53 @@ export default function App() {
     return initialUrlSession.bookSlug ? 'reader' : 'book';
   });
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
-    () => initialUrlSession.bookSlug ?? 'john'
+    () =>
+      initialUrlSession.bookSlug ??
+      (shouldAutoRestoreBookSession && initialSavedSession ? initialSavedSession.bookSlug : 'john')
   );
   const [activeChapter, setActiveChapter] = useState<number>(
-    () => initialUrlSession.chapter ?? 3
+    () =>
+      initialUrlSession.chapter ??
+      (shouldAutoRestoreBookSession && initialSavedSession ? initialSavedSession.chapter : 3)
   );
   const [highlightVerse, setHighlightVerse] = useState<number | undefined>(
     () => initialUrlSession.verse
   );
   const [spokenVerse, setSpokenVerse] = useState<number | undefined>(undefined);
+  const [bookTargetPage, setBookTargetPage] = useState<{
+    bookSlug: string;
+    chapter: number;
+    page: number;
+    nonce: number;
+  } | null>(() =>
+    shouldAutoRestoreBookSession && initialSavedSession && (initialSavedSession.bookPage ?? 0) > 0
+      ? {
+          bookSlug: initialSavedSession.bookSlug,
+          chapter: initialSavedSession.chapter,
+          page: initialSavedSession.bookPage ?? 0,
+          nonce: 1,
+        }
+      : null
+  );
+  const [bookResumeNotice, setBookResumeNotice] = useState<{
+    bookSlug: string;
+    chapter: number;
+    page: number;
+    reference: string;
+  } | null>(() => {
+    if (!shouldAutoRestoreBookSession || !initialSavedSession) return null;
+    const isNonDefault =
+      initialSavedSession.bookSlug !== 'john' ||
+      initialSavedSession.chapter !== 3 ||
+      (initialSavedSession.bookPage ?? 0) > 0;
+    if (!isNonDefault) return null;
+    return {
+      bookSlug: initialSavedSession.bookSlug,
+      chapter: initialSavedSession.chapter,
+      page: (initialSavedSession.bookPage ?? 0) + 1,
+      reference: initialSavedSession.reference,
+    };
+  });
 
   const [bundle, setBundle] = useState<LoadedChapterBundle | null>(null);
   const [secondaryBundle, setSecondaryBundle] = useState<LoadedChapterBundle | null>(null);
@@ -409,10 +454,12 @@ export default function App() {
   );
   const [streak, setStreak] = useState<StudyStreakState>(() => readStoredStreak());
   const [resumeCandidate, setResumeCandidate] = useState<LastSessionState | null>(() => {
-    if (initialUrlSession.bookSlug) return null;
-    const saved = readStoredLastSession();
+    if (initialUrlSession.bookSlug || shouldAutoRestoreBookSession) return null;
+    const saved = initialSavedSession;
     if (!saved) return null;
-    if (saved.bookSlug === 'john' && saved.chapter === 3 && !saved.verse) return null;
+    if (saved.bookSlug === 'john' && saved.chapter === 3 && !saved.verse && !(saved.bookPage ?? 0)) {
+      return null;
+    }
     return saved;
   });
 
@@ -439,10 +486,12 @@ export default function App() {
       if (hydrated.streak) setStreak(hydrated.streak);
       if (
         !initialUrlSession.bookSlug &&
+        !shouldAutoRestoreBookSession &&
         hydrated.lastSession &&
         (hydrated.lastSession.bookSlug !== 'john' ||
           hydrated.lastSession.chapter !== 3 ||
-          Boolean(hydrated.lastSession.verse))
+          Boolean(hydrated.lastSession.verse) ||
+          (hydrated.lastSession.bookPage ?? 0) > 0)
       ) {
         setResumeCandidate((prev) => prev ?? hydrated.lastSession ?? null);
       }
@@ -450,7 +499,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [initialUrlSession.bookSlug]);
+  }, [initialUrlSession.bookSlug, shouldAutoRestoreBookSession]);
 
   const recordHistory = useCallback(
     (bookSlug: string, chapter: number, activeLang: SupportedLang, verse?: number) => {
@@ -484,16 +533,41 @@ export default function App() {
         return next;
       });
 
+      const existingLast = readStoredLastSession();
+      const preservedBookPage =
+        existingLast &&
+        existingLast.bookSlug === bookSlug &&
+        existingLast.chapter === chapter
+          ? existingLast.bookPage
+          : undefined;
+
       void saveStudyKey<LastSessionState>('lastSession', {
         bookSlug,
         chapter,
         verse,
+        bookPage: preservedBookPage,
         lang: activeLang,
         reference: ref,
         updatedAt: Date.now(),
       });
     },
     []
+  );
+
+  const handleBookPageChange = useCallback(
+    (bookSlug: string, chapter: number, pageIndex: number) => {
+      const book = getBookBySlug(bookSlug);
+      const ref = `${book ? getBookName(book, lang) : bookSlug} ${chapter}`;
+      void saveStudyKey<LastSessionState>('lastSession', {
+        bookSlug,
+        chapter,
+        bookPage: Math.max(0, pageIndex),
+        lang,
+        reference: ref,
+        updatedAt: Date.now(),
+      });
+    },
+    [lang]
   );
 
   useEffect(() => {
@@ -1491,6 +1565,7 @@ export default function App() {
               onToggleChineseScript={handleToggleChineseScript}
               activeBookSlug={activeBookSlug}
               activeChapter={activeChapter}
+              highlightVerse={highlightVerse}
               fontSize={fontSize}
               onFontSizeChange={setFontSize}
               isDarkMode={isDarkMode}
@@ -1499,6 +1574,10 @@ export default function App() {
               onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
               onToggleBookmarkVerse={handleToggleBookmarkVerse}
               verseHighlights={activeVerseHighlights}
+              onSetVerseHighlight={handleSetVerseHighlight}
+              verseNotes={activeVerseNotes}
+              onSaveVerseNote={handleSaveVerseNote}
+              onDeleteVerseNote={handleDeleteVerseNote}
               activeSpokenVerse={spokenVerse}
               isAudioPlaying={Boolean(activeAudio) && isAudioPlaying}
               isAudioActive={Boolean(activeAudio)}
@@ -1506,9 +1585,48 @@ export default function App() {
               onTogglePlayAudio={() =>
                 window.dispatchEvent(new CustomEvent('scripture-voice:toggle-play'))
               }
-              onSelectChapter={(slug, ch) => navigateToChapter(slug, ch, undefined, 'book')}
+              onSelectChapter={(slug, ch) => {
+                setBookResumeNotice(null);
+                navigateToChapter(slug, ch, undefined, 'book');
+              }}
+              onJumpToPassage={(slug, ch, verse) => {
+                setBookResumeNotice(null);
+                navigateToChapter(slug, ch, verse, 'book');
+              }}
+              initialBookPage={bookTargetPage}
+              bookResumeNotice={bookResumeNotice}
+              onDismissBookResumeNotice={() => setBookResumeNotice(null)}
+              resumeCandidate={resumeCandidate}
+              onResumeSession={(target) => {
+                setResumeCandidate(null);
+                setBookResumeNotice(null);
+                setLang(target.lang);
+                if (typeof target.bookPage === 'number' && target.bookPage > 0) {
+                  setBookTargetPage({
+                    bookSlug: target.bookSlug,
+                    chapter: target.chapter,
+                    page: target.bookPage,
+                    nonce: Date.now(),
+                  });
+                }
+                navigateToChapter(target.bookSlug, target.chapter, target.verse, 'book');
+              }}
+              onDismissResumeCandidate={() => setResumeCandidate(null)}
+              onBookPageChange={handleBookPageChange}
+              osVoices={matchingOsVoices.length > 0 ? matchingOsVoices : allOsVoices}
+              selectedVoiceURI={selectedVoiceURI}
+              autoVoiceName={autoOsVoice?.name}
+              onVoiceURIChange={handleVoiceURIChange}
+              onOpenFlashcards={openFlashcardsFrontPage}
               onOpenStudyReader={openReaderView}
               onOpenIndex={handleOpenIndexFromFlashcards}
+              onOpenGallery={() => setIsGalleryOpen(true)}
+              onOpenReadingPlans={() => setIsReadingPlansOpen(true)}
+              onOpenHistory={() => {
+                setStudyLibraryTab(bookmarks.length > 0 && history.length === 0 ? 'bookmarks' : 'history');
+                setIsHistoryOpen(true);
+              }}
+              libraryCount={bookmarks.length + notes.length}
               isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
             />
           </main>

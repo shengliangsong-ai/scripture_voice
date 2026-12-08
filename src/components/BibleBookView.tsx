@@ -1,20 +1,31 @@
 import {
+  ArrowRight,
   BookOpen,
   BookOpenText,
   Bookmark,
+  CalendarCheck,
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Compass,
+  Highlighter,
+  Image as ImageIcon,
+  Layers,
+  Library,
   List,
   Maximize2,
   Minimize2,
   Moon,
   Pause,
   Play,
+  Search,
   Square,
+  StickyNote,
   Sun,
+  Trash2,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import {
   PointerEvent as ReactPointerEvent,
@@ -36,10 +47,15 @@ import { getUiStrings } from '../data/uiStrings';
 import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
 import {
   BibleVerse,
+  HighlightColor,
+  LastSessionState,
   ReaderFontSize,
   SupportedLang,
   VerseHighlight,
+  VerseNote,
 } from '../types/scripture';
+import { OS_AUTO_VOICE_ID, isAutoOsVoice } from '../utils/speechVoices';
+import { SearchBar } from './SearchBar';
 
 export type BookPaperTheme = 'parchment' | 'linen' | 'night';
 
@@ -54,6 +70,7 @@ interface BibleBookViewProps {
   onToggleChineseScript: () => void;
   activeBookSlug: string;
   activeChapter: number;
+  highlightVerse?: number;
   fontSize: ReaderFontSize;
   onFontSizeChange: (size: ReaderFontSize) => void;
   isDarkMode: boolean;
@@ -62,14 +79,38 @@ interface BibleBookViewProps {
   onToggleChapterBookmark: (bookSlug: string, chapter: number) => void;
   onToggleBookmarkVerse: (verse: { verse: number; text: string }) => void;
   verseHighlights: Record<number, VerseHighlight>;
+  onSetVerseHighlight: (
+    verse: { verse: number; text: string },
+    color: HighlightColor | null
+  ) => void;
+  verseNotes: Record<number, VerseNote>;
+  onSaveVerseNote: (verse: { verse: number; text: string }, note: string) => void;
+  onDeleteVerseNote: (verseNumber: number) => void;
   activeSpokenVerse?: number;
   isAudioPlaying?: boolean;
   isAudioActive?: boolean;
   onPlayPodcast: (startVerse?: number) => void;
   onTogglePlayAudio: () => void;
   onSelectChapter: (bookSlug: string, chapter: number) => void;
+  onJumpToPassage?: (bookSlug: string, chapter: number, verse?: number) => void;
+  initialBookPage?: { bookSlug: string; chapter: number; page: number; nonce: number } | null;
+  bookResumeNotice?: { bookSlug: string; chapter: number; page: number; reference: string } | null;
+  onDismissBookResumeNotice?: () => void;
+  resumeCandidate?: LastSessionState | null;
+  onResumeSession?: (target: LastSessionState) => void;
+  onDismissResumeCandidate?: () => void;
+  onBookPageChange?: (bookSlug: string, chapter: number, pageIndex: number) => void;
+  osVoices?: SpeechSynthesisVoice[];
+  selectedVoiceURI?: string;
+  autoVoiceName?: string;
+  onVoiceURIChange?: (voiceURI: string) => void;
+  onOpenFlashcards: () => void;
   onOpenStudyReader: () => void;
   onOpenIndex: () => void;
+  onOpenGallery: () => void;
+  onOpenReadingPlans: () => void;
+  onOpenHistory: () => void;
+  libraryCount?: number;
   isModalOpen?: boolean;
 }
 
@@ -268,6 +309,7 @@ export function BibleBookView({
   onToggleChineseScript,
   activeBookSlug,
   activeChapter,
+  highlightVerse,
   fontSize,
   onFontSizeChange,
   isDarkMode,
@@ -276,14 +318,35 @@ export function BibleBookView({
   onToggleChapterBookmark,
   onToggleBookmarkVerse,
   verseHighlights,
+  onSetVerseHighlight,
+  verseNotes,
+  onSaveVerseNote,
+  onDeleteVerseNote,
   activeSpokenVerse,
   isAudioPlaying = false,
   isAudioActive = false,
   onPlayPodcast,
   onTogglePlayAudio,
   onSelectChapter,
+  onJumpToPassage,
+  initialBookPage,
+  bookResumeNotice,
+  onDismissBookResumeNotice,
+  resumeCandidate,
+  onResumeSession,
+  onDismissResumeCandidate,
+  onBookPageChange,
+  osVoices = [],
+  selectedVoiceURI = OS_AUTO_VOICE_ID,
+  autoVoiceName,
+  onVoiceURIChange,
+  onOpenFlashcards,
   onOpenStudyReader,
   onOpenIndex,
+  onOpenGallery,
+  onOpenReadingPlans,
+  onOpenHistory,
+  libraryCount = 0,
   isModalOpen = false,
 }: BibleBookViewProps) {
   const ui = getUiStrings(lang);
@@ -328,9 +391,16 @@ export function BibleBookView({
   const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
   const [artLoadErrorMap, setArtLoadErrorMap] = useState<Record<string, boolean>>({});
   const [isFullScreen, setIsFullScreen] = useState<boolean>(true);
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
+  const [editingNoteVerse, setEditingNoteVerse] = useState<{ verse: number; text: string } | null>(
+    null
+  );
+  const [noteDraft, setNoteDraft] = useState<string>('');
 
   // Measurement state
   const bookRootRef = useRef<HTMLDivElement | null>(null);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
   const enteredNativeFsRef = useRef<boolean>(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageSlotRef = useRef<HTMLDivElement | null>(null);
@@ -342,9 +412,11 @@ export function BibleBookView({
     height: 520,
   });
 
-  // Track landing page when moving across chapters ('start' vs 'end')
+  // Track landing page when moving across chapters ('start' vs 'end') or resuming a saved bookmark
   const pendingLandingRef = useRef<'start' | 'end'>('start');
   const lastChapterKeyRef = useRef<string>('');
+  const consumedPageNonceRef = useRef<number>(0);
+  const lastJumpVerseKeyRef = useRef<string>('');
   const animFrameRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
@@ -419,6 +491,15 @@ export function BibleBookView({
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
 
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const t = window.setTimeout(() => {
+      const input = document.querySelector<HTMLInputElement>('[data-search-input="true"]');
+      input?.focus();
+    }, 40);
+    return () => window.clearTimeout(t);
+  }, [isSearchOpen]);
+
   const toggleFullScreen = useCallback(() => {
     setIsFullScreen((prev) => {
       const next = !prev;
@@ -463,9 +544,23 @@ export function BibleBookView({
     return () => ro.disconnect();
   }, [isSpread, isFullScreen, viewportWidth, viewportHeight]);
 
+  // Close Views & Tools dropdown when clicking outside
+  useEffect(() => {
+    if (!isMoreMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [isMoreMenuOpen]);
+
   // Compute responsive book frame height optimized for iPad & desktop reading without scrolling
+  const hasResumePill = Boolean(bookResumeNotice || resumeCandidate);
   const bookHeightPx = useMemo(() => {
     const audioOffset = isAudioActive ? 68 : 0;
+    const resumeOffset = hasResumePill ? 36 : 0;
     const chromeOffset =
       (isFullScreen
         ? viewportWidth >= 1024
@@ -473,11 +568,13 @@ export function BibleBookView({
           : 132
         : viewportWidth >= 1024
           ? 196
-          : 210) + audioOffset;
+          : 210) +
+      audioOffset +
+      resumeOffset;
     const maxCap = isFullScreen ? 860 : 720;
     const available = viewportHeight - chromeOffset;
     return Math.max(400, Math.min(maxCap, available));
-  }, [viewportHeight, viewportWidth, isFullScreen, isAudioActive]);
+  }, [viewportHeight, viewportWidth, isFullScreen, isAudioActive, hasResumePill]);
 
   // Prefetch adjacent chapters (previous and next) for instant continuous page flips
   const prevTarget = useMemo(
@@ -645,7 +742,39 @@ export function BibleBookView({
       : '';
     const changedChapter = chapterKey && chapterKey !== lastChapterKeyRef.current;
 
-    if (changedChapter) {
+    const jumpKey =
+      bundle && highlightVerse
+        ? `${bundle.scripture.bookSlug}_${bundle.scripture.chapter}_${highlightVerse}`
+        : '';
+    const shouldJumpVerse = Boolean(jumpKey && jumpKey !== lastJumpVerseKeyRef.current);
+
+    const shouldApplyInitialPage = Boolean(
+      bundle &&
+        initialBookPage &&
+        initialBookPage.bookSlug === bundle.scripture.bookSlug &&
+        initialBookPage.chapter === bundle.scripture.chapter &&
+        initialBookPage.nonce !== consumedPageNonceRef.current &&
+        computed.length > 0
+    );
+
+    if (shouldJumpVerse && computed.length > 0) {
+      lastChapterKeyRef.current = chapterKey;
+      lastJumpVerseKeyRef.current = jumpKey;
+      const vIdx = computed.findIndex((p) => p.verses.some((v) => v.verse === highlightVerse));
+      const targetStart =
+        vIdx >= 0 ? (isSpread ? Math.floor(vIdx / 2) * 2 : vIdx) : 0;
+      setCurrentSpreadStart(targetStart);
+      pendingLandingRef.current = 'start';
+    } else if (shouldApplyInitialPage && initialBookPage) {
+      lastChapterKeyRef.current = chapterKey;
+      consumedPageNonceRef.current = initialBookPage.nonce;
+      const maxStart = isSpread
+        ? Math.floor((computed.length - 1) / 2) * 2
+        : computed.length - 1;
+      const clamped = Math.min(Math.max(0, initialBookPage.page), maxStart);
+      setCurrentSpreadStart(isSpread ? Math.floor(clamped / 2) * 2 : clamped);
+      pendingLandingRef.current = 'start';
+    } else if (changedChapter) {
       lastChapterKeyRef.current = chapterKey;
       if (pendingLandingRef.current === 'end' && computed.length > 0) {
         const lastStart = isSpread
@@ -667,7 +796,16 @@ export function BibleBookView({
         return isSpread ? Math.floor(clamped / 2) * 2 : clamped;
       });
     }
-  }, [bundle, secondaryVerseMap, fontSize, slotMetrics, isSpread, computePagesFromMeasurer]);
+  }, [
+    bundle,
+    secondaryVerseMap,
+    fontSize,
+    slotMetrics,
+    isSpread,
+    highlightVerse,
+    initialBookPage,
+    computePagesFromMeasurer,
+  ]);
 
   // Repaginate preloaded adjacent chapters for seamless cross-chapter 3D page turns
   useLayoutEffect(() => {
@@ -711,9 +849,19 @@ export function BibleBookView({
         onSelectChapter(prevTarget.bookSlug, prevTarget.chapter);
       } else {
         setCurrentSpreadStart(state.targetSpread);
+        onDismissBookResumeNotice?.();
+        onBookPageChange?.(activeBookSlug, activeChapter, state.targetSpread);
       }
     },
-    [nextTarget, prevTarget, onSelectChapter]
+    [
+      nextTarget,
+      prevTarget,
+      onSelectChapter,
+      onDismissBookResumeNotice,
+      onBookPageChange,
+      activeBookSlug,
+      activeChapter,
+    ]
   );
 
   const animateFlipTo = useCallback(
@@ -851,24 +999,50 @@ export function BibleBookView({
   const triggerFlipRef = useRef<((dir: 'next' | 'prev', target?: number) => void) | null>(null);
   triggerFlipRef.current = triggerFlip;
 
-  // Keyboard ArrowLeft / ArrowRight / PageUp / PageDown inside Book View
+  // Keyboard ArrowLeft / ArrowRight / PageUp / PageDown / Search / Esc / F inside Book View
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isModalOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (e.key === 'Escape') {
+        if (editingNoteVerse) {
+          e.preventDefault();
+          setEditingNoteVerse(null);
+          return;
+        }
+        if (isSearchOpen) {
+          e.preventDefault();
+          setIsSearchOpen(false);
+          return;
+        }
+        if (isMoreMenuOpen) {
+          e.preventDefault();
+          setIsMoreMenuOpen(false);
+          return;
+        }
+        if (isFullScreen && !isModalOpen) {
+          e.preventDefault();
+          toggleFullScreen();
+        }
+        return;
+      }
+
+      if (isModalOpen || isSearchOpen || editingNoteVerse !== null) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
-      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+      if (e.key === '/') {
+        e.preventDefault();
+        setIsMoreMenuOpen(false);
+        setIsSearchOpen(true);
+      } else if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         triggerFlip('next');
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         triggerFlip('prev');
-      } else if (e.key === 'Escape' && isFullScreen) {
-        e.preventDefault();
-        toggleFullScreen();
       } else if (e.key === 'f' || e.key === 'F') {
         e.preventDefault();
         toggleFullScreen();
@@ -876,7 +1050,15 @@ export function BibleBookView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isModalOpen, triggerFlip, isFullScreen, toggleFullScreen]);
+  }, [
+    isModalOpen,
+    isSearchOpen,
+    isMoreMenuOpen,
+    editingNoteVerse,
+    triggerFlip,
+    isFullScreen,
+    toggleFullScreen,
+  ]);
 
   // Interactive finger / pointer drag-to-flip physics
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -1125,7 +1307,10 @@ export function BibleBookView({
               {page.verses.map((v, vIdx) => {
                 const isFirstVerseInChapter = page.isOpener && vIdx === 0 && v.verse === 1;
                 const isHighlighted = bIsCurrentChapter ? verseHighlights[v.verse] : undefined;
+                const savedNote = bIsCurrentChapter ? verseNotes[v.verse] : undefined;
                 const isBookmarked = bIsCurrentChapter && bookmarkedVerses.has(v.verse);
+                const isSearchHit =
+                  bIsCurrentChapter && highlightVerse === v.verse;
                 const isSpoken =
                   bIsCurrentChapter && isAudioActive && activeSpokenVerse === v.verse;
                 const isSelected = bIsCurrentChapter && selectedVerseNum === v.verse;
@@ -1135,9 +1320,11 @@ export function BibleBookView({
                   ? `${theme.activeVerseBg} ring-1 ring-amber-500/40 rounded px-1 -mx-1`
                   : isHighlighted
                     ? `${HIGHLIGHT_INLINE_BG[paperTheme][isHighlighted.color]} rounded px-1 -mx-1`
-                    : isSelected
-                      ? 'bg-current/[0.045] rounded px-1 -mx-1'
-                      : '';
+                    : isSearchHit
+                      ? 'bg-amber-200/35 dark:bg-amber-700/25 ring-1 ring-amber-500/35 rounded px-1 -mx-1'
+                      : isSelected
+                        ? 'bg-current/[0.045] rounded px-1 -mx-1'
+                        : '';
 
                 // Drop cap formatting for English prose on Verse 1; crisp numeral styling for CJK
                 const isCjkText = lang === 'zh' || lang === 'zh-CN';
@@ -1179,6 +1366,22 @@ export function BibleBookView({
                           aria-hidden="true"
                         />
                       )}
+                      {savedNote && (
+                        <button
+                          type="button"
+                          data-no-flip="true"
+                          title={savedNote.note}
+                          aria-label={ui.noteVerseAria(v.verse, true)}
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setNoteDraft(savedNote.note);
+                            setEditingNoteVerse(v);
+                          }}
+                          className={`inline-flex items-center justify-center ml-1.5 align-baseline ${theme.textVerseNum} hover:opacity-80`}
+                        >
+                          <StickyNote className="w-3 h-3 fill-current/15" />
+                        </button>
+                      )}
                     </p>
 
                     {compText && (
@@ -1191,7 +1394,7 @@ export function BibleBookView({
                     {isSelected && (
                       <div
                         data-no-flip="true"
-                        className={`mt-1.5 mb-1 flex items-center gap-2 py-1 px-2 rounded border ${theme.hairline} ${theme.pageSecondaryBg} text-[11px] font-sans`}
+                        className={`mt-1.5 mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-1.5 px-2.5 rounded-md border ${theme.hairline} ${theme.pageSecondaryBg} text-[11px] font-sans`}
                       >
                         <button
                           type="button"
@@ -1204,9 +1407,81 @@ export function BibleBookView({
                           <Play className="w-3 h-3" />
                           <span>{ui.bookView.listenButton}</span>
                         </button>
+
                         <span aria-hidden="true" className={theme.textMuted}>
                           ·
                         </span>
+
+                        {/* Inline 3-color offline highlighter */}
+                        <div
+                          className="inline-flex items-center gap-1.5"
+                          role="group"
+                          aria-label={ui.highlightVerseAria(v.verse)}
+                        >
+                          <Highlighter className={`w-3 h-3 ${theme.textMuted}`} />
+                          {(['amber', 'sage', 'sky'] as const).map((color) => {
+                            const swatch =
+                              color === 'amber'
+                                ? 'bg-amber-300 border-amber-500'
+                                : color === 'sage'
+                                  ? 'bg-emerald-300 border-emerald-500'
+                                  : 'bg-sky-300 border-sky-500';
+                            const active = isHighlighted?.color === color;
+                            return (
+                              <button
+                                key={color}
+                                type="button"
+                                aria-label={ui.highlightColors[color]}
+                                title={ui.highlightColors[color]}
+                                onClick={(ev) => {
+                                  ev.stopPropagation();
+                                  onSetVerseHighlight(v, active ? null : color);
+                                }}
+                                className={`w-4 h-4 rounded-full border transition-transform hover:scale-110 ${swatch} ${
+                                  active ? 'ring-2 ring-bible-800 dark:ring-amber-200 ring-offset-1' : ''
+                                }`}
+                              />
+                            );
+                          })}
+                          {isHighlighted && (
+                            <button
+                              type="button"
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                onSetVerseHighlight(v, null);
+                              }}
+                              className={`text-[10.5px] font-medium hover:underline ${theme.textMuted}`}
+                            >
+                              {ui.clearHighlightLabel}
+                            </button>
+                          )}
+                        </div>
+
+                        <span aria-hidden="true" className={theme.textMuted}>
+                          ·
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            setNoteDraft(savedNote?.note ?? '');
+                            setEditingNoteVerse(v);
+                          }}
+                          className={`inline-flex items-center gap-1 font-medium hover:underline ${theme.textMain}`}
+                        >
+                          <StickyNote className="w-3 h-3" />
+                          <span>
+                            {savedNote
+                              ? ui.bookView.editNoteActionLabel
+                              : ui.bookView.noteActionLabel}
+                          </span>
+                        </button>
+
+                        <span aria-hidden="true" className={theme.textMuted}>
+                          ·
+                        </span>
+
                         <button
                           type="button"
                           onClick={(ev) => {
@@ -1215,7 +1490,7 @@ export function BibleBookView({
                           }}
                           className={`inline-flex items-center gap-1 font-medium hover:underline ${theme.textMain}`}
                         >
-                          <Bookmark className="w-3 h-3" />
+                          <Bookmark className={`w-3 h-3 ${isBookmarked ? 'fill-current text-[#a02f2f]' : ''}`} />
                           <span>
                             {isBookmarked
                               ? ui.flashcards.shortsSavedButton
@@ -1777,6 +2052,149 @@ export function BibleBookView({
 
           <button
             type="button"
+            onClick={() => {
+              setIsMoreMenuOpen(false);
+              setIsSearchOpen(true);
+            }}
+            aria-label={ui.bookView.searchButton}
+            title={`${ui.bookView.searchButton} (/)`}
+            className="inline-flex items-center gap-1.5 h-9 px-2.5 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] hover:border-bible-400 dark:hover:border-[#63544b] rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{ui.bookView.searchButton}</span>
+          </button>
+
+          {/* Compact Views, Offline Study Tools & Narrator Voice Popover */}
+          <div ref={moreMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsMoreMenuOpen((v) => !v)}
+              aria-expanded={isMoreMenuOpen}
+              aria-label={ui.bookView.moreMenuAria}
+              title={ui.bookView.moreMenuAria}
+              className={`inline-flex items-center gap-1.5 h-9 px-2.5 border rounded-lg text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                isMoreMenuOpen
+                  ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white border-bible-800 dark:border-[#7c5c4c]'
+                  : 'bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border-bible-200 dark:border-[#3c332d] hover:border-bible-400 dark:hover:border-[#63544b]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{ui.bookView.moreMenuButton}</span>
+            </button>
+
+            {isMoreMenuOpen && (
+              <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white dark:bg-[#1f1a17] border border-bible-200 dark:border-[#3c332d] shadow-2xl p-3 z-50 space-y-3 text-xs text-bible-900 dark:text-[#f3ece6]">
+                <div className="space-y-1">
+                  <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
+                    {ui.bookView.viewsSectionLabel}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      if (isFullScreen) toggleFullScreen();
+                      onOpenStudyReader();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
+                  >
+                    <BookOpenText className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.bookView.studyViewButton}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      if (isFullScreen) toggleFullScreen();
+                      onOpenFlashcards();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
+                  >
+                    <Layers className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.nav.flashcards}</span>
+                  </button>
+                </div>
+
+                <div className="border-t border-bible-100 dark:border-[#302823] pt-2.5 space-y-1">
+                  <p className="px-2 text-[10px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
+                    {ui.bookView.toolsSectionLabel}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      onOpenGallery();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
+                  >
+                    <ImageIcon className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.nav.gallery}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      onOpenReadingPlans();
+                    }}
+                    className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
+                  >
+                    <CalendarCheck className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
+                    <span>{ui.nav.plans}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMoreMenuOpen(false);
+                      onOpenHistory();
+                    }}
+                    className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Library className="w-4 h-4 text-bible-700 dark:text-[#c7b5a8]" />
+                      <span>{ui.nav.library}</span>
+                    </span>
+                    {libraryCount > 0 && (
+                      <span className="text-[11px] tabular-nums text-bible-500 dark:text-[#9c897c]">
+                        {libraryCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+
+                {onVoiceURIChange && (
+                  <div className="border-t border-bible-100 dark:border-[#302823] pt-2.5 px-1 space-y-1.5">
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-bible-500 dark:text-[#9c897c]">
+                      {ui.narratorLabel}
+                    </label>
+                    <select
+                      aria-label={ui.voicePickerAria}
+                      value={
+                        isAutoOsVoice(selectedVoiceURI) ||
+                        osVoices.some((v) => v.voiceURI === selectedVoiceURI)
+                          ? isAutoOsVoice(selectedVoiceURI)
+                            ? OS_AUTO_VOICE_ID
+                            : selectedVoiceURI
+                          : OS_AUTO_VOICE_ID
+                      }
+                      onChange={(e) => onVoiceURIChange(e.target.value)}
+                      className="w-full h-8 pl-2 pr-6 text-xs font-medium text-bible-900 dark:text-[#f3ece6] bg-[#faf7f2] dark:bg-[#2a231f] border border-bible-200 dark:border-[#3c332d] rounded-md truncate cursor-pointer"
+                    >
+                      <option value={OS_AUTO_VOICE_ID}>
+                        {autoVoiceName ? `${ui.voicePickerAuto} · ${autoVoiceName}` : ui.voicePickerAuto}
+                      </option>
+                      {osVoices.map((v) => (
+                        <option key={v.voiceURI} value={v.voiceURI}>
+                          {v.name} ({v.lang})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
             onClick={toggleFullScreen}
             aria-label={isFullScreen ? ui.bookView.exitFullScreenAria : ui.bookView.enterFullScreenAria}
             title={isFullScreen ? ui.bookView.exitFullScreenLabel : ui.bookView.enterFullScreenLabel}
@@ -1809,6 +2227,70 @@ export function BibleBookView({
           )}
         </div>
       </div>
+
+      {/* Ribbon Bookmark Resume Pill (Pick Up Where You Left Off) */}
+      {(resumeCandidate || bookResumeNotice) && (
+        <div
+          className={`${
+            isFullScreen ? 'max-w-[1320px]' : 'max-w-[1140px]'
+          } w-full mx-auto mb-2 flex items-center justify-center`}
+        >
+          {resumeCandidate && onResumeSession ? (
+            <div className="inline-flex items-center gap-2.5 px-3 py-1 rounded-lg bg-white/90 dark:bg-[#241f1c]/95 border border-bible-200 dark:border-[#3c332d] shadow-xs text-xs">
+              <span className="inline-block w-2 h-3 bg-[#992b2b] rounded-b-[1px]" aria-hidden="true" />
+              <span className="text-bible-600 dark:text-[#a99889]">{ui.continueReadingPrefix}</span>
+              <span className="font-display font-semibold text-bible-900 dark:text-[#f3ece6]">
+                {(() => {
+                  const b = getBookBySlug(resumeCandidate.bookSlug);
+                  const base = `${b ? getBookName(b, lang) : resumeCandidate.bookSlug} ${resumeCandidate.chapter}`;
+                  return typeof resumeCandidate.bookPage === 'number' && resumeCandidate.bookPage > 0
+                    ? `${base} · p. ${resumeCandidate.bookPage + 1}`
+                    : base;
+                })()}
+              </span>
+              <button
+                type="button"
+                onClick={() => onResumeSession(resumeCandidate)}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white font-medium cursor-pointer"
+              >
+                <span>{ui.resumeReadingButton}</span>
+                <ArrowRight className="w-3 h-3" />
+              </button>
+              {onDismissResumeCandidate && (
+                <button
+                  type="button"
+                  onClick={onDismissResumeCandidate}
+                  aria-label={ui.dismissBannerAria}
+                  className="p-0.5 rounded text-bible-500 hover:text-bible-900 dark:hover:text-[#f3ece6] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : bookResumeNotice ? (
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-white/90 dark:bg-[#241f1c]/95 border border-bible-200 dark:border-[#3c332d] shadow-xs text-xs text-bible-800 dark:text-[#e3d7cd]">
+              <span className="inline-block w-2 h-3 bg-[#992b2b] rounded-b-[1px]" aria-hidden="true" />
+              <span className="font-medium">
+                {(() => {
+                  const b = getBookBySlug(bookResumeNotice.bookSlug);
+                  const localRef = `${b ? getBookName(b, lang) : bookResumeNotice.bookSlug} ${bookResumeNotice.chapter}`;
+                  return ui.bookView.resumedFromBookmark(localRef, bookResumeNotice.page);
+                })()}
+              </span>
+              {onDismissBookResumeNotice && (
+                <button
+                  type="button"
+                  onClick={onDismissBookResumeNotice}
+                  aria-label={ui.dismissBannerAria}
+                  className="p-0.5 rounded text-bible-500 hover:text-bible-900 dark:hover:text-[#f3ece6] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {/* Physical Bound Bible Stage (iPad-scale 2-page spread or 1-page volume) */}
       <div className="flex-1 flex items-center justify-center my-auto">
@@ -2251,6 +2733,129 @@ export function BibleBookView({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Offline Bible Search Modal inside Book View */}
+      {isSearchOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={ui.bookView.searchModalTitle}
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-black/55 backdrop-blur-xs"
+          onClick={() => setIsSearchOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-[#fbf8f3] dark:bg-[#1b1714] border border-bible-200 dark:border-[#3c332d] rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="font-display text-sm font-semibold text-bible-900 dark:text-[#f3ece6]">
+                {ui.bookView.searchModalTitle}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsSearchOpen(false)}
+                aria-label={ui.clearSearchAria}
+                className="p-1.5 rounded-lg text-bible-600 dark:text-[#a99889] hover:bg-bible-100 dark:hover:bg-[#2d2622] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <SearchBar
+              lang={lang}
+              activeBookSlug={activeBookSlug}
+              onSelectResult={(slug, ch, verse) => {
+                setIsSearchOpen(false);
+                if (onJumpToPassage) {
+                  onJumpToPassage(slug, ch, verse);
+                } else {
+                  onSelectChapter(slug, ch);
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Offline Margin Study Note Editor Modal */}
+      {editingNoteVerse && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={ui.noteVerseAria(editingNoteVerse.verse, Boolean(verseNotes[editingNoteVerse.verse]))}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-xs"
+          onClick={() => setEditingNoteVerse(null)}
+        >
+          <div
+            className={`w-full max-w-md rounded-2xl border ${theme.hairline} ${theme.pageBg} shadow-2xl p-5 space-y-3.5`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className={`text-xs font-semibold uppercase tracking-wider ${theme.headerText}`}>
+                {ui.personalNoteLabel} · {localizedBookName} {activeChapter}:{editingNoteVerse.verse}
+              </p>
+              <button
+                type="button"
+                onClick={() => setEditingNoteVerse(null)}
+                aria-label={ui.cancelNoteButton}
+                className={`p-1 rounded-md ${theme.textMuted} hover:opacity-80 cursor-pointer`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className={`font-serif italic text-xs leading-relaxed border-l-2 pl-2.5 ${theme.hairline} ${theme.textMuted}`}>
+              {editingNoteVerse.text}
+            </p>
+
+            <textarea
+              autoFocus
+              rows={4}
+              value={noteDraft}
+              onChange={(e) => setNoteDraft(e.target.value)}
+              placeholder={ui.notePlaceholder}
+              className={`w-full p-3 text-sm font-sans rounded-lg border ${theme.hairline} ${theme.pageSecondaryBg} ${theme.textMain} focus-visible:outline-2 focus-visible:outline-amber-700`}
+            />
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div>
+                {verseNotes[editingNoteVerse.verse] && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDeleteVerseNote(editingNoteVerse.verse);
+                      setEditingNoteVerse(null);
+                    }}
+                    className="inline-flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{ui.deleteNoteButton}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setEditingNoteVerse(null)}
+                  className={`h-8 px-3 rounded-md text-xs font-medium border ${theme.hairline} ${theme.textMain} cursor-pointer`}
+                >
+                  {ui.cancelNoteButton}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSaveVerseNote(editingNoteVerse, noteDraft);
+                    setEditingNoteVerse(null);
+                  }}
+                  className="h-8 px-3.5 rounded-md text-xs font-semibold bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white cursor-pointer"
+                >
+                  {ui.saveNoteButton}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

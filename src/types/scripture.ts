@@ -201,6 +201,7 @@ export interface LastSessionState {
   bookSlug: string;
   chapter: number;
   verse?: number;
+  bookPage?: number;
   lang: SupportedLang;
   reference: string;
   updatedAt: number;
