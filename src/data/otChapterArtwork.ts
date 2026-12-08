@@ -991,6 +991,126 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/samuel1_thirteen_michmash_1796699498501.jpg',
     caption: 'Classical Study — Dawn Mist Winding Through the Deep Rocky Canyon of Michmash Between Sunlit Amber Crag & Shadowed Cliff Beside Uncut Field-Stone Altar Embers (1 Samuel 13)',
   },
+  '1samuel_14': {
+    url: '/src/assets/images/samuel1_fourteen_honeycomb_1796699672230.jpg',
+    caption: 'Classical Study — Morning Sun Over the Two Towering Cliffs of Michmash Gorge With Golden Wild Honeycomb, Bramble Blossoms, Shepherd’s Staff & Field-Stone Altar (1 Samuel 14)',
+  },
+  '1samuel_15': {
+    url: '/src/assets/images/samuel1_fifteen_gilgal_1796699673078.jpg',
+    caption: 'Classical Study — Dawn Light Over Terraced Hills of Gilgal With Stone Altar Smoke, Torn Royal Purple Cloth, Polished Olive-Oil Horn & Fresh Olive Branch (1 Samuel 15)',
+  },
+  '1samuel_16': {
+    url: '/src/assets/images/samuel1_sixteen_bethlehem_1796699672458.jpg',
+    caption: 'Classical Study — Golden Afternoon Light Over Bethlehem Olive Terraces With Carved Ten-Stringed Shepherd Lyre, Anointing Oil Horn, Shepherd Crook & White Fleece (1 Samuel 16)',
+  },
+  '1samuel_17': {
+    url: '/src/assets/images/samuel1_seventeen_elah_1796699673143.jpg',
+    caption: 'Classical Study — Crisp Morning Over the Valley of Elah With Clear Stony Brook, Five Smooth River Pebbles, Woven Leather Sling, Pouch & Shepherd’s Staff (1 Samuel 17)',
+  },
+  '1samuel_18': {
+    url: '/src/assets/images/samuel1_eighteen_covenant_1796699673429.jpg',
+    caption: 'Classical Study — Sunlit Stone Courtyard Arch With Royal Blue Cloak, Braided Belt, Bow & Quiver, Wooden Lyre & Intertwined Olive Branches of Covenant (1 Samuel 18)',
+  },
+  '1samuel_19': {
+    url: '/src/assets/images/samuel1_nineteen_naioth_1796699674152.jpg',
+    caption: 'Classical Study — Rose-Gold Sunrise Across a Misty Judean Valley Toward Ramah Seen From an Open Casement Sill With Knotted Rope, Lit Oil Lamp & Wooden Lyre (1 Samuel 19)',
+  },
+  '1samuel_20': {
+    url: '/src/assets/images/samuel1_twenty_ezel_1796699747843.jpg',
+    caption: 'Classical Study — Golden Sunset Meadow Beside the Landmark Stone Ezel With Wooden Bow, Leather Quiver, Feathered Arrows & Two Olive Sprigs of Faithful Covenant Peace (1 Samuel 20)',
+  },
+  '1samuel_21': {
+    url: '/src/assets/images/samuel1_twentyone_nob_1796699747414.jpg',
+    caption: 'Classical Study — Sunlit Stone Courtyard Doorway of Nob With Five Golden Loaves of Consecrated Bread on Clean Linen, Folded Priest’s Ephod, Lit Oil Lamp & Travel Staff (1 Samuel 21)',
+  },
+  '1samuel_22': {
+    url: '/src/assets/images/samuel1_twentytwo_adullam_1796699748974.jpg',
+    caption: 'Classical Study — Morning Sunbeams Into the Limestone Cave of Adullam Overlooking Misty Judean Valleys With Glowing Brass Lamp, Preserved Linen Ephod & Cedar Lyre (1 Samuel 22)',
+  },
+  '1samuel_23': {
+    url: '/src/assets/images/samuel1_twentythree_ziph_1796699748479.jpg',
+    caption: 'Classical Study — Crisp Morning Over Keilah’s Threshing Floors & Oak Woodlands of Ziph With Harvest Basket of Golden Wheat, Folded Linen Ephod, Staff & Dewy Oak Leaves (1 Samuel 23)',
+  },
+  '1samuel_24': {
+    url: '/src/assets/images/samuel1_twentyfour_engedi_1796699748977.jpg',
+    caption: 'Classical Study — Sunlit Limestone Oasis Falls of En-gedi & Cave Ledge With Cut Corner of Royal Purple Woolen Cloth, Shepherd’s Staff & Fresh Olive Sprigs of Mercy (1 Samuel 24)',
+  },
+  '1samuel_25': {
+    url: '/src/assets/images/samuel1_twentyfive_carmel_1796699749697.jpg',
+    caption: 'Classical Study — Peaceful Judean Pastures of Carmel With Distant Flocks, Peace-Offering Baskets of Hearth Loaves, Raisins, Fig Cakes, Terracotta Wine Jars & Olive Branch (1 Samuel 25)',
+  },
+  '1samuel_26': {
+    url: '/src/assets/images/samuel1_twentysix_hachilah_1796699846305.jpg',
+    caption: 'Classical Study — Quiet Dawn Over the Hill of Hachilah Above Misty Valleys With Upright Bronze-Tipped Spear, Terracotta Water Jug & Olive Sprigs of Mercy (1 Samuel 26)',
+  },
+  '1samuel_27': {
+    url: '/src/assets/images/samuel1_twentyseven_ziklag_1796699846764.jpg',
+    caption: 'Classical Study — Warm Afternoon Sunlight Over the Hilltown of Ziklag on the Negev Frontier With Folded Shepherd’s Cloak, Travel Staff & Sealed Leather Scroll (1 Samuel 27)',
+  },
+  '1samuel_28': {
+    url: '/src/assets/images/samuel1_twentyeight_gilboa_1796699846857.jpg',
+    caption: 'Classical Study — Twilight Clouds Over Mount Gilboa Softening Toward Dawn Beside a Glowing Clay Oil Lamp, Unleavened Flatbread on Linen & Quiet Olive Twig (1 Samuel 28)',
+  },
+  '1samuel_29': {
+    url: '/src/assets/images/samuel1_twentynine_jezreel_1796699847197.jpg',
+    caption: 'Classical Study — Crisp Morning Sunlight Over the Plain of Jezreel & Clear Bubbling Spring With Wild Poppies, Southern Road, Water Jar & Shepherd’s Staff (1 Samuel 29)',
+  },
+  '1samuel_30': {
+    url: '/src/assets/images/samuel1_thirty_besor_1796699848532.jpg',
+    caption: 'Classical Study — Peaceful Brook Besor With Equally Shared Harvest Baskets of Wheat Grain, Barley Loaves, Fig Cakes, Water Flasks & Folded White Linen Ephod (1 Samuel 30)',
+  },
+  '1samuel_31': {
+    url: '/src/assets/images/samuel1_thirtyone_jabesh_1796699849101.jpg',
+    caption: 'Classical Study — Golden Twilight at Jabesh-gilead Beneath an Ancient Tamarisk Tree Overlooking Mount Gilboa With Limestone Memorial Cairn, Lilies & Olive Wreath (1 Samuel 31)',
+  },
+  '2samuel_1': {
+    url: '/src/assets/images/samuel2_one_lament_1796699938357.jpg',
+    caption: 'Classical Study — Amber Sunset Mist Over Mount Gilboa With Carved Wooden Bow, Shepherd’s Lyre, Plain Gold Circlet, Engraved Bronze Armlet & White Mountain Lilies (2 Samuel 1)',
+  },
+  '2samuel_2': {
+    url: '/src/assets/images/samuel2_two_hebron_1796699939367.jpg',
+    caption: 'Classical Study — Morning Sunlight Over Ancient Hebron With Luminous Horn of Golden Anointing Oil, Hammered Gold Circlet, Wooden Staff & Flourishing Olive Boughs (2 Samuel 2)',
+  },
+  '2samuel_3': {
+    url: '/src/assets/images/samuel2_three_covenant_1796699940095.jpg',
+    caption: 'Classical Study — Sunlit Limestone Colonnade Overlooking Hebron Valleys With Hearth Loaves, Bronze Chalice of Wine, Folded Linen & Blossoming Almond-Olive Branches (2 Samuel 3)',
+  },
+  '2samuel_4': {
+    url: '/src/assets/images/samuel2_four_pool_1796699939055.jpg',
+    caption: 'Classical Study — Serene Dawn Reflecting Across the Stone-Rimmed Pool of Hebron Framed by Cypress Trees With Balanced Brass Scales, Folded Linen & Olive Twig (2 Samuel 4)',
+  },
+  '2samuel_5': {
+    url: '/src/assets/images/samuel2_five_zion_1796699940655.jpg',
+    caption: 'Classical Study — Golden Sunbeams Over Mount Zion Stronghold & Rustling Balsam Groves With Carved Cedar Lyre, Royal Purple-Blue Linen & Thriving Olive Boughs (2 Samuel 5)',
+  },
+  '2samuel_6': {
+    url: '/src/assets/images/samuel2_six_ark_zion_1796699940774.jpg',
+    caption: 'Classical Study — Sunlit Jerusalem Plaza Before the Sanctuary Tent With the Pure Gold Ark of the Covenant, Ten-Stringed Lyre, Brass Cymbals, Loaves & Festive Olive Wreaths (2 Samuel 6)',
+  },
+  '2samuel_7': {
+    url: '/src/assets/images/samuel2_seven_covenant_1796700108104.jpg',
+    caption: 'Classical Study — Cedar-Arched Gallery Overlooking the Sanctuary Tent in Jerusalem With Shepherd’s Staff, Hammered Gold Crown, Unrolled Blank Scroll, Lit Brass Lamp & Olive Branch (2 Samuel 7)',
+  },
+  '2samuel_8': {
+    url: '/src/assets/images/samuel2_eight_treasures_1796700106925.jpg',
+    caption: 'Classical Study — Sunlit Limestone Courtyard Table in Jerusalem Draped in White Linen With Dedicated Gold & Silver Vessels, Bronze Bowls, Balanced Brass Scales & Olive Boughs (2 Samuel 8)',
+  },
+  '2samuel_9': {
+    url: '/src/assets/images/samuel2_nine_table_1796700108965.jpg',
+    caption: 'Classical Study — Sunlit Arched Royal Dining Hall Overlooking Judean Hills With White-Linen Table of Loaves, Pomegranates, Silver Cups & Olive Branch Beside Welcoming Chairs (2 Samuel 9)',
+  },
+  '2samuel_10': {
+    url: '/src/assets/images/samuel2_ten_jordan_1796700109259.jpg',
+    caption: 'Classical Study — Crisp Morning Over the Green Jordan Valley & Jericho Palm Groves From a Mossy Hillside With Bronze Trumpets, Round Shield, Poppies & Olive Trees (2 Samuel 10)',
+  },
+  '2samuel_11': {
+    url: '/src/assets/images/samuel2_eleven_rooftop_1796700109405.jpg',
+    caption: 'Classical Study — Indigo Twilight Over Ancient Jerusalem’s Limestone Rooftops Under Darkening Clouds With Unlit Bronze Lantern, Wax-Sealed Letter & Olive Branch on Parapet (2 Samuel 11)',
+  },
+  '2samuel_12': {
+    url: '/src/assets/images/samuel2_twelve_ewe_lamb_1796700109668.jpg',
+    caption: 'Classical Study — Sunbeams Breaking Through Parting Rain Clouds Onto a Quiet Judean Meadow With Resting White Ewe Lamb, Clay Cup, Hearth Loaf, Hyssop, Lilies & Alabaster Oil Jar (2 Samuel 12)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -1246,6 +1366,36 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   '1samuel_11': '古典油畫研經圖版 — 晨光照耀約旦河谷與吉甲椰棗樹林中的原石平安祭壇、青苔立石、銅號角與青翠橄欖枝慶賀堅定國位（撒母耳記上 11）',
   '1samuel_12': '古典油畫研經圖版 — 烏雲驟雨間琥珀天光破雲照耀麥收時節金色麥田、緊束麥捆、餘燼石壇、先知手杖與橄欖樹（撒母耳記上 12）',
   '1samuel_13': '古典油畫研經圖版 — 清晨薄霧縈繞密抹深幽險峻峽谷於日照琥珀峭壁與幽藍岩壁之間旁的原石祭壇餘燼與野橄欖叢（撒母耳記上 13）',
+  '1samuel_14': '古典油畫研經圖版 — 晨光照耀密抹雙峰峭壁峽谷、樹林岩石上滴落琥珀甘蜜的金黃蜂房、牧羊杖與原石築壇（撒母耳記上 14）',
+  '1samuel_15': '古典油畫研經圖版 — 吉甲黎明山丘與約旦棕櫚谷旁冒煙的原石祭壇、撕裂的皇家紫袍衣襟、膏油角瓶與青翠橄欖枝顯明聽命勝於獻祭（撒母耳記上 15）',
+  '1samuel_16': '古典油畫研經圖版 — 伯利恆金色暮暉橄欖梯田前石臺上的十弦牧羊豎琴、盈滿金黃膏油的牛角瓶、牧羊杖與潔白羊毛（撒母耳記上 16）',
+  '1samuel_17': '古典油畫研經圖版 — 以拉谷清晨晴光下清澈溪水旁的五塊光滑圓潤溪石、編織皮製甩石機弦、牧童皮囊與木杖（撒母耳記上 17）',
+  '1samuel_18': '古典油畫研經圖版 — 陽光石拱門庭院木臺上整齊折放的皇家藍袍、編織腰帶、弓箭囊袋、十弦豎琴與相交青翠橄欖枝見證立約忠誠（撒母耳記上 18）',
+  '1samuel_19': '古典油畫研經圖版 — 拂曉窗臺垂下的麻繩結、微亮陶油燈與木製豎琴遠眺薄霧山谷對岸晨光中的拉瑪拿約聖山橄欖園（撒母耳記上 19）',
+  '1samuel_20': '古典油畫研經圖版 — 夕陽金色草場畔的以實石碑、木製長弓箭囊、落於草地的羽箭與兩枝青翠橄欖葉見證忠誠之約（撒母耳記上 20）',
+  '1samuel_21': '古典油畫研經圖版 — 挪伯聖所陽光石拱門旁雪松木桌上以潔白細麻布襯托的五個金黃聖餅、摺疊細麻以弗得、陶油燈與手杖（撒母耳記上 21）',
+  '1samuel_22': '古典油畫研經圖版 — 晨曦照入亞杜蘭石灰岩洞穴遠眺猶大薄霧山谷、石臺上的微亮銅油燈、妥善保全的潔白祭司以弗得與雪松豎琴（撒母耳記上 22）',
+  '1samuel_23': '古典油畫研經圖版 — 清晨晴光照耀基伊拉石造禾場與西弗橡樹林、石臺上盛滿金黃麥粒的編籃、摺疊以弗得麻衣、手杖與帶露橡葉（撒母耳記上 23）',
+  '1samuel_24': '古典油畫研經圖版 — 隱基底陽光瀑布清潭與洞穴岩臺上割下的皇家紫色衣襟、牧羊木杖與象徵憐憫寬恕的青翠橄欖枝（撒母耳記上 24）',
+  '1samuel_25': '古典油畫研經圖版 — 猶大迦密山麓暮色青翠牧場遠羊群前的和好禮物烤餅籃、葡萄乾、無花果餅、陶酒壇與和平橄欖枝（撒母耳記上 25）',
+  '1samuel_26': '古典油畫研經圖版 — 哈基拉山嶺靜謐黎明薄霧山谷前豎立的銅頭長槍、陶水壺與象徵憐憫克制的青翠橄欖枝（撒母耳記上 26）',
+  '1samuel_27': '古典油畫研經圖版 — 午後陽光映照尼革夫邊境洗革拉石城與低牆上的牧羊羊毛外袍、行旅木杖及封蠟書卷（撒母耳記上 27）',
+  '1samuel_28': '古典油畫研經圖版 — 基利波山嶺夜雲遠現黎明微光與石桌上的溫暖陶油燈、白麻布無酵餅、木碗及寧靜橄欖枝（撒母耳記上 28）',
+  '1samuel_29': '古典油畫研經圖版 — 耶斯列平原晨曦湧泉、紅罌粟與野無花果樹旁蜿蜒南歸古道及石畔水罐木杖（撒母耳記上 29）',
+  '1samuel_30': '古典油畫研經圖版 — 陽光照耀比梭溪清泉石臺上均分共享的小麥籃、大麥圓餅、無花果餅、陶水瓶與摺疊潔白細麻以弗得（撒母耳記上 30）',
+  '1samuel_31': '古典油畫研經圖版 — 基列雅比暮色古檉柳樹下遠望基利波山脊的紀念石堆、純白百合花與橄欖花環追思安息（撒母耳記上 31）',
+  '2samuel_1': '古典油畫研經圖版 — 基利波山嶺暮靄中的雕刻木弓、牧羊豎琴、純金冠環、銅鐲與純白山谷百合詠唱弓歌哀歌（撒母耳記下 1）',
+  '2samuel_2': '古典油畫研經圖版 — 晨曦照耀希伯崙古城與橄欖園、盈滿膏油的牛角瓶、金冠環、木杖與青翠橄欖枝見證受膏作猶大王（撒母耳記下 2）',
+  '2samuel_3': '古典油畫研經圖版 — 希伯崙陽光石砌拱廊與雪松木桌上的圓麥餅、銅爵美酒、細麻巾及杏花橄欖枝見證立約和睦（撒母耳記下 3）',
+  '2samuel_4': '古典油畫研經圖版 — 黎明映照希伯崙石階水池、古柏橄欖樹旁石欄上的平衡銅天平、素白細麻衣與和平橄欖枝（撒母耳記下 4）',
+  '2samuel_5': '古典油畫研經圖版 — 錫安山堅固保障金光照耀桑林風響、雪松豎琴、皇家藍紫細麻袍與茂盛橄欖枝建立大衛之城（撒母耳記下 5）',
+  '2samuel_6': '古典油畫研經圖版 — 耶路撒冷陽光廣場藍白細麻會幕前安放的純金約櫃與十弦豎琴、銅鈸、無酵餅、葡萄餅及歡慶橄欖花冠（撒母耳記下 6）',
+  '2samuel_7': '古典油畫研經圖版 — 雪松拱門長廊遠望耶路撒冷會幕帳棚與案上的牧羊杖、純金冠冕、展開潔白書卷、亮燈及橄欖枝見證永恆應許之約（撒母耳記下 7）',
+  '2samuel_8': '古典油畫研經圖版 — 耶路撒冷聖殿陽光石庭潔白細麻案上奉獻的金爵銀瓶銅碗、平衡黃銅天平與青翠橄欖枝見證公義治國（撒母耳記下 8）',
+  '2samuel_9': '古典油畫研經圖版 — 陽光拱窗宴會廳遠眺猶大梯田群山、潔白細麻長桌上的麥餅紅石榴銀杯橄欖枝與預備迎候的木椅見證信實恩慈（撒母耳記下 9）',
+  '2samuel_10': '古典油畫研經圖版 — 晨光照耀青翠約旦河谷與耶利哥棕櫚樹林、石坡野紅罌粟旁的銅號角、圓盾與橄欖樹（撒母耳記下 10）',
+  '2samuel_11': '古典油畫研經圖版 — 深沉靛紫暮雲籠罩耶路撒冷階梯石屋頂、石欄上的未點燃銅提燈、紅蠟封緘空白書信與靜默橄欖枝（撒母耳記下 11）',
+  '2samuel_12': '古典油畫研經圖版 — 恩光穿破雨雲照耀青翠草地安息的純白小母羊羔與石上的陶杯、烤餅、牛膝草、白百合及香膏玉瓶見證悔改蒙恩（撒母耳記下 12）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -1497,4 +1647,34 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   '1samuel_11': '古典油画研经图版 — 晨光照耀约旦河谷与吉甲椰枣树林中的原石平安祭坛、青苔立石、铜号角与青翠橄榄枝庆贺坚定国位（撒母耳记上 11）',
   '1samuel_12': '古典油画研经图版 — 乌云骤雨间琥珀天光破云照耀麦收时节金色麦田、紧束麦捆、余烬石坛、先知手杖与橄榄树（撒母耳记上 12）',
   '1samuel_13': '古典油画研经图版 — 清晨薄雾萦绕密抹深幽险峻峡谷于日照琥珀峭壁与幽蓝岩壁之间旁的原石祭坛余烬与野橄榄丛（撒母耳记上 13）',
+  '1samuel_14': '古典油画研经图版 — 晨光照耀密抹双峰峭壁峡谷、树林岩石上滴落琥珀甘蜜的金黄蜂房、牧羊杖与原石筑坛（撒母耳记上 14）',
+  '1samuel_15': '古典油画研经图版 — 吉甲黎明山丘与约旦棕榈谷旁冒烟的原石祭坛、撕裂的皇家紫袍衣襟、膏油角瓶与青翠橄榄枝显明听命胜于献祭（撒母耳记上 15）',
+  '1samuel_16': '古典油画研经图版 — 伯利恒金色暮晖橄榄梯田前石台上的十弦牧羊竖琴、盈满金黄膏油的牛角瓶、牧羊杖与洁白羊毛（撒母耳记上 16）',
+  '1samuel_17': '古典油画研经图版 — 以拉谷清晨晴光下清澈溪水旁的五块光滑圆润溪石、编制皮制甩石机弦、牧童皮囊与木杖（撒母耳记上 17）',
+  '1samuel_18': '古典油画研经图版 — 阳光石拱门庭院木台上整齐折放的皇家蓝袍、编织腰带、弓箭囊袋、十弦竖琴与相交青翠橄榄枝见证立约忠诚（撒母耳记上 18）',
+  '1samuel_19': '古典油画研经图版 — 拂晓窗台垂下的麻绳结、微亮陶油灯与木制竖琴远眺薄雾山谷对岸晨光中的拉玛拿约圣山橄榄园（撒母耳记上 19）',
+  '1samuel_20': '古典油画研经图版 — 夕阳金色草场畔的以实石碑、木制长弓箭囊、落于草地的羽箭与两枝青翠橄榄叶见证忠诚之约（撒母耳记上 20）',
+  '1samuel_21': '古典油画研经图版 — 挪伯圣所阳光石拱门旁雪松木桌上以洁白细麻布衬托的五个金黄圣饼、折叠细麻以弗得、陶油灯与手杖（撒母耳记上 21）',
+  '1samuel_22': '古典油画研经图版 — 晨曦照入亚杜兰石灰岩洞穴远眺犹大薄雾山谷、石台上的微亮铜油灯、妥善保全的洁白祭司以弗得与雪松竖琴（撒母耳记上 22）',
+  '1samuel_23': '古典油画研经图版 — 清晨晴光照耀基伊拉石造禾场与西弗橡树林、石台上盛满金黄麦粒的编篮、折叠以弗得麻衣、手杖与带露橡叶（撒母耳记上 23）',
+  '1samuel_24': '古典油画研经图版 — 隐基底阳光瀑布清潭与洞穴岩台上割下的皇家紫色衣襟、牧羊木杖与象征怜悯宽恕的青翠橄榄枝（撒母耳记上 24）',
+  '1samuel_25': '古典油画研经图版 — 犹大迦密山麓暮色青翠牧场远羊群前的和好礼物烤饼篮、葡萄干、无花果饼、陶酒坛与和平橄榄枝（撒母耳记上 25）',
+  '1samuel_26': '古典油画研经图版 — 哈基拉山岭静谧黎明薄雾山谷前竖立的铜头长枪、陶水壶与象征怜悯克制的青翠橄榄枝（撒母耳记上 26）',
+  '1samuel_27': '古典油画研经图版 — 午后阳光映照尼革夫边境洗革拉石城与低墙上的牧羊羊毛外袍、行旅木杖及封蜡书卷（撒母耳记上 27）',
+  '1samuel_28': '古典油画研经图版 — 基利波山岭夜云远现黎明微光与石桌上的温暖陶油灯、白麻布无酵饼、木碗及宁静橄榄枝（撒母耳记上 28）',
+  '1samuel_29': '古典油画研经图版 — 耶斯列平原晨曦涌泉、红罂粟与野无花果树旁蜿蜒南归古道及石畔水罐木杖（撒母耳记上 29）',
+  '1samuel_30': '古典油画研经图版 — 阳光照耀比梭溪清泉石台上均分共享的小麦篮、大麦圆饼、无花果饼、陶水瓶与折叠洁白细麻以弗得（撒母耳记上 30）',
+  '1samuel_31': '古典油画研经图版 — 基列雅比暮色古柽柳树下远望基利波山脊的纪念石堆、纯白百合花与橄榄花环追思安息（撒母耳记上 31）',
+  '2samuel_1': '古典油画研经图版 — 基利波山岭暮霭中的雕刻木弓、牧羊竖琴、纯金冠环、铜镯与纯白山谷百合咏唱弓歌哀歌（撒母耳记下 1）',
+  '2samuel_2': '古典油画研经图版 — 晨曦照耀希伯仑古城与橄榄园、盈满膏油的牛角瓶、金冠环、木杖与青翠橄榄枝见证受膏作犹大王（撒母耳记下 2）',
+  '2samuel_3': '古典油画研经图版 — 希伯仑阳光石砌拱廊与雪松木桌上的圆麦饼、铜爵美酒、细麻巾及杏花橄榄枝见证立约和睦（撒母耳记下 3）',
+  '2samuel_4': '古典油画研经图版 — 黎明映照希伯仑石阶水池、古柏橄榄树旁石栏上的平衡铜天平、素白细麻衣与和平橄榄枝（撒母耳记下 4）',
+  '2samuel_5': '古典油画研经图版 — 锡安山坚固保障金光照耀桑林风响、雪松竖琴、皇家蓝紫细麻袍与茂盛橄榄枝建立大卫之城（撒母耳记下 5）',
+  '2samuel_6': '古典油画研经图版 — 耶路撒冷阳光广场蓝白细麻会幕前安放的纯金约柜与十弦竖琴、铜钹、无酵饼、葡萄饼及欢庆橄榄花冠（撒母耳记下 6）',
+  '2samuel_7': '古典油画研经图版 — 雪松拱门长廊远望耶路撒冷会幕帐棚与案上的牧羊杖、纯金冠冕、展开洁白书卷、亮灯及橄榄枝见证永恒应许之约（撒母耳记下 7）',
+  '2samuel_8': '古典油画研经图版 — 耶路撒冷圣殿阳光石庭洁白细麻案上奉献的金爵银瓶铜碗、平衡黄铜天平与青翠橄榄枝见证公义治国（撒母耳记下 8）',
+  '2samuel_9': '古典油画研经图版 — 阳光拱窗宴会厅远眺犹大梯田群山、洁白细麻长桌上的麦饼红石榴银杯橄榄枝与预备迎候的木椅见证信实恩慈（撒母耳记下 9）',
+  '2samuel_10': '古典油画研经图版 — 晨光照耀青翠约旦河谷与耶利哥棕榈树林、石坡野红罂粟旁的铜号角、圆盾与橄榄树（撒母耳记下 10）',
+  '2samuel_11': '古典油画研经图版 — 深沉靛紫暮云笼罩耶路撒冷阶梯石屋顶、石栏上的未点燃铜提灯、红蜡封缄空白书信与静默橄榄枝（撒母耳记下 11）',
+  '2samuel_12': '古典油画研经图版 — 恩光穿破雨云照耀青翠草地安息的纯白小母羊羔与石上的陶杯、烤饼、牛膝草、白百合及香膏玉瓶见证悔改蒙恩（撒母耳记下 12）',
 };
