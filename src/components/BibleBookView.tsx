@@ -327,7 +327,7 @@ export function BibleBookView({
   const [cornerHoverSide, setCornerHoverSide] = useState<'left' | 'right' | null>(null);
   const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
   const [artLoadErrorMap, setArtLoadErrorMap] = useState<Record<string, boolean>>({});
-  const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
+  const [isFullScreen, setIsFullScreen] = useState<boolean>(true);
 
   // Measurement state
   const bookRootRef = useRef<HTMLDivElement | null>(null);

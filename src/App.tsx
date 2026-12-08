@@ -344,8 +344,10 @@ export default function App() {
   }, [lang, chineseScript, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
   const [viewMode, setViewMode] = useState<'flashcards' | 'reader' | 'book'>(() => {
+    if (initialUrlSession.view === 'flashcards') return 'flashcards';
+    if (initialUrlSession.view === 'reader') return 'reader';
     if (initialUrlSession.view === 'book') return 'book';
-    return initialUrlSession.bookSlug ? 'reader' : 'flashcards';
+    return initialUrlSession.bookSlug ? 'reader' : 'book';
   });
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
     () => initialUrlSession.bookSlug ?? 'john'
@@ -374,7 +376,9 @@ export default function App() {
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() =>
-    Boolean(initialUrlSession.bookSlug) && initialUrlSession.view !== 'book'
+    Boolean(initialUrlSession.bookSlug) &&
+    initialUrlSession.view !== 'book' &&
+    initialUrlSession.view !== 'flashcards'
   );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [flashcardJumpRequest, setFlashcardJumpRequest] = useState<{
@@ -727,7 +731,7 @@ export default function App() {
       const origin = typeof window !== 'undefined' ? window.location.origin : '';
       const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
       const basePath = pathname.endsWith('/index.html') ? '/' : pathname || '/';
-      const frontUrl = `${origin}${basePath}${lang !== 'en' ? `?lang=${lang}` : ''}`;
+      const frontUrl = `${origin}${basePath}?view=flashcards${lang !== 'en' ? `&lang=${lang}` : ''}`;
       syncChapterSeoMeta({
         title: `${uiStrings.appName} — ${uiStrings.flashcards.headingNT}`,
         description: uiStrings.flashcards.subtitle,
@@ -766,20 +770,22 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseChapterSessionFromUrl();
-      if (parsed.view === 'book') {
+      if (parsed.view === 'flashcards') {
+        setViewMode('flashcards');
+      } else if (parsed.view === 'book') {
         setViewMode('book');
         if (parsed.bookSlug) setActiveBookSlug(parsed.bookSlug);
         if (parsed.chapter) setActiveChapter(parsed.chapter);
         setHighlightVerse(parsed.verse);
         setSpokenVerse(undefined);
-      } else if (parsed.bookSlug) {
+      } else if (parsed.view === 'reader' || parsed.bookSlug) {
         setViewMode('reader');
-        setActiveBookSlug(parsed.bookSlug);
+        if (parsed.bookSlug) setActiveBookSlug(parsed.bookSlug);
         setActiveChapter(parsed.chapter ?? 1);
         setHighlightVerse(parsed.verse);
         setSpokenVerse(undefined);
       } else {
-        setViewMode('flashcards');
+        setViewMode('book');
       }
       if (parsed.lang) {
         setLang(parsed.lang);

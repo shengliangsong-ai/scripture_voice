@@ -144,6 +144,7 @@ export function syncUrlToFrontPage(
     const pathname = window.location.pathname || '/';
     const basePath = pathname.endsWith('/index.html') ? '/' : pathname;
     const params = new URLSearchParams();
+    params.set('view', 'flashcards');
     if (lang && lang !== 'en') {
       params.set('lang', lang);
     }
