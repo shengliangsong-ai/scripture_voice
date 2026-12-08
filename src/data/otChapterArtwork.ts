@@ -1231,6 +1231,70 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/kings1_eighteen_carmel_cloud_1796700773641.jpg',
     caption: 'Classical Study — Summit of Mount Carmel Overlooking the Sea & Rising Rain Cloud With Repaired Altar of Twelve Stones Encircled by Water Trench & Heavenward Smoke (1 Kings 18)',
   },
+  '1kings_19': {
+    url: '/src/assets/images/kings1_nineteen_horeb_whisper_1796700953624.jpg',
+    caption: 'Classical Study — Gentle Morning Light Into Mount Horeb’s Cave Overlooking Quiet Valleys Beneath White Broom Blossoms With Hearth Loaf, Water Jar & Coarse Mantle (1 Kings 19)',
+  },
+  '1kings_20': {
+    url: '/src/assets/images/kings1_twenty_hills_valleys_1796700955981.jpg',
+    caption: 'Classical Study — Sunbeams Piercing Clouds Over High Mountain Ridges and Fertile Green Valleys Below With Tied Scroll, Wooden Staff & Flourishing Olive Boughs (1 Kings 20)',
+  },
+  '1kings_21': {
+    url: '/src/assets/images/kings1_twentyone_naboth_vineyard_1796700955593.jpg',
+    caption: 'Classical Study — Sunlit Stone-Terraced Hillside Vineyard in the Valley of Jezreel Heavy With Dark Purple Grapes, Harvest Basket, Pruning Shears & Olive Twig (1 Kings 21)',
+  },
+  '1kings_22': {
+    url: '/src/assets/images/kings1_twentytwo_micaiah_truth_1796700955966.jpg',
+    caption: 'Classical Study — Steady Morning Light at the City Gate Overlooking Misty Ramoth-gilead Hills With Steadfast Brass Lamp, Unrolled Blank Scroll, Brass Scales & Olive Sprig (1 Kings 22)',
+  },
+  '2kings_1': {
+    url: '/src/assets/images/kings2_one_carmel_summit_1796700956469.jpg',
+    caption: 'Classical Study — Dawn Light Breaking Over Limestone Hills Near Mount Carmel & Samaria With Folded Camel-Hair Mantle, Leather Belt, Glowing Clay Lamp & Mountain Thyme (2 Kings 1)',
+  },
+  '2kings_2': {
+    url: '/src/assets/images/kings2_two_jordan_whirlwind_1796700958280.jpg',
+    caption: 'Classical Study — Radiant Golden Whirlwind Ascending Into Parting Heavens Above Jordan Valley & Jericho Palms With Folded Prophetic Mantle & Bowl of White Salt (2 Kings 2)',
+  },
+  '2kings_3': {
+    url: '/src/assets/images/kings2_three_water_valley_1796701099500.jpg',
+    caption: 'Classical Study — Cloudless Amber Dawn Over Rocky Edom Valley Trenches Brimming With Clear Sky-Reflecting Water, Wooden Lyre & Green Olive Sprig (2 Kings 3)',
+  },
+  '2kings_4': {
+    url: '/src/assets/images/kings2_four_oil_jars_1796701099697.jpg',
+    caption: 'Classical Study — Sunlit Limestone Courtyard Opening Onto Olive Hills With Earthenware Jars Brimming With Golden Olive Oil, Warm Barley Loaves & Resting Tabby Cat (2 Kings 4)',
+  },
+  '2kings_5': {
+    url: '/src/assets/images/kings2_five_jordan_healing_1796701102012.jpg',
+    caption: 'Classical Study — Sparkling Jordan River Framed by Silver Willows, Reeds & Pure White Lilies Beside Folded White Linen Garments & Olive Branch (2 Kings 5)',
+  },
+  '2kings_6': {
+    url: '/src/assets/images/kings2_six_dothan_jordan_1796701101141.jpg',
+    caption: 'Classical Study — Radiant Dawn Clouds Over Rolling Dothan Hills Above Tree-Lined Jordan Bend With Wooden Axe Handle & Floating Iron Axe Head Recovered on Mossy Boulder (2 Kings 6)',
+  },
+  '2kings_7': {
+    url: '/src/assets/images/kings2_seven_samaria_gate_1796701101629.jpg',
+    caption: 'Classical Study — Morning Sunbeams Through Open Limestone Samaria City Gate Onto Overflowing Sacks of Snowy Fine Flour & Golden Barley Beside Brass Scales (2 Kings 7)',
+  },
+  '2kings_8': {
+    url: '/src/assets/images/kings2_eight_shunem_restored_1796701101578.jpg',
+    caption: 'Classical Study — Afternoon Light Over Flourishing Shunem Golden Wheat Fields, Olive Orchards & Farmhouse With Wheat Sheaves & Sealed Restoration Deed Scroll (2 Kings 8)',
+  },
+  '2kings_9': {
+    url: '/src/assets/images/kings2_nine_ramoth_watchtower_1796701224113.jpg',
+    caption: 'Classical Study — Golden Sunrise Over Ramoth-gilead Courtyard & Olive Hillside Looking Toward Jezreel Watchtower With Alabaster Oil Flask, Shofar & Wooden Staff (2 Kings 9)',
+  },
+  '2kings_10': {
+    url: '/src/assets/images/kings2_ten_rechab_fellowship_1796701224241.jpg',
+    caption: 'Classical Study — Afternoon Sun Over Terraced Olive Hills of Samaria & Wayside Stone Bench With Clay Pitcher, Plain Wool Cloak, Sealed Blank Scroll & Olive Sprig (2 Kings 10)',
+  },
+  '2kings_13': {
+    url: '/src/assets/images/kings2_thirteen_east_window_1796701226579.jpg',
+    caption: 'Classical Study — Dawn Light Pouring Through Open Eastward Arch Over Gilead & Jordan Valley With Wooden Bow, Three Feathered Arrows, Mantle & Green Olive Branch (2 Kings 13)',
+  },
+  '2kings_14': {
+    url: '/src/assets/images/kings2_fourteen_lebanon_cedar_1796701228376.jpg',
+    caption: 'Classical Study — Majestic Towering Cedar of Lebanon & Small Flowering Thistle Overlooking Northern Highlands, Calm Waters & Terraced Olive Valleys (2 Kings 14)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -1546,6 +1610,22 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   '1kings_16': '古典油畫研經圖版 — 午後陽光映照撒瑪利亞山岡梯田遠望地中海、大石基座上的香柏木樑、銅角尺、準繩垂錘與橄欖枝（列王紀上 16）',
   '1kings_17': '古典油畫研經圖版 — 撒勒法海畔陽光小院木桌上的不盡細麵陶罈、不竭金黃橄欖油玻璃瓶、烤餅與信實供應橄欖枝（列王紀上 17）',
   '1kings_18': '古典油畫研經圖版 — 迦密山頂海際遠現降雨濃雲、水溝環繞的十二塊原石重築祭壇與直上雲霄的白煙顯明唯有耶和華是神（列王紀上 18）',
+  '1kings_19': '古典油畫研經圖版 — 何烈山岩洞清晨靜謐微光中白羅騰樹花下的炭火烤餅、陶水瓶與摺疊先知外衣見證微聲恩典（列王紀上 19）',
+  '1kings_20': '古典油畫研經圖版 — 破雲陽光同時照耀高嶺山峰與青翠平谷、青苔石牆上的封緘書卷、木杖與常青橄欖枝見證神同掌高山深谷（列王紀上 20）',
+  '1kings_21': '古典油畫研經圖版 — 耶斯列平原夕照石牆古葡萄園纍纍紫葡萄與古界石上的採收葡萄籃、修剪枝剪及持守祖業橄欖枝（列王紀上 21）',
+  '1kings_22': '古典油畫研經圖版 — 城門晨光照耀遠方基列拉末薄霧群山與石臺上的長明銅油燈、展開空白忠實書卷、銅天平及橄欖枝（列王紀上 22）',
+  '2kings_1': '古典油畫研經圖版 — 撒瑪利亞與迦密山脊黎明朝暉石上的束皮帶駝毛外衣、微亮陶油燈與山野百里香（列王紀下 1）',
+  '2kings_2': '古典油畫研經圖版 — 耶利哥棕櫚谷與約旦河清流上方榮耀旋風升入敞開天穹及河石上遺留的先知外衣與醫治清泉的素白鹽碗（列王紀下 2）',
+  '2kings_3': '古典油畫研經圖版 — 無風無雨的以東曠野黎明金暉照耀滿溢清泉水溝與砂岩上的木製豎琴及青翠橄欖枝（列王紀下 3）',
+  '2kings_4': '古典油畫研經圖版 — 陽光橄欖山庭院中盛滿金黃橄欖油的眾借來瓦器瓶罐、暖烤大麥餅、吊燈與安歇虎斑貓見證豐富恩典（列王紀下 4）',
+  '2kings_5': '古典油畫研經圖版 — 銀柳蘆葦與純白百合環繞的清澈約旦河水旁石上整齊摺疊的素白細麻衣與新生橄欖枝見證潔淨醫治（列王紀下 5）',
+  '2kings_6': '古典油畫研經圖版 — 多坍連綿群山黎明榮光雲彩俯瞰青翠約旦河灣苔石上尋回的木柄鐵斧頭與新綠樹枝（列王紀下 6）',
+  '2kings_7': '古典油畫研經圖版 — 晨光穿過大開的撒瑪利亞石灰岩城門照耀滿溢白細麵與金黃大麥布袋及公平黃銅天平應驗豐盛拯救（列王紀下 7）',
+  '2kings_8': '古典油畫研經圖版 — 午後陽光映照書念茂盛金麥田、橄欖園與農舍石牆上的金黃麥捆、封緘空白歸還田產書卷及生機橄欖枝（列王紀下 8）',
+  '2kings_9': '古典油畫研經圖版 — 基列拉末古城金暉日出遠望耶斯列守望樓與石欄上的雪花石膏膏油瓶、羊角號、木杖及青翠橄欖枝（列王紀下 9）',
+  '2kings_10': '古典油畫研經圖版 — 撒瑪利亞橄欖梯田晴光照耀路旁石凳上的樸素陶水瓶、原色羊毛衣、封緘空白書卷與青翠橄欖枝（列王紀下 10）',
+  '2kings_13': '古典油畫研經圖版 — 晨曦穿過朝東敞開的石拱窗照耀基列與約旦河谷及窗臺上的木弓、三支羽箭、先知外衣與青翠橄欖枝（列王紀下 13）',
+  '2kings_14': '古典油畫研經圖版 — 巍然挺立的黎巴嫩香柏巨樹與石崖小花荊棘俯瞰北方群山平靜水域與橄欖山谷（列王紀下 14）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -1857,4 +1937,20 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   '1kings_16': '古典油画研经图版 — 午后阳光映照撒玛利亚山冈梯田远望地中海、大石基座上的香柏木梁、铜角尺、准绳垂锤与橄榄枝（列王纪上 16）',
   '1kings_17': '古典油画研经图版 — 撒勒法海畔阳光小院木桌上的不尽细面陶坛、不竭金黄橄榄油玻璃瓶、烤饼与信实供应橄榄枝（列王纪上 17）',
   '1kings_18': '古典油画研经图版 — 迦密山顶海际远现降雨浓云、水沟环绕的十二块原石重筑祭坛与直上云霄的白烟显明唯有耶和华是神（列王纪上 18）',
+  '1kings_19': '古典油画研经图版 — 何烈山岩洞清晨静谧微光中白罗腾树花下的炭火烤饼、陶水瓶与折叠先知外衣见证微声恩典（列王纪上 19）',
+  '1kings_20': '古典油画研经图版 — 破云阳光同时照耀高岭山峰与青翠平谷、青苔石墙上的封缄书卷、木杖与常青橄榄枝见证神同掌高山深谷（列王纪上 20）',
+  '1kings_21': '古典油画研经图版 — 耶斯列平原夕照石墙古葡萄园累累紫葡萄与古界石上的采收葡萄篮、修剪枝剪及持守祖业橄榄枝（列王纪上 21）',
+  '1kings_22': '古典油画研经图版 — 城门晨光照耀远方基列拉末薄雾群山与石台上的长明铜油灯、展开空白忠实书卷、铜天平及橄榄枝（列王纪上 22）',
+  '2kings_1': '古典油画研经图版 — 撒玛利亚与迦密山脊黎明朝晖石上的束皮带驼毛外衣、微亮陶油灯与山野百里香（列王纪下 1）',
+  '2kings_2': '古典油画研经图版 — 耶利哥棕榈谷与约旦河清流上方荣耀旋风升入敞开天穹及河石上遗留的先知外衣与医治清泉的素白盐碗（列王纪下 2）',
+  '2kings_3': '古典油画研经图版 — 无风无雨的以东旷野黎明金晖照耀满溢清泉水沟与砂岩上的木制竖琴及青翠橄榄枝（列王纪下 3）',
+  '2kings_4': '古典油画研经图版 — 阳光橄榄山庭院中盛满金黄橄榄油的众借来瓦器瓶罐、暖烤大麦饼、吊灯与安歇虎斑猫见证丰富恩典（列王纪下 4）',
+  '2kings_5': '古典油画研经图版 — 银柳芦苇与纯白百合环绕的清澈约旦河水旁石上整齐折叠的素白细麻衣与新生橄榄枝见证洁净医治（列王纪下 5）',
+  '2kings_6': '古典油画研经图版 — 多坍连绵群山黎明荣光云彩俯瞰青翠约旦河湾苔石上寻回的木柄铁斧头与新绿树枝（列王纪下 6）',
+  '2kings_7': '古典油画研经图版 — 晨光穿过大开的撒玛利亚石灰岩城门照耀满溢白细面与金黄大麦布袋及公平黄铜天平应验丰盛拯救（列王纪下 7）',
+  '2kings_8': '古典油画研经图版 — 午后阳光映照书念茂盛金麦田、橄榄园与农舍石墙上的金黄麦捆、封缄空白归还田产书卷及生机橄榄枝（列王纪下 8）',
+  '2kings_9': '古典油画研经图版 — 基列拉末古城金晖日出远望耶斯列守望楼与石栏上的雪花石膏膏油瓶、羊角号、木杖及青翠橄榄枝（列王纪下 9）',
+  '2kings_10': '古典油画研经图版 — 撒玛利亚橄榄梯田晴光照耀路旁石凳上的朴素陶水瓶、原色羊毛衣、封缄空白书卷与青翠橄榄枝（列王纪下 10）',
+  '2kings_13': '古典油画研经图版 — 晨曦穿过朝东敞开的石拱窗照耀基列与约旦河谷及窗台上的木弓、三支羽箭、先知外衣与青翠橄榄枝（列王纪下 13）',
+  '2kings_14': '古典油画研经图版 — 巍然挺立的黎巴嫩香柏巨树与石崖小花荆棘俯瞰北方群山平静水域与橄榄山谷（列王纪下 14）',
 };
