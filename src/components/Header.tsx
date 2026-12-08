@@ -22,9 +22,10 @@ interface HeaderProps {
   selectedVoiceURI: string;
   autoVoiceName?: string;
   onVoiceURIChange: (voiceURI: string) => void;
-  viewMode: 'flashcards' | 'reader';
+  viewMode: 'flashcards' | 'reader' | 'book';
   onOpenFlashcards: () => void;
   onOpenReader: () => void;
+  onOpenBookView: () => void;
   onOpenGallery: () => void;
   onOpenReadingPlans: () => void;
   isSidebarOpen: boolean;
@@ -53,6 +54,7 @@ export function Header({
   viewMode,
   onOpenFlashcards,
   onOpenReader,
+  onOpenBookView,
   onOpenGallery,
   onOpenReadingPlans,
   isSidebarOpen,
@@ -117,10 +119,10 @@ export function Header({
             </button>
           </div>
 
-          {/* Zone 2: 5 Clean Single-Line Nav Links */}
+          {/* Zone 2: Clean Single-Line Nav Links */}
           <nav
             aria-label={ui.appName}
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-bible-700 dark:text-[#c7b5a8]"
+            className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-medium text-bible-700 dark:text-[#c7b5a8]"
           >
             <button
               type="button"
@@ -132,6 +134,18 @@ export function Header({
               }`}
             >
               {ui.nav.flashcards}
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenBookView}
+              className={`py-1 whitespace-nowrap shrink-0 transition-colors underline-offset-8 ${
+                viewMode === 'book'
+                  ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline decoration-bible-800 dark:decoration-[#c7b5a8]'
+                  : 'hover:text-bible-900 dark:hover:text-[#f3ece6] hover:underline decoration-bible-400'
+              }`}
+            >
+              {ui.nav.book}
             </button>
 
             <button
@@ -176,10 +190,10 @@ export function Header({
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={viewMode === 'flashcards' ? onOpenReader : onOpenFlashcards}
+              onClick={viewMode === 'book' ? onOpenReader : onOpenBookView}
               className="h-9 px-4 text-xs font-semibold text-white bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-bible-700"
             >
-              {viewMode === 'flashcards' ? ui.nav.reader : ui.nav.flashcards}
+              {viewMode === 'book' ? ui.nav.reader : ui.nav.book}
             </button>
           </div>
         </div>
@@ -190,13 +204,20 @@ export function Header({
       <div className="no-print bg-[#F5F5F4]/90 dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29]">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
           {/* Mobile Quick View Tabs */}
-          <div className="flex md:hidden items-center gap-4 text-xs font-medium text-bible-700 dark:text-[#c7b5a8]">
+          <div className="flex md:hidden items-center gap-3.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={onOpenFlashcards}
               className="whitespace-nowrap underline-offset-4"
             >
               {ui.nav.flashcards}
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBookView}
+              className="whitespace-nowrap underline-offset-4"
+            >
+              {ui.nav.book}
             </button>
             <button
               type="button"

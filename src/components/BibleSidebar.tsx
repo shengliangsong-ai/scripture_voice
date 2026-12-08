@@ -16,7 +16,7 @@ import { BibleChapter, BibleManifest, SupportedLang, Testament } from '../types/
 
 interface BibleSidebarProps {
   lang: SupportedLang;
-  mode?: 'flashcards' | 'reader';
+  mode?: 'flashcards' | 'reader' | 'book';
   activeBookSlug: string;
   activeChapter: number;
   onSelectChapter: (bookSlug: string, chapter: number) => void;

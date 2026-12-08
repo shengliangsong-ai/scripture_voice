@@ -1,6 +1,7 @@
 import { ArrowRight, CalendarCheck, Image as ImageIcon, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AudioPlayer } from './components/AudioPlayer';
+import { BibleBookView } from './components/BibleBookView';
 import { BibleSidebar } from './components/BibleSidebar';
 import { FlashcardFrontPage } from './components/FlashcardFrontPage';
 import { Header } from './components/Header';
@@ -342,9 +343,10 @@ export default function App() {
     }
   }, [lang, chineseScript, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
-  const [viewMode, setViewMode] = useState<'flashcards' | 'reader'>(() =>
-    initialUrlSession.bookSlug ? 'reader' : 'flashcards'
-  );
+  const [viewMode, setViewMode] = useState<'flashcards' | 'reader' | 'book'>(() => {
+    if (initialUrlSession.view === 'book') return 'book';
+    return initialUrlSession.bookSlug ? 'reader' : 'flashcards';
+  });
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
     () => initialUrlSession.bookSlug ?? 'john'
   );
@@ -372,7 +374,7 @@ export default function App() {
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState<boolean>(() =>
-    Boolean(initialUrlSession.bookSlug)
+    Boolean(initialUrlSession.bookSlug) && initialUrlSession.view !== 'book'
   );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [flashcardJumpRequest, setFlashcardJumpRequest] = useState<{
@@ -742,6 +744,7 @@ export default function App() {
       chapter: activeChapter,
       verse: highlightVerse,
       lang,
+      view: viewMode === 'book' ? 'book' : undefined,
     });
     syncChapterSeoMeta({
       title: `${ref} — ${uiStrings.appName}`,
@@ -749,7 +752,13 @@ export default function App() {
       canonicalUrl: shareUrl,
     });
     syncUrlToChapterSession(
-      { bookSlug: activeBookSlug, chapter: activeChapter, verse: highlightVerse, lang },
+      {
+        bookSlug: activeBookSlug,
+        chapter: activeChapter,
+        verse: highlightVerse,
+        lang,
+        view: viewMode === 'book' ? 'book' : undefined,
+      },
       'replace'
     );
   }, [viewMode, activeBookSlug, activeChapter, highlightVerse, lang]);
@@ -757,7 +766,13 @@ export default function App() {
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseChapterSessionFromUrl();
-      if (parsed.bookSlug) {
+      if (parsed.view === 'book') {
+        setViewMode('book');
+        if (parsed.bookSlug) setActiveBookSlug(parsed.bookSlug);
+        if (parsed.chapter) setActiveChapter(parsed.chapter);
+        setHighlightVerse(parsed.verse);
+        setSpokenVerse(undefined);
+      } else if (parsed.bookSlug) {
         setViewMode('reader');
         setActiveBookSlug(parsed.bookSlug);
         setActiveChapter(parsed.chapter ?? 1);
@@ -789,6 +804,23 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activeBookSlug, activeChapter, highlightVerse, lang]);
 
+  const openBookView = useCallback(() => {
+    setViewMode('book');
+    setIsDesktopSidebarOpen(false);
+    setIsMobileSidebarOpen(false);
+    syncUrlToChapterSession(
+      {
+        bookSlug: activeBookSlug,
+        chapter: activeChapter,
+        verse: highlightVerse,
+        lang,
+        view: 'book',
+      },
+      'push'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [activeBookSlug, activeChapter, highlightVerse, lang]);
+
   const handleToggleIndexFromFlashcards = useCallback(() => {
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setIsMobileSidebarOpen((v) => !v);
@@ -811,16 +843,26 @@ export default function App() {
   }, []);
 
   const navigateToChapter = useCallback(
-    (bookSlug: string, chapter: number, verse?: number) => {
-      setViewMode('reader');
+    (bookSlug: string, chapter: number, verse?: number, targetView?: 'reader' | 'book') => {
+      const nextView = targetView ?? (viewMode === 'book' ? 'book' : 'reader');
+      setViewMode(nextView);
       setActiveBookSlug(bookSlug);
       setActiveChapter(chapter);
       setHighlightVerse(verse);
       setSpokenVerse(undefined);
-      syncUrlToChapterSession({ bookSlug, chapter, verse, lang }, 'push');
+      syncUrlToChapterSession(
+        {
+          bookSlug,
+          chapter,
+          verse,
+          lang,
+          view: nextView === 'book' ? 'book' : undefined,
+        },
+        'push'
+      );
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [lang]
+    [lang, viewMode]
   );
 
   const handleChapterFinishedNext = useCallback(() => {
@@ -1351,6 +1393,7 @@ export default function App() {
         viewMode={viewMode}
         onOpenFlashcards={openFlashcardsFrontPage}
         onOpenReader={openReaderView}
+        onOpenBookView={openBookView}
         onOpenGallery={() => setIsGalleryOpen(true)}
         onOpenReadingPlans={() => setIsReadingPlansOpen(true)}
         isSidebarOpen={isDesktopSidebarOpen}
@@ -1368,7 +1411,7 @@ export default function App() {
 
       <div
         className={
-          viewMode === 'flashcards'
+          viewMode === 'flashcards' || viewMode === 'book'
             ? 'flex-1 w-full flex'
             : 'flex-1 max-w-[1440px] w-full mx-auto flex'
         }
@@ -1385,8 +1428,10 @@ export default function App() {
               setHighlightVerse(undefined);
               setSpokenVerse(undefined);
               setFlashcardJumpRequest({ bookSlug: slug, chapter: ch, nonce: Date.now() });
+            } else if (viewMode === 'book') {
+              navigateToChapter(slug, ch, undefined, 'book');
             } else {
-              navigateToChapter(slug, ch);
+              navigateToChapter(slug, ch, undefined, 'reader');
             }
           }}
           isDesktopOpen={isDesktopSidebarOpen}
@@ -1424,7 +1469,41 @@ export default function App() {
               onOpenIndex={handleOpenIndexFromFlashcards}
               onActiveCardChange={handleActiveFlashcardChange}
               onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
-              onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse)}
+              onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse, 'reader')}
+            />
+          </main>
+        ) : viewMode === 'book' ? (
+          <main className={`flex-1 min-w-0 ${activeAudio ? 'pb-24' : ''}`}>
+            <BibleBookView
+              bundle={bundle}
+              secondaryBundle={secondaryBundle}
+              lang={lang}
+              chineseScript={chineseScript}
+              isBilingual={isBilingual}
+              onToggleBilingual={() => setIsBilingual((v) => !v)}
+              onTogglePrimaryLang={handleTogglePrimaryLanguage}
+              onToggleChineseScript={handleToggleChineseScript}
+              activeBookSlug={activeBookSlug}
+              activeChapter={activeChapter}
+              fontSize={fontSize}
+              onFontSizeChange={setFontSize}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={() => setIsDarkMode((v) => !v)}
+              bookmarkedVerses={activeBookmarkedVerses}
+              onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
+              onToggleBookmarkVerse={handleToggleBookmarkVerse}
+              verseHighlights={activeVerseHighlights}
+              activeSpokenVerse={spokenVerse}
+              isAudioPlaying={Boolean(activeAudio) && isAudioPlaying}
+              isAudioActive={Boolean(activeAudio)}
+              onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
+              onTogglePlayAudio={() =>
+                window.dispatchEvent(new CustomEvent('scripture-voice:toggle-play'))
+              }
+              onSelectChapter={(slug, ch) => navigateToChapter(slug, ch, undefined, 'book')}
+              onOpenStudyReader={openReaderView}
+              onOpenIndex={handleOpenIndexFromFlashcards}
+              isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
             />
           </main>
         ) : (

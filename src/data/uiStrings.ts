@@ -308,9 +308,36 @@ export interface UiStrings {
   nav: {
     flashcards: string;
     reader: string;
+    book: string;
     gallery: string;
     plans: string;
     library: string;
+  };
+  bookView: {
+    title: string;
+    spreadLabel: string;
+    singlePageLabel: string;
+    paperParchment: string;
+    paperLinen: string;
+    paperNight: string;
+    turnSoundOn: string;
+    turnSoundOff: string;
+    prevPageAria: string;
+    nextPageAria: string;
+    pageOf: (page: number, total: number) => string;
+    spreadOf: (left: number, right: number, total: number) => string;
+    chapterColophon: (nextRef?: string) => string;
+    flipHint: string;
+    indexButton: string;
+    studyViewButton: string;
+    listenButton: string;
+    stopListenButton: string;
+    ribbonSavedAria: string;
+    ribbonSaveAria: string;
+    fontSizeLabel: string;
+    chapterSelectAria: string;
+    bookSelectAria: string;
+    endOfBibleNotice: string;
   };
   flashcards: {
     eyebrow: string;
@@ -751,9 +778,37 @@ const EN_STRINGS: UiStrings = {
   nav: {
     flashcards: 'Flash Cards',
     reader: 'Reader',
+    book: 'Bible Book',
     gallery: 'Gallery',
     plans: 'Plans',
     library: 'Library',
+  },
+  bookView: {
+    title: 'Holy Bible · Archival Book Edition',
+    spreadLabel: '2-Page Spread',
+    singlePageLabel: 'Single Page',
+    paperParchment: 'Parchment',
+    paperLinen: 'Warm Ivory',
+    paperNight: 'Candlelight',
+    turnSoundOn: 'Page sound on',
+    turnSoundOff: 'Page sound off',
+    prevPageAria: 'Flip to previous page',
+    nextPageAria: 'Flip to next page',
+    pageOf: (page, total) => `Page ${page} of ${total}`,
+    spreadOf: (left, right, total) => `Pages ${left}–${right} of ${total}`,
+    chapterColophon: (nextRef) =>
+      nextRef ? `Turn page to continue into ${nextRef}` : 'End of Canon · Selah',
+    flipHint: 'Drag page edge, tap sides, or use Left / Right arrows to flip pages',
+    indexButton: 'Books',
+    studyViewButton: 'Study View',
+    listenButton: 'Listen',
+    stopListenButton: 'Stop',
+    ribbonSavedAria: 'Remove chapter ribbon bookmark',
+    ribbonSaveAria: 'Place crimson ribbon bookmark on this chapter',
+    fontSizeLabel: 'Type',
+    chapterSelectAria: 'Jump to chapter',
+    bookSelectAria: 'Select book',
+    endOfBibleNotice: 'Revelation 22 · End of Scripture',
   },
   flashcards: {
     eyebrow: 'Interactive Study Deck',
@@ -1188,9 +1243,36 @@ const ZH_TW_STRINGS: UiStrings = {
   nav: {
     flashcards: '閃卡首頁',
     reader: '經文閱讀',
+    book: '翻頁聖經',
     gallery: '油畫畫廊',
     plans: '讀經計畫',
     library: '研經庫',
+  },
+  bookView: {
+    title: '典藏翻頁聖經',
+    spreadLabel: '雙頁對開',
+    singlePageLabel: '單頁精讀',
+    paperParchment: '羊皮古紙',
+    paperLinen: '象牙紙白',
+    paperNight: '燭光夜讀',
+    turnSoundOn: '翻頁紙聲已開',
+    turnSoundOff: '翻頁紙聲已關',
+    prevPageAria: '向前翻頁',
+    nextPageAria: '向後翻頁',
+    pageOf: (page, total) => `第 ${page} / ${total} 頁`,
+    spreadOf: (left, right, total) => `第 ${left}–${right} 頁 / 共 ${total} 頁`,
+    chapterColophon: (nextRef) => (nextRef ? `向後翻頁續讀 ${nextRef}` : '全書終 · 細拉'),
+    flipHint: '拖曳書頁邊緣、輕點左右頁側或按方向鍵即可真實翻頁',
+    indexButton: '書卷目錄',
+    studyViewButton: '研經詳解',
+    listenButton: '語音朗讀',
+    stopListenButton: '停止朗讀',
+    ribbonSavedAria: '取下本章紅絲帶書籤',
+    ribbonSaveAria: '夾上本章紅絲帶書籤',
+    fontSizeLabel: '字體',
+    chapterSelectAria: '切換章節',
+    bookSelectAria: '選擇書卷',
+    endOfBibleNotice: '啟示錄 22 章 · 聖經正典終章',
   },
   flashcards: {
     eyebrow: '互動式研經閃卡',
@@ -1625,9 +1707,36 @@ const ZH_CN_STRINGS: UiStrings = {
   nav: {
     flashcards: '闪卡首页',
     reader: '经文阅读',
+    book: '翻页圣经',
     gallery: '油画画廊',
     plans: '读经计划',
     library: '研经库',
+  },
+  bookView: {
+    title: '典藏翻页圣经',
+    spreadLabel: '双页对开',
+    singlePageLabel: '单页精读',
+    paperParchment: '羊皮古纸',
+    paperLinen: '象牙纸白',
+    paperNight: '烛光夜读',
+    turnSoundOn: '翻页纸声已开',
+    turnSoundOff: '翻页纸声已关',
+    prevPageAria: '向前翻页',
+    nextPageAria: '向后翻页',
+    pageOf: (page, total) => `第 ${page} / ${total} 页`,
+    spreadOf: (left, right, total) => `第 ${left}–${right} 页 / 共 ${total} 页`,
+    chapterColophon: (nextRef) => (nextRef ? `向后翻页续读 ${nextRef}` : '全书终 · 细拉'),
+    flipHint: '拖拽书页边缘、轻点左右页侧或按方向键即可真实翻页',
+    indexButton: '书卷目录',
+    studyViewButton: '研经详解',
+    listenButton: '语音朗读',
+    stopListenButton: '停止朗读',
+    ribbonSavedAria: '取下本章红丝带书签',
+    ribbonSaveAria: '夹上本章红丝带书签',
+    fontSizeLabel: '字体',
+    chapterSelectAria: '切换章节',
+    bookSelectAria: '选择书卷',
+    endOfBibleNotice: '启示录 22 章 · 圣经正典终章',
   },
   flashcards: {
     eyebrow: '互动式研经闪卡',

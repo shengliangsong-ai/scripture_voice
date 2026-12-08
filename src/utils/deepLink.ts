@@ -6,6 +6,7 @@ export interface ChapterSessionLinkParams {
   chapter: number;
   verse?: number;
   lang?: SupportedLang;
+  view?: 'flashcards' | 'reader' | 'book';
 }
 
 function normalizeToken(value: string): string {
@@ -36,6 +37,11 @@ export function parseChapterSessionFromUrl(search?: string): Partial<ChapterSess
   try {
     const query = new URLSearchParams(search ?? window.location.search);
     const result: Partial<ChapterSessionLinkParams> = {};
+
+    const rawView = query.get('view')?.trim().toLowerCase();
+    if (rawView === 'book' || rawView === 'reader' || rawView === 'flashcards') {
+      result.view = rawView;
+    }
 
     const rawLang = query.get('lang')?.trim();
     if (rawLang) {
@@ -90,11 +96,15 @@ export function buildChapterShareUrl({
   chapter,
   verse,
   lang,
+  view,
 }: ChapterSessionLinkParams): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
   const basePath = pathname.endsWith('/index.html') ? '/' : pathname || '/';
   const params = new URLSearchParams();
+  if (view === 'book') {
+    params.set('view', 'book');
+  }
   params.set('book', bookSlug);
   params.set('chapter', String(chapter));
   if (typeof verse === 'number' && verse > 0) {

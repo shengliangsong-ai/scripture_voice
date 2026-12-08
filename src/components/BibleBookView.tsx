@@ -1,0 +1,2137 @@
+import {
+  BookOpen,
+  BookOpenText,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  List,
+  Moon,
+  Pause,
+  Play,
+  Square,
+  Sun,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import {
+  PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  BIBLE_BOOKS,
+  getAdjacentChapter,
+  getBookBySlug,
+  getBookName,
+  getLanguageOption,
+} from '../data/bibleBooks';
+import { getUiStrings } from '../data/uiStrings';
+import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
+import {
+  BibleVerse,
+  ReaderFontSize,
+  SupportedLang,
+  VerseHighlight,
+} from '../types/scripture';
+
+export type BookPaperTheme = 'parchment' | 'linen' | 'night';
+
+interface BibleBookViewProps {
+  bundle: LoadedChapterBundle | null;
+  secondaryBundle?: LoadedChapterBundle | null;
+  lang: SupportedLang;
+  chineseScript: 'zh-CN' | 'zh';
+  isBilingual: boolean;
+  onToggleBilingual: () => void;
+  onTogglePrimaryLang: () => void;
+  onToggleChineseScript: () => void;
+  activeBookSlug: string;
+  activeChapter: number;
+  fontSize: ReaderFontSize;
+  onFontSizeChange: (size: ReaderFontSize) => void;
+  isDarkMode: boolean;
+  onToggleDarkMode: () => void;
+  bookmarkedVerses: Set<number>;
+  onToggleChapterBookmark: (bookSlug: string, chapter: number) => void;
+  onToggleBookmarkVerse: (verse: { verse: number; text: string }) => void;
+  verseHighlights: Record<number, VerseHighlight>;
+  activeSpokenVerse?: number;
+  isAudioPlaying?: boolean;
+  isAudioActive?: boolean;
+  onPlayPodcast: (startVerse?: number) => void;
+  onTogglePlayAudio: () => void;
+  onSelectChapter: (bookSlug: string, chapter: number) => void;
+  onOpenStudyReader: () => void;
+  onOpenIndex: () => void;
+  isModalOpen?: boolean;
+}
+
+interface BookPageData {
+  id: string;
+  pageNumber: number;
+  isOpener: boolean;
+  verses: BibleVerse[];
+  hasColophon: boolean;
+}
+
+interface FlipAnimationState {
+  direction: 'next' | 'prev';
+  progress: number; // 0 to 1
+  isDragging: boolean;
+  fromSpread: number;
+  targetSpread: number;
+  crossChapter?: 'next' | 'prev' | null;
+}
+
+const BOOK_PREFS_KEY = 'scripture_voice_book_prefs_v1';
+
+interface StoredBookPrefs {
+  paperTheme?: BookPaperTheme;
+  preferSpread?: boolean;
+  soundEnabled?: boolean;
+}
+
+function readBookPrefs(): StoredBookPrefs {
+  try {
+    const raw = localStorage.getItem(BOOK_PREFS_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as StoredBookPrefs;
+  } catch {
+    return {};
+  }
+}
+
+const FONT_SIZE_CLASS_MAP: Record<ReaderFontSize, { en: string; cjk: string; sub: string }> = {
+  sm: {
+    en: 'text-[14px] leading-[1.68]',
+    cjk: 'text-[15px] leading-[1.78]',
+    sub: 'text-[12.5px] leading-[1.55]',
+  },
+  md: {
+    en: 'text-[15.5px] leading-[1.72]',
+    cjk: 'text-[16.5px] leading-[1.82]',
+    sub: 'text-[13.5px] leading-[1.6]',
+  },
+  lg: {
+    en: 'text-[17.5px] leading-[1.78]',
+    cjk: 'text-[18.5px] leading-[1.88]',
+    sub: 'text-[15px] leading-[1.65]',
+  },
+};
+
+const PAPER_THEME_STYLES: Record<
+  BookPaperTheme,
+  {
+    deskBg: string;
+    pageBg: string;
+    pageSecondaryBg: string;
+    textMain: string;
+    textMuted: string;
+    textVerseNum: string;
+    hairline: string;
+    headerText: string;
+    dropCap: string;
+    activeVerseBg: string;
+    bookmarkFill: string;
+  }
+> = {
+  parchment: {
+    deskBg: 'bg-[#ede5d8] dark:bg-[#191512]',
+    pageBg: 'bg-[#fbf6ea]',
+    pageSecondaryBg: 'bg-[#f6efe0]',
+    textMain: 'text-[#2b211a]',
+    textMuted: 'text-[#6e5c4d]',
+    textVerseNum: 'text-[#925f38]',
+    hairline: 'border-[#dfd3be]',
+    headerText: 'text-[#877362]',
+    dropCap: 'text-[#7c4728]',
+    activeVerseBg: 'bg-amber-200/45',
+    bookmarkFill: 'bg-[#992b2b]',
+  },
+  linen: {
+    deskBg: 'bg-[#eceae4] dark:bg-[#191512]',
+    pageBg: 'bg-[#fffdf9]',
+    pageSecondaryBg: 'bg-[#f8f5ee]',
+    textMain: 'text-[#1c1917]',
+    textMuted: 'text-[#645d56]',
+    textVerseNum: 'text-[#8b5733]',
+    hairline: 'border-[#e5dfd4]',
+    headerText: 'text-[#78716c]',
+    dropCap: 'text-[#724227]',
+    activeVerseBg: 'bg-amber-100/75',
+    bookmarkFill: 'bg-[#a02f2f]',
+  },
+  night: {
+    deskBg: 'bg-[#120e0c]',
+    pageBg: 'bg-[#1f1916]',
+    pageSecondaryBg: 'bg-[#1a1512]',
+    textMain: 'text-[#ede3d7]',
+    textMuted: 'text-[#a99889]',
+    textVerseNum: 'text-[#d9a679]',
+    hairline: 'border-[#382e28]',
+    headerText: 'text-[#9c897a]',
+    dropCap: 'text-[#e5b586]',
+    activeVerseBg: 'bg-amber-500/20',
+    bookmarkFill: 'bg-[#b33a3a]',
+  },
+};
+
+const HIGHLIGHT_INLINE_BG: Record<BookPaperTheme, Record<'amber' | 'sage' | 'sky', string>> = {
+  parchment: {
+    amber: 'bg-amber-200/55',
+    sage: 'bg-emerald-200/45',
+    sky: 'bg-sky-200/45',
+  },
+  linen: {
+    amber: 'bg-amber-100/85',
+    sage: 'bg-emerald-100/75',
+    sky: 'bg-sky-100/75',
+  },
+  night: {
+    amber: 'bg-amber-600/25',
+    sage: 'bg-emerald-600/25',
+    sky: 'bg-sky-600/25',
+  },
+};
+
+// Gentle procedural paper-rustle sound via Web Audio API (no external audio assets)
+function playPaperFlipSound(audioCtxRef: { current: AudioContext | null }) {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+
+    const duration = 0.22;
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lastOut = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      // Soft pink-ish filtered noise with gentle paper envelope
+      lastOut = (lastOut + 0.08 * white) / 1.08;
+      const t = i / length;
+      const env = Math.sin(Math.PI * t) * Math.pow(1 - t, 0.45);
+      data[i] = (lastOut * 2.4 + white * 0.35) * env;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1150, ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(2500, ctx.currentTime + duration * 0.7);
+    filter.Q.value = 0.9;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.055, ctx.currentTime + 0.045);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+  } catch {
+    // Ignore audio context restrictions gracefully
+  }
+}
+
+export function BibleBookView({
+  bundle,
+  secondaryBundle,
+  lang,
+  chineseScript,
+  isBilingual,
+  onToggleBilingual,
+  onTogglePrimaryLang,
+  onToggleChineseScript,
+  activeBookSlug,
+  activeChapter,
+  fontSize,
+  onFontSizeChange,
+  isDarkMode,
+  onToggleDarkMode,
+  bookmarkedVerses,
+  onToggleChapterBookmark,
+  onToggleBookmarkVerse,
+  verseHighlights,
+  activeSpokenVerse,
+  isAudioPlaying = false,
+  isAudioActive = false,
+  onPlayPodcast,
+  onTogglePlayAudio,
+  onSelectChapter,
+  onOpenStudyReader,
+  onOpenIndex,
+  isModalOpen = false,
+}: BibleBookViewProps) {
+  const ui = getUiStrings(lang);
+  const storedPrefs = useMemo(() => readBookPrefs(), []);
+
+  const [paperTheme, setPaperTheme] = useState<BookPaperTheme>(() => {
+    if (isDarkMode) return 'night';
+    if (storedPrefs.paperTheme === 'linen' || storedPrefs.paperTheme === 'parchment') {
+      return storedPrefs.paperTheme;
+    }
+    return 'parchment';
+  });
+  const [preferSpread, setPreferSpread] = useState<boolean>(
+    () => storedPrefs.preferSpread ?? true
+  );
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(
+    () => storedPrefs.soundEnabled ?? true
+  );
+  const [viewportWidth, setViewportWidth] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1200
+  );
+  const [viewportHeight, setViewportHeight] = useState<number>(() =>
+    typeof window !== 'undefined' ? window.innerHeight : 860
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  // Adjacent chapter preloaded bundles for seamless cross-chapter flipping
+  const [prevBundle, setPrevBundle] = useState<LoadedChapterBundle | null>(null);
+  const [nextBundle, setNextBundle] = useState<LoadedChapterBundle | null>(null);
+  const [prevPages, setPrevPages] = useState<BookPageData[]>([]);
+  const [nextPages, setNextPages] = useState<BookPageData[]>([]);
+
+  // Active pages for current chapter
+  const [pages, setPages] = useState<BookPageData[]>([]);
+  const [currentSpreadStart, setCurrentSpreadStart] = useState<number>(0);
+  const [flipState, setFlipState] = useState<FlipAnimationState | null>(null);
+  const [cornerHoverSide, setCornerHoverSide] = useState<'left' | 'right' | null>(null);
+  const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
+  const [artLoadErrorMap, setArtLoadErrorMap] = useState<Record<string, boolean>>({});
+
+  // Measurement state
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const pageSlotRef = useRef<HTMLDivElement | null>(null);
+  const measurerRef = useRef<HTMLDivElement | null>(null);
+  const prevMeasurerRef = useRef<HTMLDivElement | null>(null);
+  const nextMeasurerRef = useRef<HTMLDivElement | null>(null);
+  const [slotMetrics, setSlotMetrics] = useState<{ width: number; height: number }>({
+    width: 420,
+    height: 520,
+  });
+
+  // Track landing page when moving across chapters ('start' vs 'end')
+  const pendingLandingRef = useRef<'start' | 'end'>('start');
+  const lastChapterKeyRef = useRef<string>('');
+  const animFrameRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const soundEnabledRef = useRef(soundEnabled);
+  soundEnabledRef.current = soundEnabled;
+
+  // Pointer drag tracking
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    side: 'next' | 'prev';
+    startedFlip: boolean;
+    lastX: number;
+    lastTime: number;
+    velocityX: number;
+  } | null>(null);
+
+  // Keep paperTheme synced sensibly when global Dark Mode is toggled
+  const prevDarkRef = useRef(isDarkMode);
+  useEffect(() => {
+    if (prevDarkRef.current !== isDarkMode) {
+      prevDarkRef.current = isDarkMode;
+      setPaperTheme(isDarkMode ? 'night' : 'parchment');
+    }
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        BOOK_PREFS_KEY,
+        JSON.stringify({
+          paperTheme,
+          preferSpread,
+          soundEnabled,
+        })
+      );
+    } catch {
+      // Ignore storage failures
+    }
+  }, [paperTheme, preferSpread, soundEnabled]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onResize = () => {
+      setViewportWidth(window.innerWidth);
+      setViewportHeight(window.innerHeight);
+    };
+    window.addEventListener('resize', onResize);
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMq = () => setPrefersReducedMotion(mq.matches);
+    mq.addEventListener?.('change', onMq);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      mq.removeEventListener?.('change', onMq);
+    };
+  }, []);
+
+  const canShowSpread = viewportWidth >= 820;
+  const isSpread = canShowSpread && preferSpread;
+  const stepSize = isSpread ? 2 : 1;
+
+  // Measure actual inner page body box cleanly via ResizeObserver
+  useEffect(() => {
+    const el = pageSlotRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 120 && rect.height > 160) {
+        setSlotMetrics({
+          width: Math.floor(rect.width),
+          height: Math.floor(rect.height),
+        });
+      }
+    };
+    updateSize();
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isSpread, viewportWidth, viewportHeight]);
+
+  // Compute responsive book frame height optimized for iPad & desktop reading without scrolling
+  const bookHeightPx = useMemo(() => {
+    const available = viewportHeight - (viewportWidth >= 1024 ? 196 : 210);
+    return Math.max(430, Math.min(720, available));
+  }, [viewportHeight, viewportWidth]);
+
+  // Prefetch adjacent chapters (previous and next) for instant continuous page flips
+  const prevTarget = useMemo(
+    () => getAdjacentChapter(activeBookSlug, activeChapter, 'prev'),
+    [activeBookSlug, activeChapter]
+  );
+  const nextTarget = useMemo(
+    () => getAdjacentChapter(activeBookSlug, activeChapter, 'next'),
+    [activeBookSlug, activeChapter]
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!prevTarget) {
+      setPrevBundle(null);
+    } else {
+      void loadChapterBundle(prevTarget.bookSlug, prevTarget.chapter, lang)
+        .then((b) => {
+          if (!cancelled) setPrevBundle(b);
+        })
+        .catch(() => {
+          if (!cancelled) setPrevBundle(null);
+        });
+    }
+
+    if (!nextTarget) {
+      setNextBundle(null);
+    } else {
+      void loadChapterBundle(nextTarget.bookSlug, nextTarget.chapter, lang)
+        .then((b) => {
+          if (!cancelled) setNextBundle(b);
+        })
+        .catch(() => {
+          if (!cancelled) setNextBundle(null);
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [prevTarget, nextTarget, lang]);
+
+  const companionLang: SupportedLang = lang === 'en' ? chineseScript : 'en';
+  const secondaryVerseMap = useMemo(() => {
+    const map = new Map<number, string>();
+    if (
+      !isBilingual ||
+      !secondaryBundle ||
+      !bundle ||
+      secondaryBundle.scripture.bookSlug !== bundle.scripture.bookSlug ||
+      secondaryBundle.scripture.chapter !== bundle.scripture.chapter
+    ) {
+      return map;
+    }
+    for (const v of secondaryBundle.scripture.verses) {
+      map.set(v.verse, v.text);
+    }
+    return map;
+  }, [isBilingual, secondaryBundle, bundle]);
+
+  // Helper to run DOM height pagination inside a hidden measurer container
+  const computePagesFromMeasurer = useCallback(
+    (
+      container: HTMLDivElement | null,
+      targetBundle: LoadedChapterBundle | null,
+      maxHeight: number
+    ): BookPageData[] => {
+      if (!targetBundle) return [];
+      const verses = targetBundle.scripture.verses;
+      if (!container || maxHeight <= 100) {
+        return [
+          {
+            id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p0`,
+            pageNumber: 1,
+            isOpener: true,
+            verses,
+            hasColophon: true,
+          },
+        ];
+      }
+
+      const openerEl = container.querySelector<HTMLElement>('[data-measure="opener"]');
+      const colophonEl = container.querySelector<HTMLElement>('[data-measure="colophon"]');
+      const verseEls = Array.from(container.querySelectorAll<HTMLElement>('[data-measure="verse"]'));
+
+      const openerH = openerEl ? openerEl.offsetHeight + 12 : 160;
+      const colophonH = colophonEl ? colophonEl.offsetHeight + 12 : 70;
+      const safeMax = Math.max(180, maxHeight - 6);
+
+      const packed: BookPageData[] = [];
+      let currentVerses: BibleVerse[] = [];
+      let usedH = openerH;
+      let isFirstPage = true;
+
+      for (let i = 0; i < verses.length; i++) {
+        const vEl = verseEls[i];
+        const vH = vEl ? vEl.offsetHeight + 8 : 42;
+
+        if (currentVerses.length > 0 && usedH + vH > safeMax) {
+          packed.push({
+            id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+            pageNumber: packed.length + 1,
+            isOpener: isFirstPage,
+            verses: currentVerses,
+            hasColophon: false,
+          });
+          isFirstPage = false;
+          currentVerses = [verses[i]];
+          usedH = vH;
+        } else if (currentVerses.length === 0 && isFirstPage && openerH + vH > safeMax) {
+          // Very tall artwork/opener edge case: put opener + first verse cleanly, or move verse if opener alone fills page
+          packed.push({
+            id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+            pageNumber: packed.length + 1,
+            isOpener: true,
+            verses: [],
+            hasColophon: false,
+          });
+          isFirstPage = false;
+          currentVerses = [verses[i]];
+          usedH = vH;
+        } else {
+          currentVerses.push(verses[i]);
+          usedH += vH;
+        }
+      }
+
+      // Fit colophon on last page if room permits, else give it a clean closing page
+      if (usedH + colophonH <= safeMax || currentVerses.length === 0) {
+        packed.push({
+          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+          pageNumber: packed.length + 1,
+          isOpener: isFirstPage && packed.length === 0,
+          verses: currentVerses,
+          hasColophon: true,
+        });
+      } else {
+        packed.push({
+          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+          pageNumber: packed.length + 1,
+          isOpener: isFirstPage && packed.length === 0,
+          verses: currentVerses,
+          hasColophon: false,
+        });
+        packed.push({
+          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+          pageNumber: packed.length + 1,
+          isOpener: false,
+          verses: [],
+          hasColophon: true,
+        });
+      }
+
+      return packed;
+    },
+    []
+  );
+
+  // Repaginate active chapter synchronously after layout/measurement changes
+  useLayoutEffect(() => {
+    const computed = computePagesFromMeasurer(measurerRef.current, bundle, slotMetrics.height);
+    setPages(computed);
+
+    const chapterKey = bundle
+      ? `${bundle.scripture.bookSlug}_${bundle.scripture.chapter}_${bundle.scripture.lang}`
+      : '';
+    const changedChapter = chapterKey && chapterKey !== lastChapterKeyRef.current;
+
+    if (changedChapter) {
+      lastChapterKeyRef.current = chapterKey;
+      if (pendingLandingRef.current === 'end' && computed.length > 0) {
+        const lastStart = isSpread
+          ? Math.floor((computed.length - 1) / 2) * 2
+          : computed.length - 1;
+        setCurrentSpreadStart(lastStart);
+      } else {
+        setCurrentSpreadStart(0);
+      }
+      pendingLandingRef.current = 'start';
+    } else {
+      // Clamp currentSpreadStart cleanly on resize/font change
+      setCurrentSpreadStart((prev) => {
+        if (computed.length === 0) return 0;
+        const maxStart = isSpread
+          ? Math.floor((computed.length - 1) / 2) * 2
+          : computed.length - 1;
+        const clamped = Math.min(prev, maxStart);
+        return isSpread ? Math.floor(clamped / 2) * 2 : clamped;
+      });
+    }
+  }, [bundle, secondaryVerseMap, fontSize, slotMetrics, isSpread, computePagesFromMeasurer]);
+
+  // Repaginate preloaded adjacent chapters for seamless cross-chapter 3D page turns
+  useLayoutEffect(() => {
+    setPrevPages(computePagesFromMeasurer(prevMeasurerRef.current, prevBundle, slotMetrics.height));
+  }, [prevBundle, fontSize, slotMetrics, computePagesFromMeasurer]);
+
+  useLayoutEffect(() => {
+    setNextPages(computePagesFromMeasurer(nextMeasurerRef.current, nextBundle, slotMetrics.height));
+  }, [nextBundle, fontSize, slotMetrics, computePagesFromMeasurer]);
+
+  // Auto-flip to the page containing activeSpokenVerse when audio narration advances
+  useEffect(() => {
+    if (!activeSpokenVerse || !isAudioPlaying || flipState || pages.length === 0) return;
+    const pageIdx = pages.findIndex((p) =>
+      p.verses.some((v) => v.verse === activeSpokenVerse)
+    );
+    if (pageIdx === -1) return;
+    const targetStart = isSpread ? Math.floor(pageIdx / 2) * 2 : pageIdx;
+    if (targetStart !== currentSpreadStart) {
+      const dir = targetStart > currentSpreadStart ? 'next' : 'prev';
+      triggerFlipRef.current?.(dir, targetStart);
+    }
+  }, [activeSpokenVerse, isAudioPlaying, pages, currentSpreadStart, isSpread, flipState]);
+
+  const maxSpreadStart = useMemo(() => {
+    if (pages.length === 0) return 0;
+    return isSpread ? Math.floor((pages.length - 1) / 2) * 2 : pages.length - 1;
+  }, [pages.length, isSpread]);
+
+  const canGoPrev = currentSpreadStart > 0 || Boolean(prevTarget);
+  const canGoNext = currentSpreadStart < maxSpreadStart || Boolean(nextTarget);
+
+  const commitFlipCompletion = useCallback(
+    (state: FlipAnimationState) => {
+      setFlipState(null);
+      if (state.crossChapter === 'next' && nextTarget) {
+        pendingLandingRef.current = 'start';
+        onSelectChapter(nextTarget.bookSlug, nextTarget.chapter);
+      } else if (state.crossChapter === 'prev' && prevTarget) {
+        pendingLandingRef.current = 'end';
+        onSelectChapter(prevTarget.bookSlug, prevTarget.chapter);
+      } else {
+        setCurrentSpreadStart(state.targetSpread);
+      }
+    },
+    [nextTarget, prevTarget, onSelectChapter]
+  );
+
+  const animateFlipTo = useCallback(
+    (initialState: FlipAnimationState, complete: boolean) => {
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
+
+      if (prefersReducedMotion) {
+        if (complete) {
+          commitFlipCompletion(initialState);
+        } else {
+          setFlipState(null);
+        }
+        return;
+      }
+
+      const startProgress = initialState.progress;
+      const targetProgress = complete ? 1 : 0;
+      const distance = Math.abs(targetProgress - startProgress);
+      const duration = Math.max(180, Math.min(540, distance * 520));
+      const startTime = performance.now();
+
+      const step = (now: number) => {
+        const elapsed = now - startTime;
+        const rawT = Math.min(1, elapsed / duration);
+        // Smooth physical cubic ease-out settling
+        const eased = 1 - Math.pow(1 - rawT, 3);
+        const currentProgress = startProgress + (targetProgress - startProgress) * eased;
+
+        if (rawT < 1) {
+          setFlipState({
+            ...initialState,
+            isDragging: false,
+            progress: currentProgress,
+          });
+          animFrameRef.current = requestAnimationFrame(step);
+        } else {
+          animFrameRef.current = null;
+          if (complete) {
+            commitFlipCompletion(initialState);
+          } else {
+            setFlipState(null);
+          }
+        }
+      };
+
+      animFrameRef.current = requestAnimationFrame(step);
+    },
+    [commitFlipCompletion, prefersReducedMotion]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current !== null) {
+        cancelAnimationFrame(animFrameRef.current);
+      }
+    };
+  }, []);
+
+  const buildFlipDescriptor = useCallback(
+    (direction: 'next' | 'prev', explicitTargetSpread?: number): FlipAnimationState | null => {
+      if (direction === 'next') {
+        if (!canGoNext) return null;
+        if (currentSpreadStart + stepSize <= maxSpreadStart) {
+          return {
+            direction: 'next',
+            progress: 0,
+            isDragging: false,
+            fromSpread: currentSpreadStart,
+            targetSpread: explicitTargetSpread ?? currentSpreadStart + stepSize,
+            crossChapter: null,
+          };
+        }
+        if (nextTarget) {
+          return {
+            direction: 'next',
+            progress: 0,
+            isDragging: false,
+            fromSpread: currentSpreadStart,
+            targetSpread: 0,
+            crossChapter: 'next',
+          };
+        }
+        return null;
+      } else {
+        if (!canGoPrev) return null;
+        if (currentSpreadStart - stepSize >= 0) {
+          return {
+            direction: 'prev',
+            progress: 0,
+            isDragging: false,
+            fromSpread: currentSpreadStart,
+            targetSpread: explicitTargetSpread ?? currentSpreadStart - stepSize,
+            crossChapter: null,
+          };
+        }
+        if (prevTarget) {
+          const prevLastStart =
+            prevPages.length > 0
+              ? isSpread
+                ? Math.floor((prevPages.length - 1) / 2) * 2
+                : prevPages.length - 1
+              : 0;
+          return {
+            direction: 'prev',
+            progress: 0,
+            isDragging: false,
+            fromSpread: currentSpreadStart,
+            targetSpread: prevLastStart,
+            crossChapter: 'prev',
+          };
+        }
+        return null;
+      }
+    },
+    [canGoNext, canGoPrev, currentSpreadStart, stepSize, maxSpreadStart, nextTarget, prevTarget, prevPages.length, isSpread]
+  );
+
+  const triggerFlip = useCallback(
+    (direction: 'next' | 'prev', explicitTargetSpread?: number) => {
+      if (flipState) return;
+      const descriptor = buildFlipDescriptor(direction, explicitTargetSpread);
+      if (!descriptor) return;
+      if (soundEnabledRef.current && !prefersReducedMotion) {
+        playPaperFlipSound(audioCtxRef);
+      }
+      setFlipState(descriptor);
+      animateFlipTo(descriptor, true);
+    },
+    [flipState, buildFlipDescriptor, prefersReducedMotion, animateFlipTo]
+  );
+
+  const triggerFlipRef = useRef<((dir: 'next' | 'prev', target?: number) => void) | null>(null);
+  triggerFlipRef.current = triggerFlip;
+
+  // Keyboard ArrowLeft / ArrowRight / PageUp / PageDown inside Book View
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isModalOpen || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+        e.preventDefault();
+        triggerFlip('next');
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        triggerFlip('prev');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isModalOpen, triggerFlip]);
+
+  // Interactive finger / pointer drag-to-flip physics
+  const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (flipState || e.button > 0) return;
+    const targetEl = e.target as HTMLElement;
+    if (targetEl.closest('button, select, input, a, [data-no-flip="true"]')) {
+      return;
+    }
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+    const relX = (e.clientX - rect.left) / rect.width;
+    const side: 'next' | 'prev' = relX >= 0.5 ? 'next' : 'prev';
+
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      side,
+      startedFlip: false,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
+    };
+    stage.setPointerCapture?.(e.pointerId);
+  };
+
+  const handleStagePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const rect = stage.getBoundingClientRect();
+
+    // Update corner curl hover indicator when not dragging
+    if (!dragRef.current) {
+      const relX = (e.clientX - rect.left) / rect.width;
+      if (relX > 0.84 && canGoNext) {
+        setCornerHoverSide('right');
+      } else if (relX < 0.16 && canGoPrev) {
+        setCornerHoverSide('left');
+      } else {
+        setCornerHoverSide(null);
+      }
+      return;
+    }
+
+    const drag = dragRef.current;
+    if (drag.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    const now = performance.now();
+    const dt = Math.max(8, now - drag.lastTime);
+    drag.velocityX = (e.clientX - drag.lastX) / dt;
+    drag.lastX = e.clientX;
+    drag.lastTime = now;
+
+    // Wait for intentional horizontal drag (> 12px and greater than vertical)
+    if (!drag.startedFlip) {
+      if (Math.abs(dx) < 12 || Math.abs(dy) > Math.abs(dx) * 1.4) return;
+      const inferredDir: 'next' | 'prev' = dx < 0 ? 'next' : 'prev';
+      const descriptor = buildFlipDescriptor(inferredDir);
+      if (!descriptor) {
+        dragRef.current = null;
+        return;
+      }
+      drag.side = inferredDir;
+      drag.startedFlip = true;
+      if (soundEnabledRef.current && !prefersReducedMotion) {
+        playPaperFlipSound(audioCtxRef);
+      }
+      setFlipState({ ...descriptor, isDragging: true, progress: 0.02 });
+    }
+
+    const halfWidth = Math.max(180, isSpread ? rect.width * 0.45 : rect.width * 0.72);
+    const rawProgress =
+      drag.side === 'next'
+        ? Math.max(0.01, Math.min(0.98, -dx / halfWidth))
+        : Math.max(0.01, Math.min(0.98, dx / halfWidth));
+
+    setFlipState((prev) =>
+      prev ? { ...prev, isDragging: true, progress: rawProgress } : null
+    );
+  };
+
+  const handleStagePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    stageRef.current?.releasePointerCapture?.(e.pointerId);
+
+    const stage = stageRef.current;
+    if (!drag.startedFlip) {
+      // Treat click/tap near the outer 22% margin as an instant real page turn
+      if (stage && Math.abs(e.clientX - drag.startX) < 10 && Math.abs(e.clientY - drag.startY) < 10) {
+        const rect = stage.getBoundingClientRect();
+        const relX = (e.clientX - rect.left) / rect.width;
+        if (relX >= 0.78 && canGoNext) {
+          triggerFlip('next');
+        } else if (relX <= 0.22 && canGoPrev) {
+          triggerFlip('prev');
+        }
+      }
+      return;
+    }
+
+    setFlipState((current) => {
+      if (!current) return null;
+      const fastFlick =
+        current.direction === 'next' ? drag.velocityX < -0.35 : drag.velocityX > 0.35;
+      const shouldComplete = current.progress > 0.26 || fastFlick;
+      window.setTimeout(() => {
+        animateFlipTo(current, shouldComplete);
+      }, 0);
+      return current;
+    });
+  };
+
+  const theme = PAPER_THEME_STYLES[paperTheme];
+  const bookMeta = getBookBySlug(activeBookSlug);
+  const localizedBookName = bookMeta ? getBookName(bookMeta, lang) : activeBookSlug;
+  const langOpt = getLanguageOption(lang);
+  const isChapterBookmarked = bookmarkedVerses.size > 0;
+  const fontClasses =
+    FONT_SIZE_CLASS_MAP[fontSize][lang === 'zh' || lang === 'zh-CN' ? 'cjk' : 'en'];
+  const subFontClass = FONT_SIZE_CLASS_MAP[fontSize].sub;
+
+  // Render an individual physical page leaf
+  const renderPageContent = useCallback(
+    (
+      targetBundle: LoadedChapterBundle | null,
+      page: BookPageData | null,
+      side: 'left' | 'right' | 'single'
+    ) => {
+      if (!targetBundle) {
+        return (
+          <div className={`h-full flex items-center justify-center text-sm ${theme.textMuted}`}>
+            {ui.loadingBookLabel(localizedBookName)}
+          </div>
+        );
+      }
+
+      const bBookMeta = getBookBySlug(targetBundle.scripture.bookSlug);
+      const bBookName = bBookMeta ? getBookName(bBookMeta, lang) : targetBundle.scripture.bookName;
+      const bRef = `${bBookName} ${targetBundle.scripture.chapter}`;
+      const bNext = getAdjacentChapter(
+        targetBundle.scripture.bookSlug,
+        targetBundle.scripture.chapter,
+        'next'
+      );
+      const bNextBook = bNext ? getBookBySlug(bNext.bookSlug) : undefined;
+      const bNextRef = bNext
+        ? `${bNextBook ? getBookName(bNextBook, lang) : bNext.bookSlug} ${bNext.chapter}`
+        : undefined;
+      const bArtKey = `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}`;
+      const bCaption = ui.artworkCaptions[bArtKey] ?? `${ui.offlinePlateLabel} · ${bRef}`;
+      const bIsCurrentChapter =
+        targetBundle.scripture.bookSlug === activeBookSlug &&
+        targetBundle.scripture.chapter === activeChapter;
+
+      // Blank facing endleaf (when odd number of pages in 2-page spread)
+      if (!page) {
+        return (
+          <div className="h-full flex flex-col justify-between select-none">
+            <div className={`flex items-center justify-between text-[11px] uppercase tracking-[0.14em] ${theme.headerText} pb-2 border-b ${theme.hairline}`}>
+              <span>{langOpt.translationName}</span>
+              <span className="tabular-nums">{bRef}</span>
+            </div>
+            <div className="flex-1 flex flex-col items-center justify-center text-center px-6 space-y-4">
+              <div className={`w-12 h-px ${theme.hairline} border-t`} />
+              <p className={`font-display text-sm tracking-[0.16em] uppercase ${theme.headerText}`}>
+                {bRef}
+              </p>
+              <p className={`font-serif italic text-xs max-w-xs leading-relaxed ${theme.textMuted}`}>
+                {bNextRef ? ui.bookView.chapterColophon(bNextRef) : ui.bookView.endOfBibleNotice}
+              </p>
+              <div className={`w-12 h-px ${theme.hairline} border-t`} />
+            </div>
+            <div className={`pt-2 border-t ${theme.hairline} text-center text-[11px] ${theme.headerText}`}>
+              <span aria-hidden="true">·</span>
+            </div>
+          </div>
+        );
+      }
+
+      const activeDevotional =
+        targetBundle.devotional.variants['1'] ??
+        targetBundle.devotional.variants['3'] ??
+        Object.values(targetBundle.devotional.variants)[0];
+
+      return (
+        <div className="h-full flex flex-col justify-between">
+          {/* Running Book Header */}
+          <div
+            className={`flex items-center justify-between gap-2 text-[10.5px] sm:text-[11px] uppercase tracking-[0.13em] ${theme.headerText} pb-2 mb-3 border-b ${theme.hairline} shrink-0 select-none`}
+          >
+            {side === 'right' ? (
+              <>
+                <span className="truncate">{langOpt.translationName}</span>
+                <span className="tabular-nums shrink-0">{bRef}</span>
+              </>
+            ) : (
+              <>
+                <span className="truncate font-medium">{bRef}</span>
+                <span className="tabular-nums shrink-0">{langOpt.translationName}</span>
+              </>
+            )}
+          </div>
+
+          {/* Page Body */}
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {page.isOpener && (
+              <div className="mb-3">
+                {targetBundle.artwork?.url && !artLoadErrorMap[bArtKey] && (
+                  <figure className={`mb-2.5 overflow-hidden rounded-sm border ${theme.hairline}`}>
+                    <div className="relative aspect-[16/9] max-h-[145px] sm:max-h-[168px] w-full overflow-hidden bg-stone-900/10">
+                      <img
+                        src={targetBundle.artwork.url}
+                        alt={bCaption}
+                        referrerPolicy="no-referrer"
+                        onError={() =>
+                          setArtLoadErrorMap((prev) => ({ ...prev, [bArtKey]: true }))
+                        }
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </figure>
+                )}
+
+                <div className="flex items-baseline justify-between gap-3 pb-1.5 border-b border-dotted border-current/20">
+                  <div>
+                    <h2
+                      className={`font-display text-lg sm:text-xl font-semibold tracking-wide ${theme.textMain}`}
+                    >
+                      {bRef}
+                    </h2>
+                  </div>
+                  <span className={`font-display text-xs tracking-widest uppercase ${theme.headerText} tabular-nums`}>
+                    {bBookMeta?.testament === 'NT' ? 'NT' : 'OT'} · {targetBundle.scripture.verses.length}{' '}
+                    {ui.versesUnit}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              {page.verses.map((v, vIdx) => {
+                const isFirstVerseInChapter = page.isOpener && vIdx === 0 && v.verse === 1;
+                const isHighlighted = bIsCurrentChapter ? verseHighlights[v.verse] : undefined;
+                const isBookmarked = bIsCurrentChapter && bookmarkedVerses.has(v.verse);
+                const isSpoken =
+                  bIsCurrentChapter && isAudioActive && activeSpokenVerse === v.verse;
+                const isSelected = bIsCurrentChapter && selectedVerseNum === v.verse;
+                const compText = bIsCurrentChapter ? secondaryVerseMap.get(v.verse) : undefined;
+
+                const highlightClass = isSpoken
+                  ? `${theme.activeVerseBg} ring-1 ring-amber-500/40 rounded px-1 -mx-1`
+                  : isHighlighted
+                    ? `${HIGHLIGHT_INLINE_BG[paperTheme][isHighlighted.color]} rounded px-1 -mx-1`
+                    : isSelected
+                      ? 'bg-current/[0.045] rounded px-1 -mx-1'
+                      : '';
+
+                // Drop cap formatting for English prose on Verse 1; crisp numeral styling for CJK
+                const isCjkText = lang === 'zh' || lang === 'zh-CN';
+
+                return (
+                  <div
+                    key={v.verse}
+                    onClick={() => {
+                      if (!bIsCurrentChapter) return;
+                      setSelectedVerseNum((prev) => (prev === v.verse ? null : v.verse));
+                    }}
+                    className={`group relative transition-colors ${
+                      bIsCurrentChapter ? 'cursor-pointer' : ''
+                    } ${highlightClass}`}
+                  >
+                    <p className={`font-serif ${fontClasses} ${theme.textMain}`}>
+                      {isFirstVerseInChapter && !isCjkText ? (
+                        <>
+                          <span
+                            className={`float-left font-display text-[2.45rem] leading-[0.82] font-bold mr-2 mt-1 select-none ${theme.dropCap}`}
+                          >
+                            {v.text.charAt(0)}
+                          </span>
+                          <span>{v.text.slice(1)}</span>
+                        </>
+                      ) : (
+                        <>
+                          <sup
+                            className={`font-sans text-[0.68em] font-semibold mr-1.5 tabular-nums select-none ${theme.textVerseNum}`}
+                          >
+                            {v.verse}
+                          </sup>
+                          <span>{v.text}</span>
+                        </>
+                      )}
+                      {isBookmarked && (
+                        <Bookmark
+                          className="inline-block w-3 h-3 ml-1.5 text-[#a02f2f] fill-current align-baseline"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </p>
+
+                    {compText && (
+                      <p className={`mt-0.5 pl-4 font-serif ${subFontClass} ${theme.textMuted}`}>
+                        {compText}
+                      </p>
+                    )}
+
+                    {/* Inline quiet study actions when a verse is tapped */}
+                    {isSelected && (
+                      <div
+                        data-no-flip="true"
+                        className={`mt-1.5 mb-1 flex items-center gap-2 py-1 px-2 rounded border ${theme.hairline} ${theme.pageSecondaryBg} text-[11px] font-sans`}
+                      >
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            onPlayPodcast(v.verse);
+                          }}
+                          className={`inline-flex items-center gap-1 font-medium hover:underline ${theme.textMain}`}
+                        >
+                          <Play className="w-3 h-3" />
+                          <span>{ui.bookView.listenButton}</span>
+                        </button>
+                        <span aria-hidden="true" className={theme.textMuted}>
+                          ·
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(ev) => {
+                            ev.stopPropagation();
+                            onToggleBookmarkVerse(v);
+                          }}
+                          className={`inline-flex items-center gap-1 font-medium hover:underline ${theme.textMain}`}
+                        >
+                          <Bookmark className="w-3 h-3" />
+                          <span>
+                            {isBookmarked
+                              ? ui.flashcards.shortsSavedButton
+                              : ui.flashcards.shortsSaveButton}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {page.hasColophon && (
+                <div className={`mt-4 pt-3 border-t ${theme.hairline} space-y-1.5 select-none`}>
+                  {activeDevotional?.title && (
+                    <p className={`font-serif italic text-xs ${theme.textMuted}`}>
+                      {activeDevotional.title}
+                    </p>
+                  )}
+                  <p className={`font-sans text-[11px] tracking-wide ${theme.headerText}`}>
+                    {ui.bookView.chapterColophon(bNextRef)}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Running Footer Folio Number */}
+          <div
+            className={`pt-2 mt-2 border-t ${theme.hairline} flex items-center justify-between text-[11px] tabular-nums ${theme.headerText} shrink-0 select-none`}
+          >
+            {side === 'left' ? (
+              <>
+                <span>{page.pageNumber}</span>
+                <span className="text-[10px] tracking-wider uppercase">{bBookName}</span>
+              </>
+            ) : side === 'right' ? (
+              <>
+                <span className="text-[10px] tracking-wider uppercase">
+                  {targetBundle.scripture.chapter}
+                </span>
+                <span>{page.pageNumber}</span>
+              </>
+            ) : (
+              <>
+                <span>{bRef}</span>
+                <span>{page.pageNumber}</span>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    },
+    [
+      theme,
+      ui,
+      localizedBookName,
+      lang,
+      langOpt.translationName,
+      activeBookSlug,
+      activeChapter,
+      artLoadErrorMap,
+      verseHighlights,
+      bookmarkedVerses,
+      isAudioActive,
+      activeSpokenVerse,
+      selectedVerseNum,
+      secondaryVerseMap,
+      paperTheme,
+      fontClasses,
+      subFontClass,
+      onPlayPodcast,
+      onToggleBookmarkVerse,
+    ]
+  );
+
+  // Measure template renderer (matches exact page-body width & styles)
+  const renderMeasureTemplate = (
+    refObj: { current: HTMLDivElement | null },
+    targetBundle: LoadedChapterBundle | null
+  ) => {
+    if (!targetBundle) return null;
+    const bBookMeta = getBookBySlug(targetBundle.scripture.bookSlug);
+    const bBookName = bBookMeta ? getBookName(bBookMeta, lang) : targetBundle.scripture.bookName;
+    const bRef = `${bBookName} ${targetBundle.scripture.chapter}`;
+    const bArtKey = `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}`;
+    const hasArt = Boolean(targetBundle.artwork?.url && !artLoadErrorMap[bArtKey]);
+    const isCurrentChapter =
+      targetBundle.scripture.bookSlug === activeBookSlug &&
+      targetBundle.scripture.chapter === activeChapter;
+    const activeDevotional =
+      targetBundle.devotional.variants['1'] ??
+      targetBundle.devotional.variants['3'] ??
+      Object.values(targetBundle.devotional.variants)[0];
+
+    return (
+      <div
+        ref={refObj}
+        aria-hidden="true"
+        style={{ width: `${slotMetrics.width}px` }}
+        className="fixed left-[-9999px] top-0 pointer-events-none opacity-0"
+      >
+        <div data-measure="opener" className="mb-3">
+          {hasArt && (
+            <div className="mb-2.5 aspect-[16/9] max-h-[145px] sm:max-h-[168px] w-full" />
+          )}
+          <div className="pb-1.5">
+            <h2 className="font-display text-lg sm:text-xl font-semibold tracking-wide">{bRef}</h2>
+          </div>
+        </div>
+
+        {targetBundle.scripture.verses.map((v) => {
+          const compText = isCurrentChapter ? secondaryVerseMap.get(v.verse) : undefined;
+          return (
+            <div key={v.verse} data-measure="verse" className="mb-2">
+              <p className={`font-serif ${fontClasses}`}>
+                <sup className="font-sans text-[0.68em] font-semibold mr-1.5">{v.verse}</sup>
+                <span>{v.text}</span>
+              </p>
+              {compText && <p className={`mt-0.5 pl-4 font-serif ${subFontClass}`}>{compText}</p>}
+            </div>
+          );
+        })}
+
+        <div data-measure="colophon" className="mt-4 pt-3 space-y-1.5">
+          {activeDevotional?.title && <p className="font-serif italic text-xs">{activeDevotional.title}</p>}
+          <p className="font-sans text-[11px]">{ui.bookView.chapterColophon(bRef)}</p>
+        </div>
+      </div>
+    );
+  };
+
+  // Resolve what sits on Static Left, Static Right, and Flipping Leaf (during animation or drag)
+  const visibleState = useMemo(() => {
+    const currStart = flipState ? flipState.fromSpread : currentSpreadStart;
+
+    if (!isSpread) {
+      // Single-page iPad portrait / phone layout
+      const currPage = pages[currStart] ?? null;
+      if (!flipState) {
+        return {
+          singleUnderBundle: bundle,
+          singleUnderPage: currPage,
+          singleFlipBundle: null as LoadedChapterBundle | null,
+          singleFlipPage: null as BookPageData | null,
+          singleFlipDeg: 0,
+          singleFlipOpacity: 1,
+          singleShadowOpacity: 0,
+        };
+      }
+
+      const p = flipState.progress;
+      if (flipState.direction === 'next') {
+        const nextB = flipState.crossChapter === 'next' ? nextBundle : bundle;
+        const nextP =
+          flipState.crossChapter === 'next' ? nextPages[0] ?? null : pages[currStart + 1] ?? null;
+        const deg = prefersReducedMotion ? 0 : -125 * p;
+        const opacity = prefersReducedMotion ? 1 - p : p > 0.72 ? Math.max(0, 1 - (p - 0.72) / 0.28) : 1;
+        return {
+          singleUnderBundle: nextB,
+          singleUnderPage: nextP,
+          singleFlipBundle: bundle,
+          singleFlipPage: currPage,
+          singleFlipDeg: deg,
+          singleFlipOpacity: opacity,
+          singleShadowOpacity: Math.sin(p * Math.PI) * 0.28,
+        };
+      } else {
+        const prevB = flipState.crossChapter === 'prev' ? prevBundle : bundle;
+        const prevIdx =
+          flipState.crossChapter === 'prev'
+            ? Math.max(0, prevPages.length - 1)
+            : Math.max(0, currStart - 1);
+        const prevP =
+          flipState.crossChapter === 'prev' ? prevPages[prevIdx] ?? null : pages[prevIdx] ?? null;
+        const deg = prefersReducedMotion ? 0 : -125 * (1 - p);
+        const opacity = prefersReducedMotion ? p : p < 0.25 ? Math.min(1, p / 0.25) : 1;
+        return {
+          singleUnderBundle: bundle,
+          singleUnderPage: currPage,
+          singleFlipBundle: prevB,
+          singleFlipPage: prevP,
+          singleFlipDeg: deg,
+          singleFlipOpacity: opacity,
+          singleShadowOpacity: Math.sin(p * Math.PI) * 0.28,
+        };
+      }
+    }
+
+    // 2-Page Spread Mode (iPad landscape & desktop)
+    const currLeft = pages[currStart] ?? null;
+    const currRight = pages[currStart + 1] ?? null;
+
+    if (!flipState) {
+      return {
+        leftBundle: bundle,
+        leftPage: currLeft,
+        rightBundle: bundle,
+        rightPage: currRight,
+        flipLeaf: null as null | {
+          origin: 'left center' | 'right center';
+          sideClass: 'right' | 'left';
+          deg: number;
+          frontBundle: LoadedChapterBundle | null;
+          frontPage: BookPageData | null;
+          backBundle: LoadedChapterBundle | null;
+          backPage: BookPageData | null;
+          shadowStrength: number;
+          sheenStrength: number;
+        },
+      };
+    }
+
+    const p = flipState.progress;
+    const shadowStrength = Math.sin(p * Math.PI);
+    const sheenStrength = Math.sin(p * Math.PI);
+
+    if (flipState.direction === 'next') {
+      const targetB = flipState.crossChapter === 'next' ? nextBundle : bundle;
+      const targetArr = flipState.crossChapter === 'next' ? nextPages : pages;
+      const targetIdx = flipState.crossChapter === 'next' ? 0 : currStart + 2;
+      const nextLeft = targetArr[targetIdx] ?? null;
+      const nextRight = targetArr[targetIdx + 1] ?? null;
+
+      return {
+        leftBundle: bundle,
+        leftPage: currLeft,
+        rightBundle: targetB,
+        rightPage: nextRight,
+        flipLeaf: prefersReducedMotion
+          ? null
+          : {
+              origin: 'left center' as const,
+              sideClass: 'right' as const,
+              deg: -180 * p,
+              frontBundle: bundle,
+              frontPage: currRight,
+              backBundle: targetB,
+              backPage: nextLeft,
+              shadowStrength,
+              sheenStrength,
+            },
+      };
+    } else {
+      const targetB = flipState.crossChapter === 'prev' ? prevBundle : bundle;
+      const targetArr = flipState.crossChapter === 'prev' ? prevPages : pages;
+      const targetIdx =
+        flipState.crossChapter === 'prev'
+          ? Math.floor(Math.max(0, prevPages.length - 1) / 2) * 2
+          : Math.max(0, currStart - 2);
+      const prevLeft = targetArr[targetIdx] ?? null;
+      const prevRight = targetArr[targetIdx + 1] ?? null;
+
+      return {
+        leftBundle: targetB,
+        leftPage: prevLeft,
+        rightBundle: bundle,
+        rightPage: currRight,
+        flipLeaf: prefersReducedMotion
+          ? null
+          : {
+              origin: 'right center' as const,
+              sideClass: 'left' as const,
+              deg: 180 * p,
+              frontBundle: bundle,
+              frontPage: currLeft,
+              backBundle: targetB,
+              backPage: prevRight,
+              shadowStrength,
+              sheenStrength,
+            },
+      };
+    }
+  }, [
+    isSpread,
+    flipState,
+    currentSpreadStart,
+    pages,
+    bundle,
+    nextBundle,
+    nextPages,
+    prevBundle,
+    prevPages,
+    prefersReducedMotion,
+  ]);
+
+  const totalPages = Math.max(1, pages.length);
+  const currentPageDisplay = isSpread
+    ? pages[currentSpreadStart + 1]
+      ? ui.bookView.spreadOf(currentSpreadStart + 1, currentSpreadStart + 2, totalPages)
+      : ui.bookView.pageOf(currentSpreadStart + 1, totalPages)
+    : ui.bookView.pageOf(currentSpreadStart + 1, totalPages);
+
+  // Subtle book stack thickness shift across 66 books (OT/NT realistic edge balance)
+  const bookProgressRatio = useMemo(() => {
+    const idx = BIBLE_BOOKS.findIndex((b) => b.slug === activeBookSlug);
+    return idx >= 0 ? idx / Math.max(1, BIBLE_BOOKS.length - 1) : 0.65;
+  }, [activeBookSlug]);
+  const leftStackWidth = Math.round(6 + bookProgressRatio * 10);
+  const rightStackWidth = Math.round(16 - bookProgressRatio * 10);
+
+  return (
+    <div
+      className={`min-h-[calc(100vh-56px)] ${theme.deskBg} transition-colors duration-200 flex flex-col justify-between px-3 sm:px-6 lg:px-10 py-3 sm:py-5 select-none`}
+    >
+      {/* Hidden offscreen measurers for exact pixel-accurate page packing */}
+      {renderMeasureTemplate(measurerRef, bundle)}
+      {renderMeasureTemplate(prevMeasurerRef, prevBundle)}
+      {renderMeasureTemplate(nextMeasurerRef, nextBundle)}
+
+      {/* Compact Archival Book Toolbar */}
+      <div className="max-w-[1180px] w-full mx-auto mb-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+        {/* Left: Book / Chapter Picker + Index */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenIndex}
+            className="inline-flex items-center gap-1.5 h-9 px-3 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg hover:border-bible-400 dark:hover:border-[#63544b] transition-colors whitespace-nowrap shrink-0 font-medium"
+          >
+            <List className="w-3.5 h-3.5" />
+            <span>{ui.bookView.indexButton}</span>
+          </button>
+
+          <select
+            aria-label={ui.bookView.bookSelectAria}
+            value={activeBookSlug}
+            onChange={(e) => onSelectChapter(e.target.value, 1)}
+            className="h-9 pl-2.5 pr-7 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg font-display font-semibold text-xs hover:border-bible-400 dark:hover:border-[#63544b] cursor-pointer"
+          >
+            {BIBLE_BOOKS.map((b) => (
+              <option key={b.slug} value={b.slug}>
+                {getBookName(b, lang)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label={ui.bookView.chapterSelectAria}
+            value={activeChapter}
+            onChange={(e) => onSelectChapter(activeBookSlug, Number(e.target.value))}
+            className="h-9 pl-2.5 pr-7 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg font-sans font-semibold text-xs tabular-nums hover:border-bible-400 dark:hover:border-[#63544b] cursor-pointer"
+          >
+            {Array.from({ length: bookMeta?.chapters ?? 1 }, (_, i) => i + 1).map((ch) => (
+              <option key={ch} value={ch}>
+                {lang === 'zh' || lang === 'zh-CN' ? `第 ${ch} 章` : `Ch. ${ch}`}
+              </option>
+            ))}
+          </select>
+
+          {/* Language & Script Quick Switch */}
+          <div className="inline-flex items-center p-0.5 bg-white/85 dark:bg-[#241f1c] border border-bible-200 dark:border-[#3c332d] rounded-lg">
+            <button
+              type="button"
+              onClick={() => {
+                if (lang !== 'en') onTogglePrimaryLang();
+              }}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                lang === 'en'
+                  ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white'
+                  : 'text-bible-700 dark:text-[#c7b5a8]'
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (lang === 'en') onTogglePrimaryLang();
+              }}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                lang !== 'en'
+                  ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white'
+                  : 'text-bible-700 dark:text-[#c7b5a8]'
+              }`}
+            >
+              中文
+            </button>
+          </div>
+
+          {lang !== 'en' && (
+            <button
+              type="button"
+              onClick={onToggleChineseScript}
+              aria-label={ui.scriptToggleAria(chineseScript === 'zh')}
+              className="h-9 px-2.5 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg text-xs font-medium whitespace-nowrap"
+            >
+              {chineseScript === 'zh' ? ui.scriptTraditionalShort : ui.scriptSimplifiedShort}
+            </button>
+          )}
+        </div>
+
+        {/* Right: Paper Tone, Typography, Spread Toggle, Audio, Sound & Study Reader */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggleBilingual}
+            aria-pressed={isBilingual}
+            className={`h-9 px-2.5 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap ${
+              isBilingual
+                ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white border-bible-800 dark:border-[#7c5c4c]'
+                : 'bg-white/85 dark:bg-[#241f1c] text-bible-800 dark:text-[#e3d7cd] border-bible-200 dark:border-[#3c332d]'
+            }`}
+          >
+            {ui.bilingualButton}
+          </button>
+
+          {/* Font Size S / M / L */}
+          <div
+            role="group"
+            aria-label={ui.fontSizeAria}
+            className="inline-flex items-center p-0.5 bg-white/85 dark:bg-[#241f1c] border border-bible-200 dark:border-[#3c332d] rounded-lg"
+          >
+            {(['sm', 'md', 'lg'] as ReaderFontSize[]).map((sz) => (
+              <button
+                key={sz}
+                type="button"
+                onClick={() => onFontSizeChange(sz)}
+                aria-pressed={fontSize === sz}
+                className={`h-7 px-2 rounded-md text-xs font-serif font-semibold transition-colors ${
+                  fontSize === sz
+                    ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white'
+                    : 'text-bible-700 dark:text-[#c7b5a8]'
+                }`}
+              >
+                {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+              </button>
+            ))}
+          </div>
+
+          {/* Paper Tone Selector */}
+          <div
+            role="group"
+            aria-label={ui.bookView.paperParchment}
+            className="inline-flex items-center p-0.5 bg-white/85 dark:bg-[#241f1c] border border-bible-200 dark:border-[#3c332d] rounded-lg"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setPaperTheme('parchment');
+                if (isDarkMode) onToggleDarkMode();
+              }}
+              title={ui.bookView.paperParchment}
+              aria-label={ui.bookView.paperParchment}
+              aria-pressed={paperTheme === 'parchment'}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                paperTheme === 'parchment'
+                  ? 'bg-[#e6d7ba] text-[#2b211a] font-semibold'
+                  : 'text-bible-700 dark:text-[#c7b5a8]'
+              }`}
+            >
+              {ui.bookView.paperParchment}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPaperTheme('linen');
+                if (isDarkMode) onToggleDarkMode();
+              }}
+              title={ui.bookView.paperLinen}
+              aria-label={ui.bookView.paperLinen}
+              aria-pressed={paperTheme === 'linen'}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                paperTheme === 'linen'
+                  ? 'bg-white text-stone-900 shadow-sm font-semibold'
+                  : 'text-bible-700 dark:text-[#c7b5a8]'
+              }`}
+            >
+              <Sun className="w-3.5 h-3.5 inline sm:hidden" />
+              <span className="hidden sm:inline">{ui.bookView.paperLinen}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPaperTheme('night');
+                if (!isDarkMode) onToggleDarkMode();
+              }}
+              title={ui.bookView.paperNight}
+              aria-label={ui.bookView.paperNight}
+              aria-pressed={paperTheme === 'night'}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                paperTheme === 'night'
+                  ? 'bg-[#362b25] text-amber-200 font-semibold'
+                  : 'text-bible-700 dark:text-[#c7b5a8]'
+              }`}
+            >
+              <Moon className="w-3.5 h-3.5 inline sm:hidden" />
+              <span className="hidden sm:inline">{ui.bookView.paperNight}</span>
+            </button>
+          </div>
+
+          {canShowSpread && (
+            <button
+              type="button"
+              onClick={() => setPreferSpread((v) => !v)}
+              title={preferSpread ? ui.bookView.singlePageLabel : ui.bookView.spreadLabel}
+              className="inline-flex items-center gap-1.5 h-9 px-2.5 bg-white/85 dark:bg-[#241f1c] text-bible-800 dark:text-[#e3d7cd] border border-bible-200 dark:border-[#3c332d] rounded-lg text-xs font-medium whitespace-nowrap"
+            >
+              {preferSpread ? (
+                <BookOpen className="w-3.5 h-3.5" />
+              ) : (
+                <Columns2 className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden xl:inline">
+                {preferSpread ? ui.bookView.spreadLabel : ui.bookView.singlePageLabel}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setSoundEnabled((v) => !v)}
+            aria-label={soundEnabled ? ui.bookView.turnSoundOn : ui.bookView.turnSoundOff}
+            title={soundEnabled ? ui.bookView.turnSoundOn : ui.bookView.turnSoundOff}
+            className="inline-flex items-center justify-center w-9 h-9 bg-white/85 dark:bg-[#241f1c] text-bible-800 dark:text-[#e3d7cd] border border-bible-200 dark:border-[#3c332d] rounded-lg transition-colors shrink-0"
+          >
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 opacity-60" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (isAudioActive) {
+                onTogglePlayAudio();
+              } else {
+                onPlayPodcast();
+              }
+            }}
+            className="inline-flex items-center gap-1.5 h-9 px-3 bg-bible-800 hover:bg-bible-900 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+          >
+            {isAudioActive && isAudioPlaying ? (
+              <Pause className="w-3.5 h-3.5" />
+            ) : isAudioActive ? (
+              <Square className="w-3.5 h-3.5" />
+            ) : (
+              <Play className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {isAudioActive && isAudioPlaying
+                ? ui.bookView.stopListenButton
+                : ui.bookView.listenButton}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenStudyReader}
+            className="inline-flex items-center gap-1.5 h-9 px-3 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] hover:border-bible-400 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
+          >
+            <BookOpenText className="w-3.5 h-3.5" />
+            <span>{ui.bookView.studyViewButton}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Physical Bound Bible Stage (iPad-scale 2-page spread or 1-page volume) */}
+      <div className="flex-1 flex items-center justify-center my-auto">
+        <div
+          ref={stageRef}
+          onPointerDown={handleStagePointerDown}
+          onPointerMove={handleStagePointerMove}
+          onPointerUp={handleStagePointerUp}
+          onPointerCancel={handleStagePointerUp}
+          onPointerLeave={() => setCornerHoverSide(null)}
+          style={{ height: `${bookHeightPx}px` }}
+          className={`bible-book-scene relative w-full ${
+            isSpread ? 'max-w-[1140px]' : 'max-w-[580px]'
+          } mx-auto touch-pan-y`}
+        >
+          {/* Hardbound Leather Cover Outer Shell */}
+          <div className="bible-book-leather relative w-full h-full rounded-[14px] p-[8px] sm:p-[11px] flex items-stretch">
+            {/* Crimson Silk Bookmark Ribbon anchored in center spine / top */}
+            <button
+              type="button"
+              onClick={() => onToggleChapterBookmark(activeBookSlug, activeChapter)}
+              aria-label={
+                isChapterBookmarked ? ui.bookView.ribbonSavedAria : ui.bookView.ribbonSaveAria
+              }
+              title={
+                isChapterBookmarked ? ui.bookView.ribbonSavedAria : ui.bookView.ribbonSaveAria
+              }
+              className={`book-ribbon-bookmark absolute z-30 ${
+                isSpread ? 'left-1/2 -translate-x-1/2' : 'right-9'
+              } -top-1 w-6 transition-all duration-200 cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300 ${
+                isChapterBookmarked
+                  ? `${theme.bookmarkFill} h-14 sm:h-16 shadow-md`
+                  : 'bg-[#6b2a2a]/70 hover:bg-[#8a2d2d] h-9 sm:h-10 opacity-80 hover:opacity-100'
+              }`}
+            >
+              <span className="sr-only">
+                {isChapterBookmarked ? ui.bookView.ribbonSavedAria : ui.bookView.ribbonSaveAria}
+              </span>
+            </button>
+
+            {/* Left Page Edges Stack */}
+            {isSpread && (
+              <div
+                style={{ width: `${leftStackWidth}px` }}
+                className={`hidden sm:block shrink-0 rounded-l-[5px] border-y border-l border-black/25 ${
+                  paperTheme === 'night' ? 'book-page-stack-night-left' : 'book-page-stack-left'
+                }`}
+              />
+            )}
+
+            {/* Open Book Paper Leaves Interior */}
+            <div className="relative flex-1 min-w-0 flex items-stretch rounded-[5px] overflow-visible">
+              {isSpread ? (
+                /* 2-PAGE SPREAD (iPad Landscape / Desktop) */
+                <>
+                  {/* Left Static Page */}
+                  <div
+                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-l-[4px] overflow-hidden border-y border-l ${theme.hairline}`}
+                  >
+                    {/* Inner Gutter Curvature Shadow */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 right-0 w-10 z-10"
+                      style={{
+                        background:
+                          paperTheme === 'night'
+                            ? 'linear-gradient(to left, rgba(0,0,0,0.52) 0%, rgba(0,0,0,0.16) 40%, transparent 100%)'
+                            : 'linear-gradient(to left, rgba(58,38,22,0.17) 0%, rgba(58,38,22,0.05) 42%, transparent 100%)',
+                      }}
+                    />
+
+                    {/* Cast shadow during backward flip onto static left */}
+                    {flipState?.direction === 'prev' && visibleState.flipLeaf && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20"
+                        style={{
+                          background: 'rgba(18, 10, 4, 1)',
+                          opacity: visibleState.flipLeaf.shadowStrength * 0.24,
+                        }}
+                      />
+                    )}
+
+                    {/* Cast shadow during forward flip landing on left */}
+                    {flipState?.direction === 'next' &&
+                      visibleState.flipLeaf &&
+                      flipState.progress > 0.5 && (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-20"
+                          style={{
+                            background:
+                              'linear-gradient(to left, rgba(18,10,4,0.22), transparent 55%)',
+                            opacity: (1 - (flipState.progress - 0.5) * 2) * 0.85,
+                          }}
+                        />
+                      )}
+
+                    {/* Subtle Corner Curl Invitation on Left Hover */}
+                    {cornerHoverSide === 'left' && !flipState && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 left-0 w-10 h-10 z-20 transition-opacity duration-200"
+                        style={{
+                          background:
+                            'linear-gradient(135deg, rgba(0,0,0,0.16) 0%, rgba(255,255,255,0.4) 48%, transparent 52%)',
+                        }}
+                      />
+                    )}
+
+                    {/* Actual Page Inner Box (also drives ResizeObserver measurements) */}
+                    <div
+                      ref={pageSlotRef}
+                      className="h-full px-5 sm:px-7 lg:px-9 py-4 sm:py-6"
+                    >
+                      {renderPageContent(
+                        visibleState.leftBundle ?? bundle,
+                        visibleState.leftPage ?? null,
+                        'left'
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Central Bound Spine Fold */}
+                  <div
+                    aria-hidden="true"
+                    className="w-[3px] shrink-0 z-20"
+                    style={{
+                      background:
+                        paperTheme === 'night'
+                          ? 'linear-gradient(to right, #0a0807, #2b221c, #0a0807)'
+                          : 'linear-gradient(to right, rgba(66,44,28,0.34), rgba(160,130,104,0.18), rgba(66,44,28,0.36))',
+                    }}
+                  />
+
+                  {/* Right Static Page */}
+                  <div
+                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-r-[4px] overflow-hidden border-y border-r ${theme.hairline}`}
+                  >
+                    {/* Inner Gutter Curvature Shadow */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-10 z-10"
+                      style={{
+                        background:
+                          paperTheme === 'night'
+                            ? 'linear-gradient(to right, rgba(0,0,0,0.56) 0%, rgba(0,0,0,0.18) 42%, transparent 100%)'
+                            : 'linear-gradient(to right, rgba(58,38,22,0.19) 0%, rgba(58,38,22,0.06) 44%, transparent 100%)',
+                      }}
+                    />
+
+                    {/* Cast shadow during forward flip onto static right */}
+                    {flipState?.direction === 'next' && visibleState.flipLeaf && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 z-20"
+                        style={{
+                          background: 'rgba(18, 10, 4, 1)',
+                          opacity: visibleState.flipLeaf.shadowStrength * 0.25,
+                        }}
+                      />
+                    )}
+
+                    {/* Subtle Corner Curl Invitation on Right Hover */}
+                    {cornerHoverSide === 'right' && !flipState && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-0 right-0 w-10 h-10 z-20 transition-opacity duration-200"
+                        style={{
+                          background:
+                            'linear-gradient(225deg, rgba(0,0,0,0.16) 0%, rgba(255,255,255,0.4) 48%, transparent 52%)',
+                        }}
+                      />
+                    )}
+
+                    <div className="h-full px-5 sm:px-7 lg:px-9 py-4 sm:py-6">
+                      {renderPageContent(
+                        visibleState.rightBundle ?? bundle,
+                        visibleState.rightPage ?? null,
+                        'right'
+                      )}
+                    </div>
+                  </div>
+
+                  {/* 3D Animated Turning Sheet (pivoted cleanly on central spine) */}
+                  {visibleState.flipLeaf && (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        transformOrigin: visibleState.flipLeaf.origin,
+                        transform: `rotateY(${visibleState.flipLeaf.deg}deg)`,
+                      }}
+                      className={`book-flip-leaf pointer-events-none absolute inset-y-0 z-30 ${
+                        visibleState.flipLeaf.sideClass === 'right'
+                          ? 'right-0 w-[calc(50%-1.5px)]'
+                          : 'left-0 w-[calc(50%-1.5px)]'
+                      }`}
+                    >
+                      {/* Front Face of Turning Sheet */}
+                      <div
+                        className={`book-flip-face absolute inset-0 ${theme.pageBg} ${
+                          visibleState.flipLeaf.sideClass === 'right'
+                            ? 'rounded-r-[4px] border-y border-r'
+                            : 'rounded-l-[4px] border-y border-l'
+                        } ${theme.hairline} overflow-hidden shadow-xl`}
+                      >
+                        <div className="h-full px-5 sm:px-7 lg:px-9 py-4 sm:py-6">
+                          {renderPageContent(
+                            visibleState.flipLeaf.frontBundle,
+                            visibleState.flipLeaf.frontPage,
+                            visibleState.flipLeaf.sideClass
+                          )}
+                        </div>
+                        {/* Dynamic Page Curvature Shading & Specular Paper Glint */}
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              visibleState.flipLeaf.sideClass === 'right'
+                                ? 'linear-gradient(to left, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.16) 32%, rgba(0,0,0,0.14) 100%)'
+                                : 'linear-gradient(to right, rgba(0,0,0,0.22) 0%, rgba(255,255,255,0.16) 32%, rgba(0,0,0,0.14) 100%)',
+                            opacity: 0.35 + visibleState.flipLeaf.sheenStrength * 0.65,
+                          }}
+                        />
+                      </div>
+
+                      {/* Back Face of Turning Sheet */}
+                      <div
+                        className={`book-flip-face-back absolute inset-0 ${theme.pageBg} ${
+                          visibleState.flipLeaf.sideClass === 'right'
+                            ? 'rounded-l-[4px] border-y border-l'
+                            : 'rounded-r-[4px] border-y border-r'
+                        } ${theme.hairline} overflow-hidden shadow-xl`}
+                      >
+                        <div className="h-full px-5 sm:px-7 lg:px-9 py-4 sm:py-6">
+                          {renderPageContent(
+                            visibleState.flipLeaf.backBundle,
+                            visibleState.flipLeaf.backPage,
+                            visibleState.flipLeaf.sideClass === 'right' ? 'left' : 'right'
+                          )}
+                        </div>
+                        <div
+                          className="pointer-events-none absolute inset-0"
+                          style={{
+                            background:
+                              visibleState.flipLeaf.sideClass === 'right'
+                                ? 'linear-gradient(to right, rgba(0,0,0,0.2) 0%, rgba(255,255,255,0.14) 38%, rgba(0,0,0,0.12) 100%)'
+                                : 'linear-gradient(to left, rgba(0,0,0,0.2) 0%, rgba(255,255,255,0.14) 38%, rgba(0,0,0,0.12) 100%)',
+                            opacity: 0.35 + visibleState.flipLeaf.sheenStrength * 0.65,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* SINGLE-PAGE MODE (iPad Portrait / Phone) */
+                <div
+                  className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-[4px] overflow-hidden border ${theme.hairline}`}
+                >
+                  {/* Spine Binding Shadow Along Left Edge */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-7 z-10"
+                    style={{
+                      background:
+                        paperTheme === 'night'
+                          ? 'linear-gradient(to right, rgba(0,0,0,0.5) 0%, transparent 100%)'
+                          : 'linear-gradient(to right, rgba(58,38,22,0.14) 0%, transparent 100%)',
+                    }}
+                  />
+
+                  <div ref={pageSlotRef} className="h-full px-5 sm:px-8 py-4 sm:py-6">
+                    {renderPageContent(
+                      visibleState.singleUnderBundle ?? bundle,
+                      visibleState.singleUnderPage ?? null,
+                      'single'
+                    )}
+                  </div>
+
+                  {/* Under-page shadow during turn */}
+                  {flipState && (visibleState.singleShadowOpacity ?? 0) > 0 && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-20"
+                      style={{
+                        background: 'rgba(18, 10, 4, 1)',
+                        opacity: visibleState.singleShadowOpacity ?? 0,
+                      }}
+                    />
+                  )}
+
+                  {/* Single-page 3D swinging leaf */}
+                  {flipState && visibleState.singleFlipPage && (
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        transformOrigin: 'left center',
+                        transform: `rotateY(${visibleState.singleFlipDeg}deg)`,
+                        opacity: visibleState.singleFlipOpacity,
+                      }}
+                      className={`book-flip-leaf pointer-events-none absolute inset-0 z-30 ${theme.pageBg} rounded-[4px] border ${theme.hairline} shadow-2xl overflow-hidden`}
+                    >
+                      <div className="book-flip-face h-full px-5 sm:px-8 py-4 sm:py-6">
+                        {renderPageContent(
+                          visibleState.singleFlipBundle,
+                          visibleState.singleFlipPage,
+                          'single'
+                        )}
+                      </div>
+                      <div
+                        className="book-flip-face-back absolute inset-0"
+                        style={{
+                          background:
+                            paperTheme === 'night'
+                              ? 'linear-gradient(to right, #231c18, #1a1411)'
+                              : 'linear-gradient(to right, #f3ebda, #e8dcc4)',
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right Page Edges Stack */}
+            <div
+              style={{ width: `${isSpread ? rightStackWidth : 8}px` }}
+              className={`hidden sm:block shrink-0 rounded-r-[5px] border-y border-r border-black/25 ${
+                paperTheme === 'night' ? 'book-page-stack-night-right' : 'book-page-stack-right'
+              }`}
+            />
+          </div>
+
+          {/* Floating Desktop / iPad Prev & Next Side Edge Buttons */}
+          <button
+            type="button"
+            disabled={!canGoPrev || Boolean(flipState)}
+            onClick={() => triggerFlip('prev')}
+            aria-label={ui.bookView.prevPageAria}
+            className="hidden md:flex items-center justify-center absolute -left-5 lg:-left-7 top-1/2 -translate-y-1/2 z-30 w-10 h-14 rounded-full bg-white/90 dark:bg-[#241f1c]/95 text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] shadow-md hover:scale-105 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+
+          <button
+            type="button"
+            disabled={!canGoNext || Boolean(flipState)}
+            onClick={() => triggerFlip('next')}
+            aria-label={ui.bookView.nextPageAria}
+            className="hidden md:flex items-center justify-center absolute -right-5 lg:-right-7 top-1/2 -translate-y-1/2 z-30 w-10 h-14 rounded-full bg-white/90 dark:bg-[#241f1c]/95 text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] shadow-md hover:scale-105 disabled:opacity-25 disabled:pointer-events-none transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Book Scrubber & Tactile Navigation Bar */}
+      <div className="max-w-[1140px] w-full mx-auto mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <button
+          type="button"
+          disabled={!canGoPrev || Boolean(flipState)}
+          onClick={() => triggerFlip('prev')}
+          aria-label={ui.bookView.prevPageAria}
+          className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg font-medium disabled:opacity-35 transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <ChevronLeft className="w-4 h-4" />
+          <span>{ui.prevButton}</span>
+        </button>
+
+        <div className="flex flex-col items-center gap-1 min-w-[200px]">
+          <div className="flex items-center gap-2 text-bible-800 dark:text-[#e3d7cd] font-medium tabular-nums">
+            <span>{localizedBookName} {activeChapter}</span>
+            <span aria-hidden="true">·</span>
+            <span>{currentPageDisplay}</span>
+          </div>
+
+          {/* Page Indicator Dots inside Current Chapter */}
+          {pages.length > 1 && (
+            <div className="flex items-center gap-1.5">
+              {Array.from(
+                { length: isSpread ? Math.ceil(pages.length / 2) : pages.length },
+                (_, idx) => {
+                  const target = idx * stepSize;
+                  const active = currentSpreadStart === target;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      aria-label={ui.bookView.pageOf(target + 1, totalPages)}
+                      onClick={() => {
+                        if (target === currentSpreadStart || flipState) return;
+                        triggerFlip(target > currentSpreadStart ? 'next' : 'prev', target);
+                      }}
+                      className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                        active
+                          ? 'w-5 bg-bible-800 dark:bg-amber-300'
+                          : 'w-1.5 bg-bible-400/55 dark:bg-[#5b4d44] hover:bg-bible-700'
+                      }`}
+                    />
+                  );
+                }
+              )}
+            </div>
+          )}
+
+          <p className="hidden sm:block text-[11px] text-bible-500 dark:text-[#9c897c]">
+            {ui.bookView.flipHint}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={!canGoNext || Boolean(flipState)}
+          onClick={() => triggerFlip('next')}
+          aria-label={ui.bookView.nextPageAria}
+          className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg font-medium disabled:opacity-35 transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <span>{ui.nextButton}</span>
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
