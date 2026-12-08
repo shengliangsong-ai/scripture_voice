@@ -1,6 +1,8 @@
 import { BibleBookMeta, NarratorVoice, SupportedLang } from '../types/scripture';
+import { buildChapterSvgDataUrl } from '../utils/chapterSvgPlate';
 import { NT_CHAPTER_ARTWORK_MAP } from './ntChapterArtwork';
 import { OT_CHAPTER_ARTWORK_MAP } from './otChapterArtwork';
+import { OT_SVG_CAPTIONS_EN, OT_SVG_CHAPTER_META } from './otChapterSvgFallback';
 
 export interface LanguageOption {
   code: SupportedLang;
@@ -234,6 +236,8 @@ export function getAdjacentChapter(
   }
 }
 
+const svgChapterArtworkCache = new Map<string, { url: string; caption: string }>();
+
 export function getChapterArtwork(
   bookSlug: string,
   chapter: number
@@ -244,6 +248,20 @@ export function getChapterArtwork(
 
   const book = getBookBySlug(bookSlug);
   if (!book) return undefined;
+
+  if (book.testament === 'OT') {
+    const cached = svgChapterArtworkCache.get(chapterKey);
+    if (cached) return cached;
+    const meta = OT_SVG_CHAPTER_META[chapterKey];
+    if (meta) {
+      const plate = {
+        url: buildChapterSvgDataUrl(book.slug, book.englishName, chapter, meta[0], meta[1]),
+        caption: OT_SVG_CAPTIONS_EN[chapterKey] ?? `Classical Study Plate — ${book.englishName} ${chapter}`,
+      };
+      svgChapterArtworkCache.set(chapterKey, plate);
+      return plate;
+    }
+  }
 
   return {
     url: `/data/images/books/${book.slug}.svg`,

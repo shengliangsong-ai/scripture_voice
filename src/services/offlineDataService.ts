@@ -707,7 +707,7 @@ export async function precacheBookChapters(
   const artUrls = new Set<string>();
   for (let ch = 1; ch <= totalChapters; ch++) {
     const art = getChapterArtwork(bookSlug, ch);
-    if (art?.url) artUrls.add(art.url);
+    if (art?.url && !art.url.startsWith('data:')) artUrls.add(art.url);
   }
   if (bookMeta) {
     artUrls.add(`/data/images/books/${encodeURIComponent(bookMeta.slug)}.svg`);

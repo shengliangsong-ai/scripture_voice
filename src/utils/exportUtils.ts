@@ -86,8 +86,13 @@ export async function copyRichPassageToClipboard(
     })
     .join('');
 
-  const imgHtml = artworkUrl
-    ? `<p><img src="${escapeHtml(window.location.origin + artworkUrl)}" alt="${escapeHtml(ref)}" style="max-width:560px;border-radius:8px;" /></p>`
+  const resolvedImgSrc = artworkUrl
+    ? artworkUrl.startsWith('data:') || artworkUrl.startsWith('http')
+      ? artworkUrl
+      : window.location.origin + artworkUrl
+    : '';
+  const imgHtml = resolvedImgSrc
+    ? `<p><img src="${escapeHtml(resolvedImgSrc)}" alt="${escapeHtml(ref)}" style="max-width:560px;border-radius:8px;" /></p>`
     : '';
 
   const html = `
@@ -134,23 +139,29 @@ export interface StudySheetPdfOptions {
 
 async function resolveSafeRasterDataUrl(url?: string): Promise<string | null> {
   if (!url) return null;
+  let objectUrl: string | null = null;
   try {
-    const absoluteUrl = new URL(url, window.location.origin).toString();
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 3000);
-    const res = await fetch(absoluteUrl, { signal: controller.signal }).finally(() =>
-      window.clearTimeout(timer)
-    );
-    if (!res.ok) return null;
+    let imgSrc = url;
+    if (!url.startsWith('data:')) {
+      const absoluteUrl = new URL(url, window.location.origin).toString();
+      const controller = new AbortController();
+      const timer = window.setTimeout(() => controller.abort(), 3000);
+      const res = await fetch(absoluteUrl, { signal: controller.signal }).finally(() =>
+        window.clearTimeout(timer)
+      );
+      if (!res.ok) return null;
 
-    const blob = await res.blob();
-    const objectUrl = URL.createObjectURL(blob);
+      const blob = await res.blob();
+      objectUrl = URL.createObjectURL(blob);
+      imgSrc = objectUrl;
+    }
+
     try {
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
         el.onerror = () => reject(new Error('Image decode failed'));
-        el.src = objectUrl;
+        el.src = imgSrc;
       });
 
       const targetWidth = 960;
@@ -183,7 +194,7 @@ async function resolveSafeRasterDataUrl(url?: string): Promise<string | null> {
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetWidth, targetHeight);
       return canvas.toDataURL('image/jpeg', 0.9);
     } finally {
-      URL.revokeObjectURL(objectUrl);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     }
   } catch {
     return null;
