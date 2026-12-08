@@ -338,6 +338,10 @@ export interface UiStrings {
     chapterSelectAria: string;
     bookSelectAria: string;
     endOfBibleNotice: string;
+    enterFullScreenLabel: string;
+    exitFullScreenLabel: string;
+    enterFullScreenAria: string;
+    exitFullScreenAria: string;
   };
   flashcards: {
     eyebrow: string;
@@ -809,6 +813,10 @@ const EN_STRINGS: UiStrings = {
     chapterSelectAria: 'Jump to chapter',
     bookSelectAria: 'Select book',
     endOfBibleNotice: 'Revelation 22 · End of Scripture',
+    enterFullScreenLabel: 'Full Screen',
+    exitFullScreenLabel: 'Exit Full Screen',
+    enterFullScreenAria: 'Enter full screen reading view',
+    exitFullScreenAria: 'Exit full screen reading view',
   },
   flashcards: {
     eyebrow: 'Interactive Study Deck',
@@ -1273,6 +1281,10 @@ const ZH_TW_STRINGS: UiStrings = {
     chapterSelectAria: '切換章節',
     bookSelectAria: '選擇書卷',
     endOfBibleNotice: '啟示錄 22 章 · 聖經正典終章',
+    enterFullScreenLabel: '全螢幕',
+    exitFullScreenLabel: '結束全螢幕',
+    enterFullScreenAria: '進入全螢幕閱讀',
+    exitFullScreenAria: '結束全螢幕閱讀',
   },
   flashcards: {
     eyebrow: '互動式研經閃卡',
@@ -1737,6 +1749,10 @@ const ZH_CN_STRINGS: UiStrings = {
     chapterSelectAria: '切换章节',
     bookSelectAria: '选择书卷',
     endOfBibleNotice: '启示录 22 章 · 圣经正典终章',
+    enterFullScreenLabel: '全屏',
+    exitFullScreenLabel: '退出全屏',
+    enterFullScreenAria: '进入全屏阅读',
+    exitFullScreenAria: '退出全屏阅读',
   },
   flashcards: {
     eyebrow: '互动式研经闪卡',

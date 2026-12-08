@@ -168,8 +168,9 @@ html.dark .parchment-scrollbar::-webkit-scrollbar-thumb:hover {
   box-shadow:
     0 24px 48px -14px rgba(18, 10, 6, 0.45),
     0 8px 18px -6px rgba(18, 10, 6, 0.35),
-    inset 0 1px 0 rgba(255, 232, 200, 0.14),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(246, 214, 134, 0.28),
+    inset 0 0 0 1px rgba(212, 168, 75, 0.24),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.55);
 }
 
 html.dark .bible-book-leather {
@@ -179,44 +180,122 @@ html.dark .bible-book-leather {
   box-shadow:
     0 28px 58px -14px rgba(0, 0, 0, 0.78),
     0 10px 22px -6px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 232, 200, 0.1),
-    inset 0 -2px 5px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 rgba(236, 198, 112, 0.22),
+    inset 0 0 0 1px rgba(196, 152, 64, 0.22),
+    inset 0 -2px 5px rgba(0, 0, 0, 0.68);
 }
 
+/* Luxury Burnished 24k Gold-Leaf Fore-Edges (Stacked Pages) */
 .book-page-stack-left {
-  background-image: repeating-linear-gradient(
-    to right,
-    #d8ccb8 0px,
-    #efe6d5 1px,
-    #cbbba2 2px
-  );
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(96, 62, 12, 0.34) 0px,
+      rgba(255, 246, 206, 0.3) 1px,
+      rgba(136, 92, 20, 0.26) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      #8b6018 0%,
+      #c69535 8%,
+      #f2d886 21%,
+      #fff1c2 30%,
+      #d6a342 46%,
+      #9d6f1d 58%,
+      #e3b859 74%,
+      #f8e4a4 86%,
+      #b28128 94%,
+      #785112 100%
+    );
+  box-shadow:
+    inset 1px 0 1px rgba(255, 246, 204, 0.48),
+    inset -1px 0 2px rgba(92, 58, 10, 0.42),
+    inset 0 1px 1px rgba(255, 244, 194, 0.38),
+    inset 0 -1px 2px rgba(74, 46, 8, 0.48);
 }
 
 .book-page-stack-right {
-  background-image: repeating-linear-gradient(
-    to left,
-    #d8ccb8 0px,
-    #efe6d5 1px,
-    #cbbba2 2px
-  );
+  background-image:
+    repeating-linear-gradient(
+      to left,
+      rgba(96, 62, 12, 0.34) 0px,
+      rgba(255, 246, 206, 0.3) 1px,
+      rgba(136, 92, 20, 0.26) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      #8b6018 0%,
+      #c69535 8%,
+      #f2d886 21%,
+      #fff1c2 30%,
+      #d6a342 46%,
+      #9d6f1d 58%,
+      #e3b859 74%,
+      #f8e4a4 86%,
+      #b28128 94%,
+      #785112 100%
+    );
+  box-shadow:
+    inset -1px 0 1px rgba(255, 246, 204, 0.48),
+    inset 1px 0 2px rgba(92, 58, 10, 0.42),
+    inset 0 1px 1px rgba(255, 244, 194, 0.38),
+    inset 0 -1px 2px rgba(74, 46, 8, 0.48);
 }
 
 .book-page-stack-night-left {
-  background-image: repeating-linear-gradient(
-    to right,
-    #2d2520 0px,
-    #3b312a 1px,
-    #231c18 2px
-  );
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(34, 21, 6, 0.52) 0px,
+      rgba(248, 224, 154, 0.18) 1px,
+      rgba(74, 48, 12, 0.4) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      #5c3e0f 0%,
+      #966c22 10%,
+      #cfa44c 24%,
+      #e6c674 33%,
+      #ab7d29 49%,
+      #6f4c13 61%,
+      #ba8c36 77%,
+      #dcba67 88%,
+      #845d1a 95%,
+      #4c330b 100%
+    );
+  box-shadow:
+    inset 1px 0 1px rgba(255, 232, 166, 0.24),
+    inset -1px 0 2px rgba(20, 12, 4, 0.65),
+    inset 0 1px 1px rgba(255, 230, 160, 0.18),
+    inset 0 -1px 2px rgba(18, 10, 3, 0.65);
 }
 
 .book-page-stack-night-right {
-  background-image: repeating-linear-gradient(
-    to left,
-    #2d2520 0px,
-    #3b312a 1px,
-    #231c18 2px
-  );
+  background-image:
+    repeating-linear-gradient(
+      to left,
+      rgba(34, 21, 6, 0.52) 0px,
+      rgba(248, 224, 154, 0.18) 1px,
+      rgba(74, 48, 12, 0.4) 2px
+    ),
+    linear-gradient(
+      to bottom,
+      #5c3e0f 0%,
+      #966c22 10%,
+      #cfa44c 24%,
+      #e6c674 33%,
+      #ab7d29 49%,
+      #6f4c13 61%,
+      #ba8c36 77%,
+      #dcba67 88%,
+      #845d1a 95%,
+      #4c330b 100%
+    );
+  box-shadow:
+    inset -1px 0 1px rgba(255, 232, 166, 0.24),
+    inset 1px 0 2px rgba(20, 12, 4, 0.65),
+    inset 0 1px 1px rgba(255, 230, 160, 0.18),
+    inset 0 -1px 2px rgba(18, 10, 3, 0.65);
 }
 
 .book-ribbon-bookmark {

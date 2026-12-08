@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Columns2,
   List,
+  Maximize2,
+  Minimize2,
   Moon,
   Pause,
   Play,
@@ -325,8 +327,11 @@ export function BibleBookView({
   const [cornerHoverSide, setCornerHoverSide] = useState<'left' | 'right' | null>(null);
   const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
   const [artLoadErrorMap, setArtLoadErrorMap] = useState<Record<string, boolean>>({});
+  const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
 
   // Measurement state
+  const bookRootRef = useRef<HTMLDivElement | null>(null);
+  const enteredNativeFsRef = useRef<boolean>(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageSlotRef = useRef<HTMLDivElement | null>(null);
   const measurerRef = useRef<HTMLDivElement | null>(null);
@@ -401,6 +406,44 @@ export function BibleBookView({
   const isSpread = canShowSpread && preferSpread;
   const stepSize = isSpread ? 2 : 1;
 
+  // Sync if user exits native browser fullscreen via Esc/browser controls
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onFullscreenChange = () => {
+      if (enteredNativeFsRef.current && !document.fullscreenElement) {
+        enteredNativeFsRef.current = false;
+        setIsFullScreen(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  const toggleFullScreen = useCallback(() => {
+    setIsFullScreen((prev) => {
+      const next = !prev;
+      if (next) {
+        const el = bookRootRef.current;
+        if (el?.requestFullscreen) {
+          void el
+            .requestFullscreen()
+            .then(() => {
+              enteredNativeFsRef.current = true;
+            })
+            .catch(() => {
+              enteredNativeFsRef.current = false;
+            });
+        }
+      } else {
+        enteredNativeFsRef.current = false;
+        if (typeof document !== 'undefined' && document.fullscreenElement) {
+          void document.exitFullscreen?.().catch(() => {});
+        }
+      }
+      return next;
+    });
+  }, []);
+
   // Measure actual inner page body box cleanly via ResizeObserver
   useEffect(() => {
     const el = pageSlotRef.current;
@@ -418,13 +461,23 @@ export function BibleBookView({
     const ro = new ResizeObserver(updateSize);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [isSpread, viewportWidth, viewportHeight]);
+  }, [isSpread, isFullScreen, viewportWidth, viewportHeight]);
 
   // Compute responsive book frame height optimized for iPad & desktop reading without scrolling
   const bookHeightPx = useMemo(() => {
-    const available = viewportHeight - (viewportWidth >= 1024 ? 196 : 210);
-    return Math.max(430, Math.min(720, available));
-  }, [viewportHeight, viewportWidth]);
+    const audioOffset = isAudioActive ? 68 : 0;
+    const chromeOffset =
+      (isFullScreen
+        ? viewportWidth >= 1024
+          ? 116
+          : 132
+        : viewportWidth >= 1024
+          ? 196
+          : 210) + audioOffset;
+    const maxCap = isFullScreen ? 860 : 720;
+    const available = viewportHeight - chromeOffset;
+    return Math.max(400, Math.min(maxCap, available));
+  }, [viewportHeight, viewportWidth, isFullScreen, isAudioActive]);
 
   // Prefetch adjacent chapters (previous and next) for instant continuous page flips
   const prevTarget = useMemo(
@@ -813,11 +866,17 @@ export function BibleBookView({
       } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
         triggerFlip('prev');
+      } else if (e.key === 'Escape' && isFullScreen) {
+        e.preventDefault();
+        toggleFullScreen();
+      } else if (e.key === 'f' || e.key === 'F') {
+        e.preventDefault();
+        toggleFullScreen();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isModalOpen, triggerFlip]);
+  }, [isModalOpen, triggerFlip, isFullScreen, toggleFullScreen]);
 
   // Interactive finger / pointer drag-to-flip physics
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -1460,7 +1519,14 @@ export function BibleBookView({
 
   return (
     <div
-      className={`min-h-[calc(100vh-56px)] ${theme.deskBg} transition-colors duration-200 flex flex-col justify-between px-3 sm:px-6 lg:px-10 py-3 sm:py-5 select-none`}
+      ref={bookRootRef}
+      className={`${
+        isFullScreen
+          ? `fixed inset-0 z-[35] h-screen w-screen overflow-hidden px-3 sm:px-6 lg:px-10 py-2.5 sm:py-3.5 ${
+              isAudioActive ? 'pb-20 sm:pb-24' : ''
+            }`
+          : 'min-h-[calc(100vh-56px)] px-3 sm:px-6 lg:px-10 py-3 sm:py-5'
+      } ${theme.deskBg} transition-colors duration-200 flex flex-col justify-between select-none`}
     >
       {/* Hidden offscreen measurers for exact pixel-accurate page packing */}
       {renderMeasureTemplate(measurerRef, bundle)}
@@ -1468,12 +1534,21 @@ export function BibleBookView({
       {renderMeasureTemplate(nextMeasurerRef, nextBundle)}
 
       {/* Compact Archival Book Toolbar */}
-      <div className="max-w-[1180px] w-full mx-auto mb-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+      <div
+        className={`${
+          isFullScreen ? 'max-w-[1340px]' : 'max-w-[1180px]'
+        } w-full mx-auto mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs`}
+      >
         {/* Left: Book / Chapter Picker + Index */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onOpenIndex}
+            onClick={() => {
+              if (isFullScreen && viewportWidth >= 1024) {
+                toggleFullScreen();
+              }
+              onOpenIndex();
+            }}
             className="inline-flex items-center gap-1.5 h-9 px-3 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] rounded-lg hover:border-bible-400 dark:hover:border-[#63544b] transition-colors whitespace-nowrap shrink-0 font-medium"
           >
             <List className="w-3.5 h-3.5" />
@@ -1702,12 +1777,36 @@ export function BibleBookView({
 
           <button
             type="button"
-            onClick={onOpenStudyReader}
-            className="inline-flex items-center gap-1.5 h-9 px-3 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] hover:border-bible-400 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
+            onClick={toggleFullScreen}
+            aria-label={isFullScreen ? ui.bookView.exitFullScreenAria : ui.bookView.enterFullScreenAria}
+            title={isFullScreen ? ui.bookView.exitFullScreenLabel : ui.bookView.enterFullScreenLabel}
+            aria-pressed={isFullScreen}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              isFullScreen
+                ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white border-bible-800 dark:border-[#7c5c4c]'
+                : 'bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border-bible-200 dark:border-[#3c332d] hover:border-bible-400'
+            }`}
           >
-            <BookOpenText className="w-3.5 h-3.5" />
-            <span>{ui.bookView.studyViewButton}</span>
+            {isFullScreen ? (
+              <Minimize2 className="w-3.5 h-3.5" />
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5" />
+            )}
+            <span>
+              {isFullScreen ? ui.bookView.exitFullScreenLabel : ui.bookView.enterFullScreenLabel}
+            </span>
           </button>
+
+          {!isFullScreen && (
+            <button
+              type="button"
+              onClick={onOpenStudyReader}
+              className="inline-flex items-center gap-1.5 h-9 px-3 bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border border-bible-200 dark:border-[#3c332d] hover:border-bible-400 rounded-lg text-xs font-medium whitespace-nowrap shrink-0"
+            >
+              <BookOpenText className="w-3.5 h-3.5" />
+              <span>{ui.bookView.studyViewButton}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1722,7 +1821,13 @@ export function BibleBookView({
           onPointerLeave={() => setCornerHoverSide(null)}
           style={{ height: `${bookHeightPx}px` }}
           className={`bible-book-scene relative w-full ${
-            isSpread ? 'max-w-[1140px]' : 'max-w-[580px]'
+            isSpread
+              ? isFullScreen
+                ? 'max-w-[1320px]'
+                : 'max-w-[1140px]'
+              : isFullScreen
+                ? 'max-w-[680px]'
+                : 'max-w-[580px]'
           } mx-auto touch-pan-y`}
         >
           {/* Hardbound Leather Cover Outer Shell */}
@@ -1754,8 +1859,10 @@ export function BibleBookView({
             {isSpread && (
               <div
                 style={{ width: `${leftStackWidth}px` }}
-                className={`hidden sm:block shrink-0 rounded-l-[5px] border-y border-l border-black/25 ${
-                  paperTheme === 'night' ? 'book-page-stack-night-left' : 'book-page-stack-left'
+                className={`block shrink-0 rounded-l-[5px] border-y border-l ${
+                  paperTheme === 'night'
+                    ? 'border-[#7a5718]/85 book-page-stack-night-left'
+                    : 'border-[#9a7022]/85 book-page-stack-left'
                 }`}
               />
             )}
@@ -1767,7 +1874,9 @@ export function BibleBookView({
                 <>
                   {/* Left Static Page */}
                   <div
-                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-l-[4px] overflow-hidden border-y border-l ${theme.hairline}`}
+                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-l-[4px] overflow-hidden border-y border-l ${
+                      paperTheme === 'night' ? 'border-[#8a6520]/45' : 'border-[#c5963a]/55'
+                    }`}
                   >
                     {/* Inner Gutter Curvature Shadow */}
                     <div
@@ -1847,7 +1956,9 @@ export function BibleBookView({
 
                   {/* Right Static Page */}
                   <div
-                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-r-[4px] overflow-hidden border-y border-r ${theme.hairline}`}
+                    className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-r-[4px] overflow-hidden border-y border-r ${
+                      paperTheme === 'night' ? 'border-[#8a6520]/45' : 'border-[#c5963a]/55'
+                    }`}
                   >
                     {/* Inner Gutter Curvature Shadow */}
                     <div
@@ -1968,7 +2079,9 @@ export function BibleBookView({
               ) : (
                 /* SINGLE-PAGE MODE (iPad Portrait / Phone) */
                 <div
-                  className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-[4px] overflow-hidden border ${theme.hairline}`}
+                  className={`relative flex-1 min-w-0 ${theme.pageBg} rounded-[4px] overflow-hidden border ${
+                    paperTheme === 'night' ? 'border-[#8a6520]/45' : 'border-[#c5963a]/55'
+                  }`}
                 >
                   {/* Spine Binding Shadow Along Left Edge */}
                   <div
@@ -2038,8 +2151,10 @@ export function BibleBookView({
             {/* Right Page Edges Stack */}
             <div
               style={{ width: `${isSpread ? rightStackWidth : 8}px` }}
-              className={`hidden sm:block shrink-0 rounded-r-[5px] border-y border-r border-black/25 ${
-                paperTheme === 'night' ? 'book-page-stack-night-right' : 'book-page-stack-right'
+              className={`block shrink-0 rounded-r-[5px] border-y border-r ${
+                paperTheme === 'night'
+                  ? 'border-[#7a5718]/85 book-page-stack-night-right'
+                  : 'border-[#9a7022]/85 book-page-stack-right'
               }`}
             />
           </div>
@@ -2068,7 +2183,11 @@ export function BibleBookView({
       </div>
 
       {/* Bottom Book Scrubber & Tactile Navigation Bar */}
-      <div className="max-w-[1140px] w-full mx-auto mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div
+        className={`${
+          isFullScreen ? 'max-w-[1320px]' : 'max-w-[1140px]'
+        } w-full mx-auto mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs`}
+      >
         <button
           type="button"
           disabled={!canGoPrev || Boolean(flipState)}
