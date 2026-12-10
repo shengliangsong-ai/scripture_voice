@@ -30,6 +30,7 @@ import {
   getBookName,
   getChapterArtwork,
   getLanguageOption,
+  getRandomChapter,
 } from './data/bibleBooks';
 import { getUiStrings } from './data/uiStrings';
 import {
@@ -345,6 +346,11 @@ export default function App() {
     }
   }, [lang, chineseScript, devotionalLength, fontSize, playbackRate, isBilingual, audioMode, autoNext, isDarkMode]);
 
+  const mountTimestampRef = useRef<number>(Date.now());
+  const [initialRandomChapter] = useState<{ bookSlug: string; chapter: number }>(() =>
+    getRandomChapter()
+  );
+
   const shouldAutoRestoreBookSession =
     !initialUrlSession.bookSlug &&
     !initialUrlSession.view &&
@@ -359,12 +365,16 @@ export default function App() {
   const [activeBookSlug, setActiveBookSlug] = useState<string>(
     () =>
       initialUrlSession.bookSlug ??
-      (shouldAutoRestoreBookSession && initialSavedSession ? initialSavedSession.bookSlug : 'john')
+      (shouldAutoRestoreBookSession && initialSavedSession
+        ? initialSavedSession.bookSlug
+        : initialRandomChapter.bookSlug)
   );
   const [activeChapter, setActiveChapter] = useState<number>(
     () =>
       initialUrlSession.chapter ??
-      (shouldAutoRestoreBookSession && initialSavedSession ? initialSavedSession.chapter : 3)
+      (shouldAutoRestoreBookSession && initialSavedSession
+        ? initialSavedSession.chapter
+        : initialRandomChapter.chapter)
   );
   const [highlightVerse, setHighlightVerse] = useState<number | undefined>(
     () => initialUrlSession.verse
@@ -392,11 +402,9 @@ export default function App() {
     reference: string;
   } | null>(() => {
     if (!shouldAutoRestoreBookSession || !initialSavedSession) return null;
-    const isNonDefault =
-      initialSavedSession.bookSlug !== 'john' ||
-      initialSavedSession.chapter !== 3 ||
-      (initialSavedSession.bookPage ?? 0) > 0;
-    if (!isNonDefault) return null;
+    const hasMeaningfulProgress =
+      (initialSavedSession.bookPage ?? 0) > 0 || readStoredHistory().length > 1;
+    if (!hasMeaningfulProgress) return null;
     return {
       bookSlug: initialSavedSession.bookSlug,
       chapter: initialSavedSession.chapter,
@@ -457,9 +465,6 @@ export default function App() {
     if (initialUrlSession.bookSlug || shouldAutoRestoreBookSession) return null;
     const saved = initialSavedSession;
     if (!saved) return null;
-    if (saved.bookSlug === 'john' && saved.chapter === 3 && !saved.verse && !(saved.bookPage ?? 0)) {
-      return null;
-    }
     return saved;
   });
 
@@ -488,10 +493,7 @@ export default function App() {
         !initialUrlSession.bookSlug &&
         !shouldAutoRestoreBookSession &&
         hydrated.lastSession &&
-        (hydrated.lastSession.bookSlug !== 'john' ||
-          hydrated.lastSession.chapter !== 3 ||
-          Boolean(hydrated.lastSession.verse) ||
-          (hydrated.lastSession.bookPage ?? 0) > 0)
+        hydrated.lastSession.updatedAt < mountTimestampRef.current
       ) {
         setResumeCandidate((prev) => prev ?? hydrated.lastSession ?? null);
       }

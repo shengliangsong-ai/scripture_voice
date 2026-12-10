@@ -236,6 +236,12 @@ export function getAdjacentChapter(
   }
 }
 
+export function getRandomChapter(): { bookSlug: string; chapter: number } {
+  const book = BIBLE_BOOKS[Math.floor(Math.random() * BIBLE_BOOKS.length)] ?? BIBLE_BOOKS[0];
+  const chapter = Math.floor(Math.random() * book.chapters) + 1;
+  return { bookSlug: book.slug, chapter };
+}
+
 const svgChapterArtworkCache = new Map<string, { url: string; caption: string }>();
 
 export function getChapterArtwork(
