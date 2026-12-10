@@ -1799,6 +1799,122 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/job_fifteen_east_wind_1796877024538.jpg',
     caption: 'Classical Study — Scorching Amber East Wind Sweeping Dust Across Barren Terraced Hills With a Withered Grapevine & Olive Branch Shedding Unripe Grapes & Blossoms Beside a Dry Flask (Job 15)',
   },
+  job_16: {
+    url: '/src/assets/images/job_sixteen_heavenly_witness_1796877279677.jpg',
+    caption: 'Classical Study — Dusk Clouds Breaking Into Golden Heavenward Beams Above Desert Hills Through a Stone Arch With Sackcloth, Softly Glowing Bronze Oil Lamp, Tear-Frosted Silver Cup & Witness Scroll (Job 16)',
+  },
+  job_17: {
+    url: '/src/assets/images/job_seventeen_clean_hands_1796877278303.jpg',
+    caption: 'Classical Study — Early Dawn Twilight Seen Through a Stone Portico Over Misty Cypress Hills With a Flickering Oil Lamp Beside a Stone Basin of Clear Water, Spotless White Tunic & Fresh Olive Sprig (Job 17)',
+  },
+  job_18: {
+    url: '/src/assets/images/job_eighteen_snuffed_lamp_1796877281289.jpg',
+    caption: 'Classical Study — Dim Twilight Inside an Empty Desert Tent Overlooking Shadowed Crags Where a Cold Extinguished Bronze Lamp Exhales Thin Smoke Beside Loose Ropes, Dry Brambles & Ashes (Job 18)',
+  },
+  job_19: {
+    url: '/src/assets/images/job_nineteen_redeemer_rock_1796877281725.jpg',
+    caption: 'Classical Study — Golden Sunrise Lighting a Towering Limestone Cliff Carved With Deep Chisel Grooves Beside an Iron Chisel, Wooden Mallet, Lead Bar & Green Olive Branch on a Rocky Ledge (Job 19)',
+  },
+  job_20: {
+    url: '/src/assets/images/job_twenty_vanishing_spoil_1796877281578.jpg',
+    caption: 'Classical Study — Amber Storm Light Across Dry Rocky Pastures With an Overturned Silver Wine Ewer, Spilled Gold Coins, Earthenware Wild Honey Jar, Parched Chaff & Wind-Swept Leaves (Job 20)',
+  },
+  job_21: {
+    url: '/src/assets/images/job_twentyone_shared_dust_1796877281498.jpg',
+    caption: 'Classical Study — Warm Amber Sunset Across Peaceful Grazing Valleys Beside Weathered Stone Sepulchers With a Carved Cedar Lyre, Tambourine, Silver Goblet & Blowing Golden Chaff (Job 21)',
+  },
+  job_22: {
+    url: '/src/assets/images/job_twentytwo_ophir_gold_1796877413316.jpg',
+    caption: 'Classical Study — Warm Morning Sunlight Across a Rocky Streambed Canyon With Pure Ophir Gold Nuggets & Ingots Laid Among River Pebbles Beside a Bronze Crucible, Open Scroll & Olive Branch (Job 22)',
+  },
+  job_23: {
+    url: '/src/assets/images/job_twentythree_refined_gold_1796877414707.jpg',
+    caption: 'Classical Study — Chiaroscuro Goldsmith\'s Alcove Opening Onto Golden Dawn Ridges With a Glowing Crucible, Refined Pure Gold Ingot on an Anvil, Iron Tongs, Parchment Scroll & Rustic Bread (Job 23)',
+  },
+  job_24: {
+    url: '/src/assets/images/job_twentyfour_dawn_watch_1796877416005.jpg',
+    caption: 'Classical Study — Pale Silver & Amber Dawn Breaking Behind Misty Terraced Vineyards & Ancient Olive Groves With an Olive Press Stone Bowl, Glowing Lantern & Bound Wheat Sheaf (Job 24)',
+  },
+  job_25: {
+    url: '/src/assets/images/job_twentyfive_heavenly_peace_1796877415376.jpg',
+    caption: 'Classical Study — Tranquil High-Altitude Mountain Sanctuary Beneath Pale Crescent Moon & Golden Dawn Light With a Still Stone Pool Reflecting Heaven Beside a Brass Armillary Sphere & Olive Sprig (Job 25)',
+  },
+  job_26: {
+    url: '/src/assets/images/job_twentysix_earth_suspended_1796877416223.jpg',
+    caption: 'Classical Study — Awesome Sea Horizon & Luminous Storm Clouds Over Towering Mountain Pillars With a Golden Arc Dividing Light From Darkness Beside a Brass Globe, Dividers & Stone Scroll (Job 26)',
+  },
+  job_27: {
+    url: '/src/assets/images/job_twentyseven_firm_integrity_1796877415750.jpg',
+    caption: 'Classical Study — Crisp Afternoon Sunbeams Into a Limestone Study Overlooking Quiet Ridges With True-Balanced Silver Scales, Spotless Folded White Tunics, Bronze Seal & Thriving Olive Tree (Job 27)',
+  },
+  job_28: {
+    url: '/src/assets/images/job_twentyeight_hidden_wisdom_1796877528860.jpg',
+    caption: 'Classical Study — Golden Sunbeams Into a Deep Mountain Mine Glinting With Silver, Sapphire & Gold Veins Beside an Open Scroll, Brass Balance Scales, Rock Crystal & Miner Lamp (Job 28)',
+  },
+  job_29: {
+    url: '/src/assets/images/job_twentynine_former_days_1796877529821.jpg',
+    caption: 'Classical Study — Serene Golden-Hour Courtyard Beside an Ancient Arched City Gate & Olive Trees With a Glowing Oil Lamp, Amphora, Fresh Milk Pitcher, Linen & Dew-Laden Branches (Job 29)',
+  },
+  job_30: {
+    url: '/src/assets/images/job_thirty_humble_ashes_1796877530134.jpg',
+    caption: 'Classical Study — Windswept Stone Ruin Hillside Under Silvery-Violet Dusk Clouds Overlooking Desert Ridges With Cold Hearth Ashes, Folded Sackcloth & Silenced Wooden Harp (Job 30)',
+  },
+  job_31: {
+    url: '/src/assets/images/job_thirtyone_covenant_scales_1796877530803.jpg',
+    caption: 'Classical Study — Clear Morning Sunlight Into an Open Stone Portico Overlooking Golden Wheat Fields & Olive Groves With Balanced Scales, Sealed Scroll, Barley Loaf & Woven Cloak (Job 31)',
+  },
+  job_32: {
+    url: '/src/assets/images/job_thirtytwo_new_wineskins_1796877531040.jpg',
+    caption: 'Classical Study — Arched Limestone Window Over Misty Dawn Hills With Taut Leather Wineskins, Terracotta Wine Amphora, Glowing Oil Lamp, Unrolled Scroll & Olive Sprig (Job 32)',
+  },
+  job_33: {
+    url: '/src/assets/images/job_thirtythree_ransom_dawn_1796877530959.jpg',
+    caption: 'Classical Study — Radiant Morning Rays Breaking Over Rocky Cliffs Onto a Clear Spring & Blooming Almond Tree With a Shepherd Staff, Clean White Linen, Open Scroll & Olive Shoots (Job 33)',
+  },
+  job_34: {
+    url: '/src/assets/images/job_thirtyfour_righteous_judge_1796877613509.jpg',
+    caption: 'Classical Study — Sunlit Classical Limestone Colonnade Overlooking Clear Distant Valleys & Straight Roads With Brass & Silver Scales, Unrolled Decree, Cedar Scepter & Olive Branch (Job 34)',
+  },
+  job_35: {
+    url: '/src/assets/images/job_thirtyfive_night_songs_1796877613622.jpg',
+    caption: 'Classical Study — Starlit Indigo Night Sky & Crescent Moon Over Mountain Ridges From a Stone Terrace With a Gilded Cedar Harp, Glowing Oil Lamp, Scroll & Dewy Olive Sprigs (Job 35)',
+  },
+  job_36: {
+    url: '/src/assets/images/job_thirtysix_rain_clouds_1796877613483.jpg',
+    caption: 'Classical Study — Towering Luminous Storm Clouds Pouring Silver Rain Curtains Over Terraced Hills With Distant Lightning, Brimming Stone Water Basin, Terracotta Jar & Wet Olive Boughs (Job 36)',
+  },
+  job_37: {
+    url: '/src/assets/images/job_thirtyseven_wondrous_snow_1796877614789.jpg',
+    caption: 'Classical Study — Golden Sunlight Bursting Through Northern Winter Clouds Over Snow-Blanketed Cedar Crags & Frozen Stream With Frost Stones, Cedar Boughs & Glowing Brass Lantern (Job 37)',
+  },
+  job_38: {
+    url: '/src/assets/images/job_thirtyeight_whirlwind_foundations_1796877616123.jpg',
+    caption: 'Classical Study — Golden Atmospheric Whirlwind Swirling Out of Morning Starlight Over Mighty Ocean Waves & Coastal Cliffs With a Brass Plumb Line, Compass Dividers & Measuring Rod (Job 38)',
+  },
+  job_39: {
+    url: '/src/assets/images/job_thirtynine_mountain_eagle_1796877615930.jpg',
+    caption: 'Classical Study — High Sunlit Limestone Crags Overlooking Sweeping Valleys With a Soaring Golden Eagle Above Its Rocky Cliffside Nest Framed by Wind-Bent Junipers (Job 39)',
+  },
+  job_40: {
+    url: '/src/assets/images/job_forty_behemoth_jordan_1796877711427.jpg',
+    caption: 'Classical Study — Swift Clear Jordan River Waters Rushing Past Thick Reeds, Willows & Shaded Lotus Leaves Beneath Sunlit Mountain Ridges (Job 40)',
+  },
+  job_41: {
+    url: '/src/assets/images/job_fortyone_leviathan_sea_1796877711703.jpg',
+    caption: 'Classical Study — Dramatic Storm-Swept Deep Sea With Boiling White Foam & Luminous Silvery Wake Rolling Past Dark Basalt Cliffs Beneath a Golden Horizon Break (Job 41)',
+  },
+  job_42: {
+    url: '/src/assets/images/job_fortytwo_double_restoration_1796877714116.jpg',
+    caption: 'Classical Study — Radiant Golden Morning Light Across Emerald Pastures With Peaceful White Flocks, Rising Altar Incense, Gold Pieces, Silver Ring, Alabaster Jars & Restoration Scroll (Job 42)',
+  },
+  psalm_1: {
+    url: '/src/assets/images/psalm_one_planted_tree_1796877713554.jpg',
+    caption: 'Classical Study — Flourishing Pomegranate Tree Heavy With Ripe Fruit Planted Beside Clear Flowing Irrigation Streams With an Open Hebrew Scroll & Clay Oil Lamp (Psalm 1)',
+  },
+  psalm_2: {
+    url: '/src/assets/images/psalm_two_zion_king_1796877714537.jpg',
+    caption: 'Classical Study — Sunlit Limestone Battlements of Mount Zion Above Mountain Valleys With a Jeweled Gold Crown, Iron Scepter, Unrolled Royal Decree & Olive Branch (Psalm 2)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -2256,6 +2372,35 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   job_13: '古典油畫研經圖版 — 清澈晨光照入石灰岩柱廊望向遠山河谷前景木案展開明證書卷旁鎮天然水晶、銀天平、墨盒羽毛筆與橄欖枝（約伯記 13）',
   job_14: '古典油畫研經圖版 — 晨光微霧灑落清泉溪畔青苔林間截斷的古老樹墩得水氣滋潤從根部抽出翠綠嫩芽見證復甦盼望（約伯記 14）',
   job_15: '古典油畫研經圖版 — 炙熱東風捲起黃塵掠過乾旱荒山梯田前景枯萎葡萄枝與橄欖枝脫落未熟葡萄與白花旁置傾倒乾旱陶瓶（約伯記 15）',
+  job_16: '古典油畫研經圖版 — 石拱門外烏雲透出直上九天的金色光柱前景粗麻衣旁立著微光銅油燈、凝露銀杯與展開見證書卷訴說天上見證（約伯記 16）',
+  job_17: '古典油畫研經圖版 — 清曉微光照進石柱門廊遠望薄霧柏樹山巒窗臺小油燈旁陳列清泉石盆、摺疊潔白細麻袍及青翠橄欖枝守候潔淨（約伯記 17）',
+  job_18: '古典油畫研經圖版 — 空蕩荒漠帳棚暮色中熄滅的銅油燈正升起最後一縷微煙旁繞鬆散繩索、枯荊棘與冷卻灰燼顯出虛妄燈滅（約伯記 18）',
+  job_19: '古典油畫研經圖版 — 朝陽燦爛照亮高聳石灰岩壁鑿刻的深長石槽前景巖臺安放鐵鑿、木槌、鉛條與鮮綠橄欖枝見證救贖主活著（約伯記 19）',
+  job_20: '古典油畫研經圖版 — 暴風暮色籠罩荒原巖石傾倒雕花銀酒壺旁散落金幣與野蜜陶罐、乾糠及秋風落葉訴說財寶虛空（約伯記 20）',
+  job_21: '古典油畫研經圖版 — 柔和夕陽灑落羊群安歇的青草谷地與古石墓群前景石臺安放香柏木豎琴、鈴鼓、銀酒杯與隨風散去的金黃碎稭（約伯記 21）',
+  job_22: '古典油畫研經圖版 — 溫暖晨曦灑落乾涸石礫溪床峽谷將純淨俄斐金塊置於河床卵石間旁伴銅坩堝、展開書卷與青翠橄欖枝勸歸全能者（約伯記 22）',
+  job_23: '古典油畫研經圖版 — 金匠暗室拱窗映見黎明金光熾熱坩堝旁鐵砧陳列煉淨純金錠與鐵鉗旁置展開聖言書卷與麥餅見證神道珍貴（約伯記 23）',
+  job_24: '古典油畫研經圖版 — 清曉銀輝初透薄霧葡萄梯田與古橄欖林前景石臺陳列石磨橄欖榨油盤、點亮守望提燈與捆束麥捆靜候黎明（約伯記 24）',
+  job_25: '古典油畫研經圖版 — 高山聖境蒼穹下淡月微光映於平靜石池旁立黃銅渾天儀與青翠橄欖枝彰顯至高天廷平和與榮威（約伯記 25）',
+  job_26: '古典油畫研經圖版 — 浩瀚深海曲弧與金色雲霓環抱矗立雲霄的山柱巖岸擺放古銅地球儀、圓規與律法石卷見證大地懸於虛空（約伯記 26）',
+  job_27: '古典油畫研經圖版 — 午後清澈斜陽照耀石窗書齋遠山桌面陳列精準平衡的銀天平、潔白疊好細麻衣、銅印及常青橄欖樹持守純正（約伯記 27）',
+  job_28: '古典油畫研經圖版 — 蒼穹金光穿入深山礦脈閃耀銀礦、藍寶石與精金前景石臺展開書卷旁陳列黃銅天平、水晶與礦燈尋覓真智慧（約伯記 28）',
+  job_29: '古典油畫研經圖版 — 柔和暮光照進古城石門庭院木椅上明燈照亮橄欖油罈、鮮奶壺、細麻衣與露水青枝追憶昔日蒙福時光（約伯記 29）',
+  job_30: '古典油畫研經圖版 — 蒼茫暮雲籠罩荒山古蹟高臺冷灰爐旁安放粗麻衣與沉寂木豎琴遠望漠野嶺巒訴說卑微哀嘆（約伯記 30）',
+  job_31: '古典油畫研經圖版 — 晴朗晨曦照進石拱柱廊遠望金黃麥田與橄欖園橡木桌陳列公正天平、紅臘封印書卷、大麥餅與毛織外袍立約守正（約伯記 31）',
+  job_32: '古典油畫研經圖版 — 石灰岩拱窗外晨霧金光前景陳列緊繃新皮袋、陶土酒罈、微光銅燈、展開書卷與青翠橄欖枝述說神賜聰明（約伯記 32）',
+  job_33: '古典油畫研經圖版 — 金色朝暉照入幽谷清泉與盛開潔白杏花樹溪畔石上置牧杖、潔白細麻袍、展開書卷與翠綠橄欖嫩枝見證生命更新（約伯記 33）',
+  job_34: '古典油畫研經圖版 — 晴朗晨光灑落石柱長廊遠眺寬廣山谷與坦蕩大道前景石臺陳列金銀天平、律法書卷、木杖與橄欖枝彰顯公義審判（約伯記 34）',
+  job_35: '古典油畫研經圖版 — 繁星皓月夜空映照靜謐群山露臺上立著雕花香柏木豎琴、溫暖銅燈、書卷與帶露橄欖枝見證夜間歌唱（約伯記 35）',
+  job_36: '古典油畫研經圖版 — 巍峨雲海閃現遠方微電降下銀光甘霖滋潤乾旱梯田前景蓄滿天水石盆旁伴陶壺與濕潤橄欖枝頌讚至高教導（約伯記 36）',
+  job_37: '古典油畫研經圖版 — 北方冬雲驟散湧出金色光芒照耀覆雪香柏林與冰川幽溪前景巖臺立著明燈、松果松枝彰顯奇工與金光榮威（約伯記 37）',
+  job_38: '古典油畫研經圖版 — 晨星宇宙中金色旋風降臨怒海狂濤與海岸峭壁基石安放黃銅準繩垂錘、兩腳規與木尺見證創世根基（約伯記 38）',
+  job_39: '古典油畫研經圖版 — 陽光照耀萬仞高山巖崖俯瞰遼闊原野深谷蒼鷹展翅高飛於高巖鷹巢之上訴說造物奇妙奧秘（約伯記 39）',
+  job_40: '古典油畫研經圖版 — 約旦河清流奔湧穿過蒼翠蘆葦、柳樹與蓮葉遮蔭之畔遠望陽光映照群山嶺巒（約伯記 40）',
+  job_41: '古典油畫研經圖版 — 風雲交會的深海波濤如鍋滾沸激起銀白浪花拍擊玄武巖壁映襯金色天際破曉（約伯記 41）',
+  job_42: '古典油畫研經圖版 — 晨曦金光灑滿青草牧場成群白羊安歇古石壇馨香繚繞陳列金幣、銀環、雙香膏瓶與雙倍賜福書卷（約伯記 42）',
+  psalm_1: '古典油畫研經圖版 — 結滿紅潤碩果的石榴佳樹栽於清澈溪水旁磐石展開律法書卷旁點亮溫潤陶燈見證晝夜思想（詩篇 1）',
+  psalm_2: '古典油畫研經圖版 — 晨光映照錫安聖山石城衛城前景石欄安放寶石金冠、鐵杖、敕令書卷與青翠橄欖枝頌讚受膏君王（詩篇 2）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -2709,4 +2854,33 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   job_13: '古典油画研经图版 — 清澈晨光照入石灰岩柱廊望向远山河谷前景木案展开明证书卷旁镇天然水晶、银天平、墨盒羽毛笔与橄榄枝（约伯记 13）',
   job_14: '古典油画研经图版 — 晨光微雾洒落清泉溪畔青苔林间截断的古老树墩得水气滋润从根部抽出翠绿嫩芽见证复苏盼望（约伯记 14）',
   job_15: '古典油画研经图版 — 炙热东风卷起黄尘掠过干旱荒山梯田前景枯萎葡萄枝与橄榄枝脱落未熟葡萄与白花旁置倾倒干旱陶瓶（约伯记 15）',
+  job_16: '古典油画研经图版 — 石拱门外乌云透出直上九天的金色光柱前景粗麻衣旁立着微光铜油灯、凝露银杯与展开见证书卷诉说天上见证（约伯记 16）',
+  job_17: '古典油画研经图版 — 清晓微光照进石柱门廊远望薄雾柏树山峦窗台小油灯旁陈列清泉石盆、折叠洁白细麻袍及青翠橄榄枝守候洁净（约伯记 17）',
+  job_18: '古典油画研经图版 — 空荡荒漠帐棚暮色中熄灭的铜油灯正升起最后一缕微烟旁绕松散绳索、枯荆棘与冷却灰烬显出虚妄灯灭（约伯记 18）',
+  job_19: '古典油画研经图版 — 朝阳灿烂照亮高耸石灰岩壁凿刻的深长石槽前景岩台安放铁凿、木槌、铅条与鲜绿橄榄枝见证救赎主活着（约伯记 19）',
+  job_20: '古典油画研经图版 — 暴风暮色笼罩荒原岩石倾倒雕花银酒壶旁散落金币与野蜜陶罐、干糠及秋风落叶诉说财宝虚空（约伯记 20）',
+  job_21: '古典油画研经图版 — 柔和夕阳洒落羊群安歇的青草谷地与古石墓群前景石台安放香柏木竖琴、铃鼓、银酒杯与随风散去的金黄碎秸（约伯记 21）',
+  job_22: '古典油画研经图版 — 温暖晨曦洒落干涸石砾溪床峡谷将纯净俄斐金块置于河床卵石间旁伴铜坩埚、展开书卷与青翠橄榄枝劝归全能者（约伯记 22）',
+  job_23: '古典油画研经图版 — 金匠暗室拱窗映见黎明金光炽热坩埚旁铁砧陈列炼净纯金锭与铁钳旁置展开圣言书卷与麦饼见证神道珍贵（约伯记 23）',
+  job_24: '古典油画研经图版 — 清晓银辉初透薄雾葡萄梯田与古橄榄林前景石台陈列石磨橄榄榨油盘、点亮守望提灯与捆束麦捆静候黎明（约伯记 24）',
+  job_25: '古典油画研经图版 — 高山圣境苍穹下淡月微光映于平静石池旁立黄铜浑天仪与青翠橄榄枝彰显至高天廷平和与荣威（约伯记 25）',
+  job_26: '古典油画研经图版 — 浩瀚深海曲弧与金色云霓环抱矗立云霄的山柱岩岸摆放古铜地球仪、圆规与律法石卷见证大地悬于虚空（约伯记 26）',
+  job_27: '古典油画研经图版 — 午后清澈斜阳照耀石窗书斋远山桌面陈列精准平衡的银天平、洁白叠好细麻衣、铜印及常青橄榄树持守纯正（约伯记 27）',
+  job_28: '古典油画研经图版 — 苍穹金光穿入深山矿脉闪耀银矿、蓝宝石与精金前景石台展开书卷旁陈列黄铜天平、水晶与矿灯寻觅真智慧（约伯记 28）',
+  job_29: '古典油画研经图版 — 柔和暮光照进古城石门庭院木椅上明灯照亮橄榄油坛、鲜奶壶、细麻衣与露水青枝追忆昔日蒙福时光（约伯记 29）',
+  job_30: '古典油画研经图版 — 苍茫暮云笼罩荒山古迹高台冷灰炉旁安放粗麻衣与沉寂木竖琴远望漠野岭峦诉说卑微哀叹（约伯记 30）',
+  job_31: '古典油画研经图版 — 晴朗晨曦照进石拱柱廊远望金黄麦田与橄榄园橡木桌陈列公正天平、红腊封印书卷、大麦饼与毛织外袍立约守正（约伯记 31）',
+  job_32: '古典油画研经图版 — 石拱窗外晨雾金光前景陈列紧绷新皮袋、陶土酒坛、微光铜灯、展开书卷与青翠橄榄枝述说神赐聪明（约伯记 32）',
+  job_33: '古典油画研经图版 — 金色朝晖照入幽谷清泉与盛开洁白杏花树溪畔石上置牧杖、洁白细麻袍、展开书卷与翠绿橄榄嫩枝见证生命更新（约伯记 33）',
+  job_34: '古典油画研经图版 — 晴朗晨光洒落石柱长廊远眺宽广山谷与坦荡大道前景石台陈列金银天平、律法书卷、木杖与橄榄枝彰显公义审判（约伯记 34）',
+  job_35: '古典油画研经图版 — 繁星皓月夜空映照静谧群山露台上立着雕花香柏木竖琴、温暖铜灯、书卷与带露橄榄枝见证夜间歌唱（约伯记 35）',
+  job_36: '古典油画研经图版 — 巍峨云海闪现远方微电降下银光甘霖滋润干旱梯田前景蓄满天水石盆旁伴陶壶与湿润橄榄枝颂赞至高教导（约伯记 36）',
+  job_37: '古典油画研经图版 — 北方冬云骤散涌出金色光芒照耀覆雪香柏林与冰川幽溪前景岩台立着明灯、松果松枝彰显奇工与金光荣威（约伯记 37）',
+  job_38: '古典油画研经图版 — 晨星宇宙中金色旋风降临怒海狂涛与海岸峭壁基石安放黄铜准绳垂锤、两脚规与木尺见证创世根基（约伯记 38）',
+  job_39: '古典油画研经图版 — 阳光照耀万仞高山岩崖俯瞰辽阔原野深谷苍鹰展翅高飞于高岩鹰巢之上诉说造物奇妙奥秘（约伯记 39）',
+  job_40: '古典油画研经图版 — 约旦河清流奔涌穿过苍翠芦苇、柳树与莲叶遮荫之畔远望阳光映照群山岭峦（约伯记 40）',
+  job_41: '古典油画研经图版 — 风云交会的深海波涛如锅滚沸激起银白浪花拍击玄武岩壁映衬金色天际破晓（约伯记 41）',
+  job_42: '古典油画研经图版 — 晨曦金光洒满青草牧场成群白羊安歇古石坛馨香缭绕陈列金币、银环、双香膏瓶与双倍赐福书卷（约伯记 42）',
+  psalm_1: '古典油画研经图版 — 结满红润硕果的石榴佳树栽于清澈溪水旁磐石展开律法书卷旁点亮温润陶灯见证昼夜思想（诗篇 1）',
+  psalm_2: '古典油画研经图版 — 晨光映照锡安圣山石城卫城前景石栏安放宝石金冠、铁杖、敕令书卷与青翠橄榄枝颂赞受膏君王（诗篇 2）',
 };
