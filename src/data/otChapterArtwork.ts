@@ -2107,6 +2107,146 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/psalm_fiftyone_clean_heart_1796964658872.jpg',
     caption: 'Classical Study — Soft Morning Light in a Snow-Covered Stone Courtyard Beside Clear Flowing Basin Water, Fresh Green Hyssop Sprig, Folded White Linen, Lit Bronze Lamp & Cedar Harp (Psalm 51)',
   },
+  psalm_52: {
+    url: '/src/assets/images/psalm_fiftytwo_olive_tree_1796964799453.jpg',
+    caption: 'Classical Study — Flourishing Green Olive Tree Rooted in the Sunlit Sanctuary Courtyard Overlooking Misty Hills With Olive Oil Pitcher, Lit Bronze Lamp, Cedar Lyre & Open Scroll (Psalm 52)',
+  },
+  psalm_53: {
+    url: '/src/assets/images/psalm_fiftythree_zion_restoration_1796964801142.jpg',
+    caption: 'Classical Study — Storm Clouds Parting as Morning Sunbeams Pour Down Over Mount Zion Walls & Emerald Terraces With Golden Wheat Sheaves, Shepherd Staff, Clay Lamp & Olive Twigs (Psalm 53)',
+  },
+  psalm_54: {
+    url: '/src/assets/images/psalm_fiftyfour_upholder_shelter_1796964800823.jpg',
+    caption: 'Classical Study — Sunlit Stone Sanctuary Loggia Overlooking Calm Misty Judean Valleys With Bronze Shield, Smoking Censer, Cedar Harp, Lit Lamp, Open Scroll & Olive Branches (Psalm 54)',
+  },
+  psalm_55: {
+    url: '/src/assets/images/psalm_fiftyfive_dove_wilderness_1796964802534.jpg',
+    caption: 'Classical Study — Calm Twilight Above a Desert Spring Shelter Framed by Date Palms With a Gentle White Dove Resting Beside a Lit Bronze Lamp, Cedar Lyre & Fresh Olive Sprig (Psalm 55)',
+  },
+  psalm_56: {
+    url: '/src/assets/images/psalm_fiftysix_tears_scroll_1796964803336.jpg',
+    caption: 'Classical Study — Golden Morning Rays Streaming Through a Limestone Window Overlooking Olive Hills Onto an Iridescent Tear Bottle, Alabaster Vial, Open Book, Lit Lamp & Olive Sprigs (Psalm 56)',
+  },
+  psalm_57: {
+    url: '/src/assets/images/psalm_fiftyseven_awake_dawn_1796964801611.jpg',
+    caption: 'Classical Study — Sheltered Limestone Cavern Archway Framing Crimson-Gold Dawn Breaking Over Misty Ridges With Cedar Harp, Lyre, Glowing Lamp, White Feather & Olive Branches (Psalm 57)',
+  },
+  psalm_58: {
+    url: '/src/assets/images/psalm_fiftyeight_righteous_judge_1796964928393.jpg',
+    caption: 'Classical Study — Storm Clouds Parting With Golden Sunbeams Over Judean Hills & Limestone Courtyard With Brass Balance Scale, Open Law Scroll, Bronze Lamp, Wheat Sheaves & Olive Branches (Psalm 58)',
+  },
+  psalm_59: {
+    url: '/src/assets/images/psalm_fiftynine_morning_fortress_1796964926918.jpg',
+    caption: 'Classical Study — Limestone Watchtower Fortress Wall Bathed in Rose-Gold Sunrise Above Misty Olive Valleys With Embossed Bronze Shield, Cedar Harp, Clay Lamp & Olive Twigs (Psalm 59)',
+  },
+  psalm_60: {
+    url: '/src/assets/images/psalm_sixty_banner_truth_1796964928934.jpg',
+    caption: 'Classical Study — Sunlit Stone Citadel Ridge With Unfurling Royal Blue & Gold Banner Overlooking Distant Valleys Beside Brass Horn, Unstrung Bow, Lit Lantern, Scroll & Olive Twigs (Psalm 60)',
+  },
+  psalm_61: {
+    url: '/src/assets/images/psalm_sixtyone_high_rock_1796964931451.jpg',
+    caption: 'Classical Study — Towering Sunlit Mountain Crag & Ancient Stone Watchtower Rising Above Morning Mist With Lit Bronze Lamp, Cedar Lyre, White Linen, Carved Staff & Olive Sprigs (Psalm 61)',
+  },
+  psalm_62: {
+    url: '/src/assets/images/psalm_sixtytwo_silent_rock_1796964931174.jpg',
+    caption: 'Classical Study — Unshakeable Sunlit Cliff Fortress Perfectly Reflected in Mirror-Still Mountain Waters at Calm Dawn With Clay Oil Lamp, Brass Balance Scale, White Lilies & Olive Twigs (Psalm 62)',
+  },
+  psalm_63: {
+    url: '/src/assets/images/psalm_sixtythree_dawn_wilderness_1796964930382.jpg',
+    caption: 'Classical Study — Golden Sunbeams Breaking Over Judean Wilderness Hills Onto a Clear Spring Pool With Stoneware Water Pitcher, Lit Bronze Lamp, Cedar Harp, White Feather & Olive Branches (Psalm 63)',
+  },
+  psalm_64: {
+    url: '/src/assets/images/psalm_sixtyfour_righteous_refuge_1796965010512.jpg',
+    caption: 'Classical Study — Sunlit Limestone Sanctuary Archway Overlooking Misty Morning Hills With Bronze Round Shield, Unstrung Bow, Clay Oil Lamp, Open Scroll & Green Olive Branches (Psalm 64)',
+  },
+  psalm_65: {
+    url: '/src/assets/images/psalm_sixtyfive_crowned_year_1796965012807.jpg',
+    caption: 'Classical Study — Golden-Green Judean Hills After Dawn Rain With Sparkling Stream, Grazing Sheep & Wheat Fields Below a Basket of Grain Sheaves, Oil Pitcher, Cedar Lyre & Olive Twigs (Psalm 65)',
+  },
+  psalm_66: {
+    url: '/src/assets/images/psalm_sixtysix_place_abundance_1796965012706.jpg',
+    caption: 'Classical Study — Sunlit Stone Temple Terrace Above Parted Waters & Lush Orchards With Smoking Bronze Censer, Twin Silver Trumpets, Cedar Harp, Brimming Chalice, Bread & Olive Branches (Psalm 66)',
+  },
+  psalm_67: {
+    url: '/src/assets/images/psalm_sixtyseven_shining_blessings_1796965012667.jpg',
+    caption: 'Classical Study — Radiant Dawn Sunbeams Over Fertile Fields to the Distant Sea With Harvest Basket of Wheat, Pomegranates, Grapes & Figs Beside Cedar Harp, Bronze Lamp & Olive Twigs (Psalm 67)',
+  },
+  psalm_68: {
+    url: '/src/assets/images/psalm_sixtyeight_procession_zion_1796965013935.jpg',
+    caption: 'Classical Study — Majestic Golden Sunbeams Breaking Over Mount Zion Terraces & Olive Valleys With Cedar Harp, Brass Tambourine, Silver Horns, Lit Lamp, Open Scroll & Olive Branches (Psalm 68)',
+  },
+  psalm_69: {
+    url: '/src/assets/images/psalm_sixtynine_deep_waters_zion_1796965014186.jpg',
+    caption: 'Classical Study — Storm Clouds Parting Into Warm Morning Sunlight Over Deep Sea Waves Calming Beside Sunlit Olive Cliffs With Folded White Linen, Lit Bronze Lamp, Cedar Harp & Olive Twigs (Psalm 69)',
+  },
+  psalm_70: {
+    url: '/src/assets/images/psalm_seventy_swift_deliverance_1796965216398.jpg',
+    caption: 'Classical Study — Swift Golden Sunbeams Piercing Parted Clouds Over Misty Mountain Valleys Onto an Elevated Sanctuary Courtyard With Lit Clay Oil Lamp, Bronze Shield, Cedar Lyre, Scroll & Olive Branches (Psalm 70)',
+  },
+  psalm_71: {
+    url: '/src/assets/images/psalm_seventyone_lifelong_refuge_1796965215848.jpg',
+    caption: 'Classical Study — Ancient Gnarled Olive Tree Standing Beside a Limestone Watchtower Fortress Above Golden Valleys With Ten-String Harp, Walking Staff, Sealed Scroll, Glowing Lamp & Olive Blossoms (Psalm 71)',
+  },
+  psalm_72: {
+    url: '/src/assets/images/psalm_seventytwo_righteous_kingdom_1796965215449.jpg',
+    caption: 'Classical Study — Morning Sunbeams Breaking Through Silver Rain Over Waving Golden Grain Terraces Toward a Distant Sea & River Below a Jeweled Crown, Cedar Scepter, Scroll, Lilies & Olive Twigs (Psalm 72)',
+  },
+  psalm_73: {
+    url: '/src/assets/images/psalm_seventythree_sanctuary_portion_1796965216613.jpg',
+    caption: 'Classical Study — Golden Dawn Rays Streaming Through Stone Sanctuary Arches Onto a Quiet Courtyard Overlooking Olive Hills With Smoking Bronze Censer, Tall Lamp, Open Scroll, Harp & Olive Sprigs (Psalm 73)',
+  },
+  psalm_74: {
+    url: '/src/assets/images/psalm_seventyfour_day_and_night_1796965218728.jpg',
+    caption: 'Classical Study — Starry Crescent Twilight Yielding to Golden Sunrise Above Tranquil Sea Waves & Ancient Limestone Ramparts With Lit Brass Lamp, Brass Armillary Sphere, Scroll & Olive Twigs (Psalm 74)',
+  },
+  psalm_75: {
+    url: '/src/assets/images/psalm_seventyfive_cup_thanksgiving_1796965217768.jpg',
+    caption: 'Classical Study — Warm Morning Sunlight Illuminating Verdant Judean Hills Beyond a Stone Balcony With Chased Golden Cup, Upright Brass Scale, Carved Cedar Harp, Lit Lamp, Scroll & Olive Branches (Psalm 75)',
+  },
+  psalm_76: {
+    url: '/src/assets/images/psalm_seventysix_dwelling_salem_1796965306901.jpg',
+    caption: 'Classical Study — Radiant Golden Sunrise Illuminating the Limestone Citadel of Salem & Mount Zion With Laid-Aside Unstrung Bow, Snapped Arrows, Bronze Shield, Clay Lamp, Scroll & Olive Branches (Psalm 76)',
+  },
+  psalm_77: {
+    url: '/src/assets/images/psalm_seventyseven_path_sea_1796965307520.jpg',
+    caption: 'Classical Study — Dark Storm Clouds Clearing Into a Shimmering Golden Dawn Path Across Deep Sea Waters With Glowing Brass Oil Lamp, Carved Cedar Harp, Open Scroll & Olive Twigs (Psalm 77)',
+  },
+  psalm_78: {
+    url: '/src/assets/images/psalm_seventyeight_rock_shepherd_1796965308187.jpg',
+    caption: 'Classical Study — Sunlit Cleft Crag Pouring Sparkling Water Into Green Grazing Pastures Toward Mount Zion With Unrolled Scroll, Manna Bread Bowl, Shepherd Staff, Cedar Lyre & Olive Twigs (Psalm 78)',
+  },
+  psalm_79: {
+    url: '/src/assets/images/psalm_seventynine_mercy_pasture_1796965309375.jpg',
+    caption: 'Classical Study — Hopeful Golden Rays Breaking Through Rain Clouds Onto Weathered Sanctuary Arches & Grazing Pasture With Lit Clay Lamp, Smoking Bronze Censer, Folded Linen & Olive Branches (Psalm 79)',
+  },
+  psalm_80: {
+    url: '/src/assets/images/psalm_eighty_choice_vine_1796965309882.jpg',
+    caption: 'Classical Study — Morning Light Pouring Onto a Flourishing Heritage Grapevine Over Limestone Sanctuary Arches With Carved Shepherd Staff, Wine Chalice, Lit Bronze Lamp & Cedar Lyre (Psalm 80)',
+  },
+  psalm_81: {
+    url: '/src/assets/images/psalm_eightyone_honey_trumpet_1796965308773.jpg',
+    caption: 'Classical Study — Silver New Moon Above Dawn-Lit Limestone Cliffs With Brass Tambourine, Cedar Lyre, Carved Harp, Ram Horn Trumpets, Dripping Honeycomb Dish, Lit Lamp & Olive Branches (Psalm 81)',
+  },
+  psalm_82: {
+    url: '/src/assets/images/psalm_eightytwo_judge_1796965403815.jpg',
+    caption: 'Classical Study — Golden Morning Light Pouring Between Limestone Sanctuary Columns Over Sunlit Valleys With Upright Brass Balance Scale, Cedar Scepter, Open Scroll, Lit Oil Lamp, Wheat & Olive Branches (Psalm 82)',
+  },
+  psalm_83: {
+    url: '/src/assets/images/psalm_eightythree_fortress_1796965404244.jpg',
+    caption: 'Classical Study — Sunbeams Breaking Through Clearing Storm Clouds Onto an Ancient Limestone Citadel on Mount Zion With Bronze Shield, Glowing Clay Lamp, Cedar Harp, Scroll & Olive Branches (Psalm 83)',
+  },
+  psalm_84: {
+    url: '/src/assets/images/psalm_eightyfour_dwelling_1796965403706.jpg',
+    caption: 'Classical Study — Golden Sunrise Lighting Limestone Temple Courtyards, Cedar Eaves With Sparrows & Swallow Nest, and Rain-Refreshed Garden Pools With Cedar Harp, Clear Water Bowl, Lit Lamp & Almond Blossoms (Psalm 84)',
+  },
+  psalm_85: {
+    url: '/src/assets/images/psalm_eightyfive_peace_1796965405304.jpg',
+    caption: 'Classical Study — Radiant Morning Sky Meeting Rain-Freshened Judean Vineyards & Golden Barley Fields With Bound Wheat Sheaf, Purple Grapes, Alabaster Oil Jar, Lit Lamp, Scroll, Lilies & Olives (Psalm 85)',
+  },
+  psalm_87: {
+    url: '/src/assets/images/psalm_eightyseven_zion_1796965406369.jpg',
+    caption: 'Classical Study — Morning Sunbeams Crowning the Limestone Gates of Mount Zion Above a Sparkling Spring & Distant Sea With Carved Cedar Harp, Brass Cymbals, Double-Flute, Lit Lamp & Olive Branches (Psalm 87)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -2641,6 +2781,41 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   psalm_49: '古典油畫研經圖版 — 旭日東昇俯瞰薄霧猶大田野石桌陳列雕花豎琴、黃銅天平、銀幣與簡樸木碗、小油燈、沙漏、書卷與橄欖枝述說智慧比喻（詩篇 49）',
   psalm_50: '古典油畫研經圖版 — 日出金輝照亮錫安橄欖梯田前景石桌擺設冒煙銅香爐、金黃麥捆、烤餅、橄欖油壺、暖燈與香柏木琴獻上感謝為祭（詩篇 50）',
   psalm_51: '古典油畫研經圖版 — 晨曦灑落白雪覆蓋的寧靜石砌庭院清泉湧流石池旁伴潔白細麻布、翠綠牛膝草、明亮銅燈與香柏豎琴祈求造清潔的心（詩篇 51）',
+  psalm_52: '古典油畫研經圖版 — 晨光照耀聖殿庭院中枝葉茂盛的青翠橄欖樹遠眺薄霧群山石欄陳列純淨橄欖油壺、明燈、雕花木琴與書卷倚靠主慈愛（詩篇 52）',
+  psalm_53: '古典油畫研經圖版 — 濃雲散開萬丈晨曦照耀錫安聖山石城與翠綠梯田石欄安放金黃麥捆、牧羊杖、陶油燈與青翠橄欖枝仰望從錫安而來的救恩（詩篇 53）',
+  psalm_54: '古典油畫研經圖版 — 晨光照入高處石柱長廊俯瞰寧靜猶大雲谷石欄陳列青銅圓盾、冒煙香爐、香柏豎琴、明燈、書卷與橄欖枝感謝主為幫助者（詩篇 54）',
+  psalm_55: '古典油畫研經圖版 — 暮色澄輝映照遠離喧囂的曠野椰林清泉與石屋避所素白鴿安歇於石臺旁伴明燈、香柏木琴與青翠橄欖枝得享安息（詩篇 55）',
+  psalm_56: '古典油畫研經圖版 — 金粉晨曦穿過石窗照映橄欖山坡窗臺陳列彩光古淚瓶、雪花石膏小瓶、展開書卷、銅油燈與橄欖枝見證主珍藏眼淚（詩篇 56）',
+  psalm_57: '古典油畫研經圖版 — 庇護石洞拱門望向群山破曉的玫瑰金色旭日東昇石臺立著香柏豎琴與木琴、明燈、潔白羽翼與橄欖枝喚醒黎明頌讚（詩篇 57）',
+  psalm_58: '古典油畫研經圖版 — 烏雲破開萬丈金光照亮猶大梯田與石庭前景石欄陳列黃銅天平、展開律法書卷、銅油燈、金黃麥捆與橄欖枝見證公義審判與賞報（詩篇 58）',
+  psalm_59: '古典油畫研經圖版 — 玫瑰金色晨曦照耀堅固石城堡壘城牆與薄霧橄欖山谷石欄倚立獅紋青銅盾、香柏豎琴、陶油燈與帶露橄欖枝清晨高歌神作保障（詩篇 59）',
+  psalm_60: '古典油畫研經圖版 — 晨光映照高山城堡壘藍金錦旗迎風招展於城堡山脊旁伴黃銅號角、鬆弦木弓、提燈、書卷與橄欖枝樹立真理旌旗（詩篇 60）',
+  psalm_61: '古典油畫研經圖版 — 高聳入雲的陽光石崖古堡與山腰晨霧前景石臺置放明燈、香柏木琴、潔白細麻巾、雕花牧杖與橄欖枝領我到比我更高的磐石（詩篇 61）',
+  psalm_62: '古典油畫研經圖版 — 晨曦照耀屹立不移的石崖堅城倒映於平靜如鏡的高山靜水前景石欄伴暖燈、黃銅天平、純白百合與橄欖枝默默無聲專等候神（詩篇 62）',
+  psalm_63: '古典油畫研經圖版 — 萬道旭日金光穿透曠野群山照亮清泉水潭石臺陳列滿盛清水陶罐、雙焰明燈、香柏豎琴、白羽與橄欖枝如旱地渴慕甘霖切切尋求神（詩篇 63）',
+  psalm_64: '古典油畫研經圖版 — 陽光穿入石造聖所拱廊俯瞰晴朗晨霧群山石臺擺設青銅圓盾、鬆弦木弓、陶油燈、書卷與青翠橄欖枝正直人必歡喜投靠主（詩篇 64）',
+  psalm_65: '古典油畫研經圖版 — 雨後晨光照耀猶大牧羊草場、湧流神河與金色麥谷石欄擺放麥捆竹籃、橄欖油壺、香柏木琴與橄欖枝見證神以恩典為年歲冠冕（詩篇 65）',
+  psalm_66: '古典油畫研經圖版 — 陽光灑落聖殿石欄俯瞰分開的水域與豐盛果園石臺陳列冒煙銅香爐、雙枝銀號角、香柏豎琴、滿溢酒杯、麥餅與橄欖枝感恩領到豐盛之地（詩篇 66）',
+  psalm_67: '古典油畫研經圖版 — 萬道晨光照亮肥沃田野直至遠海前景石欄陳列滿筐金黃麥穗、紅石榴、紫葡萄與無花果旁伴香柏豎琴、明燈與橄欖枝願主用臉光照萬國（詩篇 67）',
+  psalm_68: '古典油畫研經圖版 — 晨曦破雲照射錫安聖城與蒼翠山谷石臺擺設雕花香柏豎琴、黃銅鈴鼓、雙枝銀號、暖燈、書卷與橄欖枝同聲向至高者歌頌讚美（詩篇 68）',
+  psalm_69: '古典油畫研經圖版 — 風雲裂開萬丈晨光照耀深海狂濤漸平於橄欖海岸高崖石臺陳列乾爽白細麻巾、暖燈、香柏豎琴與青翠橄欖枝深淵救拔與錫安復興（詩篇 69）',
+  psalm_70: '古典油畫研經圖版 — 明亮晨光穿破濃雲照耀山谷石砌聖所庭院石欄擺設溫暖陶油燈、雕紋青銅盾、香柏木琴、書卷與橄欖枝願尋求主的人因主歡喜快樂（詩篇 70）',
+  psalm_71: '古典油畫研經圖版 — 古老遒勁橄欖樹與穩固石堡壘並立於猶大晨曦山谷石臺陳列十弦豎琴、手杖、火漆書卷、暖燈與白橄欖花頌讚主作一生避難所（詩篇 71）',
+  psalm_72: '古典油畫研經圖版 — 甘霖晨光照耀山頂金黃搖曳麥浪與遠海長河石欄安放寶石金冠、香柏權杖、公義書卷、純白百合與橄欖枝慶賀和平公義國度（詩篇 72）',
+  psalm_73: '古典油畫研經圖版 — 晨光斜照聖殿石柱拱廊遠眺青翠橄欖山坡石壇陳列冒煙銅香爐、高燈臺、展開書卷、香柏豎琴與橄欖枝見證進入聖所惟主是我心力量（詩篇 73）',
+  psalm_74: '古典油畫研經圖版 — 繁星新月夜穹漸迎金色黎明照耀大海與古石城牆石欄安放黃銅油燈、渾天儀、古書卷與青翠橄欖枝頌讚白晝黑夜的創造主（詩篇 74）',
+  psalm_75: '古典油畫研經圖版 — 柔和晨曦照耀蒼翠猶大群山前景石欄陳列雕紋金杯、公正黃銅天平、香柏豎琴、暖燈、書卷與橄欖枝稱謝主名相近並舉起義人之角（詩篇 75）',
+  psalm_76: '古典油畫研經圖版 — 旭日金光照亮撒冷錫安古城聖殿前景石欄平放斷箭與鬆弦木弓旁伴青銅圓盾、陶油燈、書卷與橄欖枝見證神在錫安折斷弓箭（詩篇 76）',
+  psalm_77: '古典油畫研經圖版 — 風暴雲散露出海面閃耀的黎明金光大道岩石岸臺安放明亮黃銅油燈、雕花香柏豎琴、展開書卷與橄欖枝記念至高者海中奇事（詩篇 77）',
+  psalm_78: '古典油畫研經圖版 — 晨光照射磐石裂開湧流甘泉滋潤青翠羊群草場遠望錫安聖城石桌擺設教導書卷、嗎哪碗、牧羊杖、木琴與橄欖枝述說主奇妙作為（詩篇 78）',
+  psalm_79: '古典油畫研經圖版 — 金光穿破雨雲照耀古聖所石拱與綠野牧場羊群石臺陳列暖燈、冒煙銅香爐、潔白細麻布與嫩綠橄欖枝仰望救恩憐憫（詩篇 79）',
+  psalm_80: '古典油畫研經圖版 — 朝陽萬道光芒灑落結實纍纍的葡萄枝蔓覆蓋石砌拱廊窗臺陳列牧羊手杖、葡萄酒爵、明燈與木琴祈求萬軍之神眷顧這葡萄樹（詩篇 80）',
+  psalm_81: '古典油畫研經圖版 — 靜謐藍空銀白朔月與破曉山崖相映石臺擺設黃銅鈴鼓、香柏木琴、豎琴、雙羊角號、流蜜蜂房、明燈與橄欖枝向神歡呼歌頌（詩篇 81）',
+  psalm_82: '古典油畫研經圖版 — 萬丈晨光穿過聖所石柱照耀萬國山谷石欄安放公正黃銅天平、香柏權杖、展開書卷、暖燈、金麥穗與橄欖枝見證神起立審判全地（詩篇 82）',
+  psalm_83: '古典油畫研經圖版 — 旭日金光破雲照耀錫安高山古堡與薄霧山谷石欄倚立青銅圓盾、陶油燈、香柏豎琴、展開書卷與橄欖枝願萬民認識惟主為至高（詩篇 83）',
+  psalm_84: '古典油畫研經圖版 — 晨曦照耀聖殿石砌院宇與甘霖春泉庭園屋簷下麻雀燕子築巢伴隨香柏豎琴、清泉石碗、暖燈、書卷、杏花與橄欖枝渴慕耶和華院宇（詩篇 84）',
+  psalm_85: '古典油畫研經圖版 — 晨空與潤澤猶大葡萄園及金黃麥田相映石欄陳列麥捆、紫葡萄、雪花石膏油瓶、明燈、書卷、白百合與橄欖枝見證公義和平彼此相親（詩篇 85）',
+  psalm_87: '古典油畫研經圖版 — 萬丈晨光照耀錫安聖城城門與遠海從磐石湧流清澈山泉前景陳列香柏豎琴、銅鈸、雙管木笛、明燈、書卷與開花橄欖枝（詩篇 87）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -3171,4 +3346,39 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   psalm_49: '古典油画研经图版 — 旭日东升俯瞰薄雾犹大田野石桌陈列雕花竖琴、黄铜天平、银币与简朴木碗、小油灯、沙漏、书卷与橄榄枝述说智慧比喻（诗篇 49）',
   psalm_50: '古典油画研经图版 — 日出金辉照亮锡安橄榄梯田前景石桌摆设冒烟铜香炉、金黄麦捆、烤饼、橄榄油壶、暖灯与香柏木琴献上感谢为祭（诗篇 50）',
   psalm_51: '古典油画研经图版 — 晨曦洒落白雪覆盖的宁静石砌庭院清泉涌流石池旁伴洁白细麻布、翠绿牛膝草、明亮铜灯与香柏竖琴祈求造清洁的心（诗篇 51）',
+  psalm_52: '古典油画研经图版 — 晨光照耀圣殿庭院中枝叶茂盛的青翠橄榄树远眺薄雾群山石栏陈列纯净橄榄油壶、明灯、雕花木琴与书卷倚靠主慈爱（诗篇 52）',
+  psalm_53: '古典油画研经图版 — 浓云散开万丈晨曦照耀锡安圣山石城与翠绿梯田石栏安放金黄麦捆、牧羊杖、陶油灯与青翠橄榄枝仰望从锡安而来的救恩（诗篇 53）',
+  psalm_54: '古典油画研经图版 — 晨光照入高处石柱长廊俯瞰宁静犹大云谷石栏陈列青铜圆盾、冒烟香炉、香柏竖琴、明灯、书卷与橄榄枝感谢主为帮助者（诗篇 54）',
+  psalm_55: '古典油画研经图版 — 暮色澄辉映照远离喧嚣的旷野椰林清泉与石屋避所素白鸽安歇于石台旁伴明灯、香柏木琴与青翠橄榄枝得享安息（诗篇 55）',
+  psalm_56: '古典油画研经图版 — 金粉晨曦穿过石窗照映橄榄山坡窗台陈列彩光古泪瓶、雪花石膏小瓶、展开书卷、铜油灯与橄榄枝见证主珍藏眼泪（诗篇 56）',
+  psalm_57: '古典油画研经图版 — 庇护石洞拱门望向群山破晓的玫瑰金色旭日东升石台立着香柏竖琴与木琴、明灯、洁白羽翼与橄榄枝唤醒黎明颂赞（诗篇 57）',
+  psalm_58: '古典油画研经图版 — 乌云破开万丈金光照亮犹大梯田与石庭前景石栏陈列黄铜天平、展开律法书卷、铜油灯、金黄麦捆与橄榄枝见证公义审判与赏报（诗篇 58）',
+  psalm_59: '古典油画研经图版 — 玫瑰金色晨曦照耀坚固石城堡垒城墙与薄雾橄榄山谷石栏倚立狮纹青铜盾、香柏竖琴、陶油灯与带露橄榄枝清晨高歌神作保障（诗篇 59）',
+  psalm_60: '古典油画研经图版 — 晨光映照高山城堡垒蓝金锦旗迎风招展于城堡山脊旁伴黄铜号角、松弦木弓、提灯、书卷与橄榄枝树立真理旌旗（诗篇 60）',
+  psalm_61: '古典油画研经图版 — 高耸入云的阳光石崖古堡与山腰晨雾前景石台置放明灯、香柏木琴、洁白细麻巾、雕花牧杖与橄榄枝领我到比我更高的磐石（诗篇 61）',
+  psalm_62: '古典油画研经图版 — 晨曦照耀屹立不移的石崖坚城倒映于平静如镜的高山静水前景石栏伴暖灯、黄铜天平、纯白百合与橄榄枝默默无声专等候神（诗篇 62）',
+  psalm_63: '古典油画研经图版 — 万道旭日金光穿透旷野群山照亮清泉水潭石台陈列满盛清水陶罐、双焰明灯、香柏竖琴、白羽与橄榄枝如旱地渴慕甘霖切切寻求神（诗篇 63）',
+  psalm_64: '古典油画研经图版 — 阳光穿入石造圣所拱廊俯瞰晴朗晨雾群山石台摆设青铜圆盾、松弦木弓、陶油灯、书卷与青翠橄榄枝正直人必欢喜投靠主（诗篇 64）',
+  psalm_65: '古典油画研经图版 — 雨后晨光照耀犹大牧羊草场、涌流神河与金色麦谷石栏摆放麦捆竹篮、橄榄油壶、香柏木琴与橄榄枝见证神以恩典为年岁冠冕（诗篇 65）',
+  psalm_66: '古典油画研经图版 — 阳光洒落圣殿石栏俯瞰分开的水域与丰盛果园石台陈列冒烟铜香炉、双枝银号角、香柏竖琴、满溢酒杯、麦饼与橄榄枝感恩领到丰盛之地（诗篇 66）',
+  psalm_67: '古典油画研经图版 — 万道晨光照亮肥沃田野直至远海前景石栏陈列满筐金黄麦穗、红石榴、紫葡萄与无花果旁伴香柏竖琴、明灯与橄榄枝愿主用脸光照万国（诗篇 67）',
+  psalm_68: '古典油画研经图版 — 晨曦破云照射锡安圣城与苍翠山谷石台摆设雕花香柏竖琴、黄铜铃鼓、双枝银号、暖灯、书卷与橄榄枝同声向至高者歌颂赞美（诗篇 68）',
+  psalm_69: '古典油画研经图版 — 风云裂开万丈晨光照耀深海狂涛渐平于橄榄海岸高崖石台陈列干爽白细麻巾、暖灯、香柏竖琴与青翠橄榄枝深渊救拔与锡安复兴（诗篇 69）',
+  psalm_70: '古典油画研经图版 — 明亮晨光穿破浓云照耀山谷石砌圣所庭院石栏摆设温暖陶油灯、雕纹青铜盾、香柏木琴、书卷与橄榄枝愿寻求主的人因主欢喜快乐（诗篇 70）',
+  psalm_71: '古典油画研经图版 — 古老遒劲橄榄树与稳固石堡垒并立于犹大晨曦山谷石台陈列十弦竖琴、手杖、火漆书卷、暖灯与白橄榄花颂赞主作一生避难所（诗篇 71）',
+  psalm_72: '古典油画研经图版 — 甘霖晨光照耀山顶金黄摇曳麦浪与远海长河石栏安放宝石金冠、香柏权杖、公义书卷、纯白百合与橄榄枝庆贺和平公义国度（诗篇 72）',
+  psalm_73: '古典油画研经图版 — 晨光斜照圣殿石柱拱廊远眺青翠橄榄山坡石坛陈列冒烟铜香炉、高灯台、展开书卷、香柏竖琴与橄榄枝见证进入圣所惟主是我心力量（诗篇 73）',
+  psalm_74: '古典油画研经图版 — 繁星新月夜穹渐迎金色黎明照耀大海与古石城墙石栏安放黄铜油灯、浑天仪、古书卷与青翠橄榄枝颂赞白昼黑夜的创造主（诗篇 74）',
+  psalm_75: '古典油画研经图版 — 柔和晨曦照耀苍翠犹大群山前景石栏陈列雕纹金杯、公正黄铜天平、香柏竖琴、暖灯、书卷与橄榄枝称谢主名相近并举起义人之角（诗篇 75）',
+  psalm_76: '古典油画研经图版 — 旭日金光照亮撒冷锡安古城圣殿前景石栏平放断箭与松弦木弓旁伴青铜圆盾、陶油灯、书卷与橄榄枝见证神在锡安折断弓箭（诗篇 76）',
+  psalm_77: '古典油画研经图版 — 风暴云散露出海面闪耀的黎明金光大道岩石岸台安放明亮黄铜油灯、雕花香柏竖琴、展开书卷与橄榄枝纪念至高者海中奇事（诗篇 77）',
+  psalm_78: '古典油画研经图版 — 晨光照射磐石裂开涌流甘泉滋润青翠羊群草场远望锡安圣城石桌摆设教导书卷、吗哪碗、牧羊杖、木琴与橄榄枝述说主奇妙作为（诗篇 78）',
+  psalm_79: '古典油画研经图版 — 金光穿破雨云照耀古圣所石拱与绿野牧场羊群石台陈列暖灯、冒烟铜香炉、洁白细麻布与嫩绿橄榄枝仰望救恩怜悯（诗篇 79）',
+  psalm_80: '古典油画研经图版 — 朝阳万道光芒洒落结实累累的葡萄枝蔓覆盖石砌拱廊窗台陈列牧羊手杖、葡萄酒爵、明灯与木琴祈求万军之神眷顾这葡萄树（诗篇 80）',
+  psalm_81: '古典油画研经图版 — 静谧蓝空银白朔月与破晓山崖相映石台摆设黄铜铃鼓、香柏木琴、竖琴、双羊角号、流蜜蜂房、明灯与橄榄枝向神欢呼歌颂（诗篇 81）',
+  psalm_82: '古典油画研经图版 — 万丈晨光穿过圣所石柱照耀万国山谷石栏安放公正黄铜天平、香柏权杖、展开书卷、暖灯、金麦穗与橄榄枝见证神起立审判全地（诗篇 82）',
+  psalm_83: '古典油画研经图版 — 旭日金光破云照耀锡安高山古堡与薄雾山谷石栏倚立青铜圆盾、陶油灯、香柏竖琴、展开书卷与橄榄枝愿万民认识惟主为至高（诗篇 83）',
+  psalm_84: '古典油画研经图版 — 晨曦照耀圣殿石砌院宇与甘霖春泉庭园屋檐下麻雀燕子筑巢伴随香柏竖琴、清泉石碗、暖灯、书卷、杏花与橄榄枝渴慕耶和华院宇（诗篇 84）',
+  psalm_85: '古典油画研经图版 — 晨空与润泽犹大葡萄园及金黄麦田相映石栏陈列麦捆、紫葡萄、雪花石膏油瓶、明灯、书卷、白百合与橄榄枝见证公义和平彼此相亲（诗篇 85）',
+  psalm_87: '古典油画研经图版 — 万丈晨光照耀锡安圣城城门与远海从磐石涌流清澈山泉前景陈列香柏竖琴、铜钹、双管木笛、明灯、书卷与开花橄榄枝（诗篇 87）',
 };
