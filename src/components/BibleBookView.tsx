@@ -56,6 +56,10 @@ import {
 } from '../types/scripture';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { useArtworkCaptions } from '../utils/artworkCaptions';
+import {
+  findFittingPrefixLength,
+  getTextSplitBoundaries,
+} from '../utils/bookPagination';
 import { OS_AUTO_VOICE_ID, isAutoOsVoice } from '../utils/speechVoices';
 import { SearchBar } from './SearchBar';
 
@@ -116,11 +120,19 @@ interface BibleBookViewProps {
   isModalOpen?: boolean;
 }
 
+interface BookPageVerse extends BibleVerse {
+  key: string;
+  isContinuation?: boolean;
+  hideMetaOnSplit?: boolean;
+  primaryHiddenCompOnly?: boolean;
+  compTextOverride?: string;
+}
+
 interface BookPageData {
   id: string;
   pageNumber: number;
   isOpener: boolean;
-  verses: BibleVerse[];
+  verses: BookPageVerse[];
   hasColophon: boolean;
 }
 
@@ -383,6 +395,8 @@ export function BibleBookView({
   // Adjacent chapter preloaded bundles for seamless cross-chapter flipping
   const [prevBundle, setPrevBundle] = useState<LoadedChapterBundle | null>(null);
   const [nextBundle, setNextBundle] = useState<LoadedChapterBundle | null>(null);
+  const [prevSecondaryBundle, setPrevSecondaryBundle] = useState<LoadedChapterBundle | null>(null);
+  const [nextSecondaryBundle, setNextSecondaryBundle] = useState<LoadedChapterBundle | null>(null);
   const [prevPages, setPrevPages] = useState<BookPageData[]>([]);
   const [nextPages, setNextPages] = useState<BookPageData[]>([]);
 
@@ -417,13 +431,21 @@ export function BibleBookView({
   );
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageSlotRef = useRef<HTMLDivElement | null>(null);
+  const pageBodySlotRef = useRef<HTMLDivElement | null>(null);
   const measurerRef = useRef<HTMLDivElement | null>(null);
   const prevMeasurerRef = useRef<HTMLDivElement | null>(null);
   const nextMeasurerRef = useRef<HTMLDivElement | null>(null);
   const [slotMetrics, setSlotMetrics] = useState<{ width: number; height: number }>({
     width: 420,
-    height: 520,
+    height: 440,
   });
+  const [fontMetricsTick, setFontMetricsTick] = useState<number>(0);
+
+  // Track current pages/spread without adding them to repagination effect deps
+  const pagesRef = useRef<BookPageData[]>(pages);
+  pagesRef.current = pages;
+  const spreadStartRef = useRef<number>(currentSpreadStart);
+  spreadStartRef.current = currentSpreadStart;
 
   // Track landing page when moving across chapters ('start' vs 'end') or resuming a saved bookmark
   const pendingLandingRef = useRef<'start' | 'end'>('start');
@@ -538,24 +560,84 @@ export function BibleBookView({
     });
   }, []);
 
-  // Measure actual inner page body box cleanly via ResizeObserver
+  // Trigger repagination once custom web fonts (Cinzel / Merriweather / CJK fallback ranges) settle
   useEffect(() => {
-    const el = pageSlotRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 120 && rect.height > 160) {
-        setSlotMetrics({
-          width: Math.floor(rect.width),
-          height: Math.floor(rect.height),
-        });
+    if (typeof document === 'undefined' || !('fonts' in document)) return;
+    let cancelled = false;
+    const bump = () => {
+      if (!cancelled) {
+        setFontMetricsTick((t) => t + 1);
       }
     };
+    void document.fonts.ready.then(bump);
+    document.fonts.addEventListener?.('loadingdone', bump);
+    return () => {
+      cancelled = true;
+      document.fonts.removeEventListener?.('loadingdone', bump);
+    };
+  }, []);
+
+  // Measure actual inner page body box (between running header and footer line) cleanly via ResizeObserver
+  const hasActiveBundle = Boolean(bundle);
+  const hasPaginatedPages = pages.length > 0;
+  useLayoutEffect(() => {
+    const bodyEl = pageBodySlotRef.current;
+    const outerEl = pageSlotRef.current;
+    if (!bodyEl && !outerEl) return;
+
+    const updateSize = () => {
+      const targetBody = pageBodySlotRef.current;
+      if (targetBody) {
+        const rect = targetBody.getBoundingClientRect();
+        const w = Math.floor(rect.width);
+        const h = Math.floor(rect.height);
+        if (w > 100 && h > 100) {
+          setSlotMetrics((prev) =>
+            prev.width === w && prev.height === h ? prev : { width: w, height: h }
+          );
+          return;
+        }
+      }
+
+      const targetOuter = pageSlotRef.current;
+      if (targetOuter && typeof window !== 'undefined') {
+        const rect = targetOuter.getBoundingClientRect();
+        const cs = window.getComputedStyle(targetOuter);
+        const padX =
+          (Number.parseFloat(cs.paddingLeft) || 0) + (Number.parseFloat(cs.paddingRight) || 0);
+        const padY =
+          (Number.parseFloat(cs.paddingTop) || 0) + (Number.parseFloat(cs.paddingBottom) || 0);
+        // Header + footer + margins fallback when blank/loading leaf is temporarily shown
+        const chromeH = 78;
+        const w = Math.floor(rect.width - padX);
+        const h = Math.floor(rect.height - padY - chromeH);
+        if (w > 100 && h > 100) {
+          setSlotMetrics((prev) =>
+            prev.width === w && prev.height === h ? prev : { width: w, height: h }
+          );
+        }
+      }
+    };
+
     updateSize();
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(updateSize);
-    ro.observe(el);
+    if (bodyEl) ro.observe(bodyEl);
+    if (outerEl && outerEl !== bodyEl) ro.observe(outerEl);
     return () => ro.disconnect();
-  }, [isSpread, isFullScreen, viewportWidth, viewportHeight]);
+  }, [
+    isSpread,
+    isFullScreen,
+    viewportWidth,
+    viewportHeight,
+    hasActiveBundle,
+    hasPaginatedPages,
+    isBilingual,
+    fontSize,
+    lang,
+    chineseScript,
+    flipState,
+  ]);
 
   // Close Views & Tools dropdown when clicking outside
   useEffect(() => {
@@ -599,10 +681,13 @@ export function BibleBookView({
     [activeBookSlug, activeChapter]
   );
 
+  const companionLang: SupportedLang = lang === 'en' ? chineseScript : 'en';
+
   useEffect(() => {
     let cancelled = false;
     if (!prevTarget) {
       setPrevBundle(null);
+      setPrevSecondaryBundle(null);
     } else {
       void loadChapterBundle(prevTarget.bookSlug, prevTarget.chapter, lang)
         .then((b) => {
@@ -611,10 +696,22 @@ export function BibleBookView({
         .catch(() => {
           if (!cancelled) setPrevBundle(null);
         });
+      if (isBilingual) {
+        void loadChapterBundle(prevTarget.bookSlug, prevTarget.chapter, companionLang)
+          .then((b) => {
+            if (!cancelled) setPrevSecondaryBundle(b);
+          })
+          .catch(() => {
+            if (!cancelled) setPrevSecondaryBundle(null);
+          });
+      } else {
+        setPrevSecondaryBundle(null);
+      }
     }
 
     if (!nextTarget) {
       setNextBundle(null);
+      setNextSecondaryBundle(null);
     } else {
       void loadChapterBundle(nextTarget.bookSlug, nextTarget.chapter, lang)
         .then((b) => {
@@ -623,36 +720,69 @@ export function BibleBookView({
         .catch(() => {
           if (!cancelled) setNextBundle(null);
         });
+      if (isBilingual) {
+        void loadChapterBundle(nextTarget.bookSlug, nextTarget.chapter, companionLang)
+          .then((b) => {
+            if (!cancelled) setNextSecondaryBundle(b);
+          })
+          .catch(() => {
+            if (!cancelled) setNextSecondaryBundle(null);
+          });
+      } else {
+        setNextSecondaryBundle(null);
+      }
     }
     return () => {
       cancelled = true;
     };
-  }, [prevTarget, nextTarget, lang]);
+  }, [prevTarget, nextTarget, lang, isBilingual, companionLang]);
 
-  const companionLang: SupportedLang = lang === 'en' ? chineseScript : 'en';
-  const secondaryVerseMap = useMemo(() => {
-    const map = new Map<number, string>();
-    if (
-      !isBilingual ||
-      !secondaryBundle ||
-      !bundle ||
-      secondaryBundle.scripture.bookSlug !== bundle.scripture.bookSlug ||
-      secondaryBundle.scripture.chapter !== bundle.scripture.chapter
-    ) {
+  const buildCompanionVerseMap = useCallback(
+    (
+      primary: LoadedChapterBundle | null,
+      companion: LoadedChapterBundle | null
+    ): Map<number, string> => {
+      const map = new Map<number, string>();
+      if (!isBilingual || !primary || !companion) {
+        return map;
+      }
+      const expectedCompanionLang: SupportedLang =
+        primary.scripture.lang === 'en' ? chineseScript : 'en';
+      if (
+        companion.scripture.bookSlug !== primary.scripture.bookSlug ||
+        companion.scripture.chapter !== primary.scripture.chapter ||
+        companion.scripture.lang !== expectedCompanionLang
+      ) {
+        return map;
+      }
+      for (const v of companion.scripture.verses) {
+        map.set(v.verse, v.text);
+      }
       return map;
-    }
-    for (const v of secondaryBundle.scripture.verses) {
-      map.set(v.verse, v.text);
-    }
-    return map;
-  }, [isBilingual, secondaryBundle, bundle]);
+    },
+    [isBilingual, chineseScript]
+  );
 
-  // Helper to run DOM height pagination inside a hidden measurer container
+  const secondaryVerseMap = useMemo(
+    () => buildCompanionVerseMap(bundle, secondaryBundle ?? null),
+    [buildCompanionVerseMap, bundle, secondaryBundle]
+  );
+  const prevSecondaryVerseMap = useMemo(
+    () => buildCompanionVerseMap(prevBundle, prevSecondaryBundle),
+    [buildCompanionVerseMap, prevBundle, prevSecondaryBundle]
+  );
+  const nextSecondaryVerseMap = useMemo(
+    () => buildCompanionVerseMap(nextBundle, nextSecondaryBundle),
+    [buildCompanionVerseMap, nextBundle, nextSecondaryBundle]
+  );
+
+  // Helper to run exact DOM height pagination inside a hidden measurer matching inner page body
   const computePagesFromMeasurer = useCallback(
     (
       container: HTMLDivElement | null,
       targetBundle: LoadedChapterBundle | null,
-      maxHeight: number
+      maxHeight: number,
+      companionMap?: Map<number, string>
     ): BookPageData[] => {
       if (!targetBundle) return [];
       const verses = targetBundle.scripture.verses;
@@ -662,7 +792,7 @@ export function BibleBookView({
             id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p0`,
             pageNumber: 1,
             isOpener: true,
-            verses,
+            verses: verses.map((v) => ({ ...v, key: String(v.verse) })),
             hasColophon: true,
           },
         ];
@@ -671,66 +801,293 @@ export function BibleBookView({
       const openerEl = container.querySelector<HTMLElement>('[data-measure="opener"]');
       const colophonEl = container.querySelector<HTMLElement>('[data-measure="colophon"]');
       const verseEls = Array.from(container.querySelectorAll<HTMLElement>('[data-measure="verse"]'));
+      const probeEl = container.querySelector<HTMLElement>('[data-measure="split-probe"]');
+      const probeDropCapEl = probeEl?.querySelector<HTMLElement>('[data-probe-dropcap="true"]');
+      const probePEl = probeEl?.querySelector<HTMLElement>('p');
+      const probeSupEl = probeEl?.querySelector<HTMLElement>('[data-probe-sup="true"]');
+      const probeTextEl = probeEl?.querySelector<HTMLElement>('[data-probe-text="true"]');
+      const probeCompEl = probeEl?.querySelector<HTMLElement>('[data-probe-comp="true"]');
+      const probeCompTextEl = probeEl?.querySelector<HTMLElement>('[data-probe-comptext="true"]');
 
-      const openerH = openerEl ? openerEl.offsetHeight + 12 : 160;
-      const colophonH = colophonEl ? colophonEl.offsetHeight + 12 : 70;
-      const safeMax = Math.max(180, maxHeight - 6);
+      const openerH = openerEl ? Math.ceil(openerEl.getBoundingClientRect().height) + 12 : 0;
+      const colophonH = colophonEl ? Math.ceil(colophonEl.getBoundingClientRect().height) + 16 : 64;
+      // Leave an 8px safety cushion so descenders never touch or get clipped by the footer border
+      const safeMax = Math.max(120, maxHeight - 8);
+      const INTER_VERSE_GAP = 8; // Matches space-y-2
+      const isCjkText =
+        targetBundle.scripture.lang === 'zh' || targetBundle.scripture.lang === 'zh-CN';
+
+      const measureSplitCandidate = (
+        text: string,
+        verseNum: number,
+        showDropCap: boolean,
+        showSup: boolean,
+        compText?: string,
+        primaryHidden = false
+      ): number => {
+        if (!probeEl || !probeTextEl) return Number.POSITIVE_INFINITY;
+        if (probePEl) {
+          probePEl.style.display = primaryHidden ? 'none' : '';
+          probePEl.classList.toggle('flow-root', !primaryHidden && showDropCap && text.length > 0);
+        }
+        if (probeDropCapEl) {
+          if (!primaryHidden && showDropCap && text.length > 0) {
+            probeDropCapEl.style.display = '';
+            probeDropCapEl.textContent = text.charAt(0);
+          } else {
+            probeDropCapEl.style.display = 'none';
+          }
+        }
+        if (probeSupEl) {
+          if (!primaryHidden && !showDropCap && showSup) {
+            probeSupEl.style.display = '';
+            probeSupEl.textContent = String(verseNum);
+          } else {
+            probeSupEl.style.display = 'none';
+          }
+        }
+        probeTextEl.textContent = primaryHidden
+          ? ''
+          : showDropCap
+            ? text.slice(1)
+            : text;
+        if (probeCompEl && probeCompTextEl) {
+          if (compText) {
+            probeCompEl.style.display = '';
+            probeCompEl.classList.toggle('mt-0.5', !primaryHidden);
+            probeCompTextEl.textContent = compText;
+          } else {
+            probeCompEl.style.display = 'none';
+            probeCompTextEl.textContent = '';
+          }
+        }
+        return Math.ceil(probeEl.getBoundingClientRect().height);
+      };
 
       const packed: BookPageData[] = [];
-      let currentVerses: BibleVerse[] = [];
+      let currentVerses: BookPageVerse[] = [];
       let usedH = openerH;
       let isFirstPage = true;
 
-      for (let i = 0; i < verses.length; i++) {
-        const vEl = verseEls[i];
-        const vH = vEl ? vEl.offsetHeight + 8 : 42;
+      const flushPage = (hasColophon: boolean) => {
+        packed.push({
+          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
+          pageNumber: packed.length + 1,
+          isOpener: isFirstPage && packed.length === 0,
+          verses: currentVerses,
+          hasColophon,
+        });
+        isFirstPage = false;
+        currentVerses = [];
+        usedH = 0;
+      };
 
-        if (currentVerses.length > 0 && usedH + vH > safeMax) {
-          packed.push({
-            id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
-            pageNumber: packed.length + 1,
-            isOpener: isFirstPage,
-            verses: currentVerses,
-            hasColophon: false,
+      const pushCompanionOverflow = (verseNum: number, fullCompText: string) => {
+        const isCompCjk = !isCjkText;
+        let remComp = fullCompText;
+        let compPart = 0;
+
+        while (remComp.length > 0) {
+          const curGap = currentVerses.length > 0 ? INTER_VERSE_GAP : 0;
+          const avail = safeMax - usedH - curGap;
+          if (avail < 36) {
+            flushPage(false);
+            continue;
+          }
+
+          const remCompH = measureSplitCandidate('', verseNum, false, false, remComp, true);
+          if (remCompH <= avail) {
+            currentVerses.push({
+              verse: verseNum,
+              text: '',
+              key: `${verseNum}_comp_${compPart}`,
+              isContinuation: true,
+              hideMetaOnSplit: false,
+              primaryHiddenCompOnly: true,
+              compTextOverride: remComp,
+            });
+            usedH += curGap + remCompH;
+            remComp = '';
+            break;
+          }
+
+          const compBoundaries = getTextSplitBoundaries(remComp, isCompCjk);
+          let compFitIdx = findFittingPrefixLength(remComp, compBoundaries, avail, (candidate) =>
+            measureSplitCandidate('', verseNum, false, false, candidate, true)
+          );
+
+          if (compFitIdx <= 0) {
+            if (currentVerses.length > 0 || (isFirstPage && usedH > 0)) {
+              flushPage(false);
+              continue;
+            }
+            compFitIdx = compBoundaries[0] ?? remComp.length;
+          }
+
+          const compHead = remComp.slice(0, compFitIdx).trimEnd();
+          const compTail = remComp.slice(compFitIdx).trimStart();
+          const compHeadH = measureSplitCandidate('', verseNum, false, false, compHead, true);
+          currentVerses.push({
+            verse: verseNum,
+            text: '',
+            key: `${verseNum}_comp_${compPart}`,
+            isContinuation: true,
+            hideMetaOnSplit: Boolean(compTail),
+            primaryHiddenCompOnly: true,
+            compTextOverride: compHead,
           });
-          isFirstPage = false;
-          currentVerses = [verses[i]];
+          usedH += curGap + compHeadH;
+          remComp = compTail;
+          compPart += 1;
+          if (remComp.length > 0) {
+            flushPage(false);
+          }
+        }
+      };
+
+      for (let i = 0; i < verses.length; i++) {
+        const v = verses[i];
+        const vEl = verseEls[i];
+        const vH = vEl ? Math.ceil(vEl.getBoundingClientRect().height) : 42;
+        const gap = currentVerses.length > 0 ? INTER_VERSE_GAP : 0;
+
+        // Fast path: entire verse (including companion bilingual line) fits cleanly on the current page
+        if (usedH + gap + vH <= safeMax) {
+          currentVerses.push({ ...v, key: String(v.verse) });
+          usedH += gap + vH;
+          continue;
+        }
+
+        // If verse fits whole on a fresh page (and current page already has verses), move whole verse cleanly
+        if (currentVerses.length > 0 && vH <= safeMax) {
+          flushPage(false);
+          currentVerses.push({ ...v, key: String(v.verse) });
           usedH = vH;
-        } else if (currentVerses.length === 0 && isFirstPage && openerH + vH > safeMax) {
-          // Very tall artwork/opener edge case: put opener + first verse cleanly, or move verse if opener alone fills page
-          packed.push({
-            id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
-            pageNumber: packed.length + 1,
-            isOpener: true,
-            verses: [],
-            hasColophon: false,
+          continue;
+        }
+
+        // Opener page edge case: if remaining room below opener is too tight (< 64px) and verse fits on page 2,
+        // move verse cleanly to page 2 unless it's still taller than an empty page.
+        if (isFirstPage && currentVerses.length === 0 && safeMax - usedH < 64 && vH <= safeMax) {
+          flushPage(false);
+          currentVerses.push({ ...v, key: String(v.verse) });
+          usedH = vH;
+          continue;
+        }
+
+        // Auto-flow / split oversized or bilingual-overflowing verse across consecutive pages
+        const compText = companionMap?.get(v.verse);
+        let remainingText = v.text;
+        let partIdx = 0;
+        let deferredCompanion: string | undefined;
+
+        while (remainingText.length > 0) {
+          const curGap = currentVerses.length > 0 ? INTER_VERSE_GAP : 0;
+          const avail = safeMax - usedH - curGap;
+          const isDropCapPiece = i === 0 && v.verse === 1 && partIdx === 0 && !isCjkText;
+          const showSup = partIdx === 0;
+
+          if (avail < 44) {
+            flushPage(false);
+            continue;
+          }
+
+          const remWithCompH = measureSplitCandidate(
+            remainingText,
+            v.verse,
+            isDropCapPiece,
+            showSup,
+            compText
+          );
+
+          if (remWithCompH <= avail) {
+            currentVerses.push({
+              verse: v.verse,
+              text: remainingText,
+              key: partIdx === 0 ? String(v.verse) : `${v.verse}_p${partIdx}`,
+              isContinuation: partIdx > 0,
+              hideMetaOnSplit: false,
+            });
+            usedH += curGap + remWithCompH;
+            remainingText = '';
+            break;
+          }
+
+          const boundaries = getTextSplitBoundaries(remainingText, isCjkText);
+          let fitIdx = findFittingPrefixLength(remainingText, boundaries, avail, (candidate) =>
+            measureSplitCandidate(candidate, v.verse, isDropCapPiece, showSup, undefined)
+          );
+
+          if (fitIdx <= 0) {
+            // Current page can't fit even the first word cleanly
+            if (currentVerses.length > 0 || (isFirstPage && usedH > 0)) {
+              flushPage(false);
+              continue;
+            }
+            // Defensive guarantee on extremely narrow/short viewport: advance at least one boundary
+            fitIdx = boundaries[0] ?? remainingText.length;
+          }
+
+          const head = remainingText.slice(0, fitIdx).trimEnd();
+          const tail = remainingText.slice(fitIdx).trimStart();
+
+          // Primary text fits in `avail`, ONLY `compText` pushed it past `avail`:
+          if (!tail) {
+            // If current page already has prior verses, move the whole piece + companion cleanly to the next page
+            if (currentVerses.length > 0) {
+              flushPage(false);
+              continue;
+            }
+            // Otherwise (empty page or below opener with 0 verses): render primary cleanly without clipping and
+            // flow the companion text onto the next page so neither primary nor companion is ever clipped.
+            const headNoCompH = measureSplitCandidate(
+              head,
+              v.verse,
+              isDropCapPiece,
+              showSup,
+              undefined
+            );
+            currentVerses.push({
+              verse: v.verse,
+              text: head,
+              key: partIdx === 0 ? String(v.verse) : `${v.verse}_p${partIdx}`,
+              isContinuation: partIdx > 0,
+              hideMetaOnSplit: Boolean(compText),
+            });
+            usedH += curGap + headNoCompH;
+            remainingText = '';
+            if (compText) {
+              deferredCompanion = compText;
+              flushPage(false);
+            }
+            break;
+          }
+
+          const pieceH = measureSplitCandidate(head, v.verse, isDropCapPiece, showSup, undefined);
+          currentVerses.push({
+            verse: v.verse,
+            text: head,
+            key: partIdx === 0 ? String(v.verse) : `${v.verse}_p${partIdx}`,
+            isContinuation: partIdx > 0,
+            hideMetaOnSplit: true,
           });
-          isFirstPage = false;
-          currentVerses = [verses[i]];
-          usedH = vH;
-        } else {
-          currentVerses.push(verses[i]);
-          usedH += vH;
+          usedH += curGap + pieceH;
+          remainingText = tail;
+          partIdx += 1;
+          flushPage(false);
+        }
+
+        if (deferredCompanion) {
+          pushCompanionOverflow(v.verse, deferredCompanion);
         }
       }
 
       // Fit colophon on last page if room permits, else give it a clean closing page
-      if (usedH + colophonH <= safeMax || currentVerses.length === 0) {
-        packed.push({
-          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
-          pageNumber: packed.length + 1,
-          isOpener: isFirstPage && packed.length === 0,
-          verses: currentVerses,
-          hasColophon: true,
-        });
+      const colophonGap = currentVerses.length > 0 ? INTER_VERSE_GAP : 0;
+      if (usedH + colophonGap + colophonH <= safeMax || currentVerses.length === 0) {
+        flushPage(true);
       } else {
-        packed.push({
-          id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
-          pageNumber: packed.length + 1,
-          isOpener: isFirstPage && packed.length === 0,
-          verses: currentVerses,
-          hasColophon: false,
-        });
+        flushPage(false);
         packed.push({
           id: `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}_p${packed.length}`,
           pageNumber: packed.length + 1,
@@ -745,9 +1102,15 @@ export function BibleBookView({
     []
   );
 
-  // Repaginate active chapter synchronously after layout/measurement changes
+  // Repaginate active chapter synchronously after layout/font/dimension measurement changes
   useLayoutEffect(() => {
-    const computed = computePagesFromMeasurer(measurerRef.current, bundle, slotMetrics.height);
+    const prevAnchorVerse = pagesRef.current[spreadStartRef.current]?.verses[0]?.verse;
+    const computed = computePagesFromMeasurer(
+      measurerRef.current,
+      bundle,
+      slotMetrics.height,
+      secondaryVerseMap
+    );
     setPages(computed);
 
     const chapterKey = bundle
@@ -799,9 +1162,17 @@ export function BibleBookView({
       }
       pendingLandingRef.current = 'start';
     } else {
-      // Clamp currentSpreadStart cleanly on resize/font change
+      // Preserve the verse currently being read whenever A-/A/A+, bilingual, or screen dimensions change
       setCurrentSpreadStart((prev) => {
         if (computed.length === 0) return 0;
+        if (typeof prevAnchorVerse === 'number') {
+          const anchorIdx = computed.findIndex((p) =>
+            p.verses.some((v) => v.verse === prevAnchorVerse)
+          );
+          if (anchorIdx >= 0) {
+            return isSpread ? Math.floor(anchorIdx / 2) * 2 : anchorIdx;
+          }
+        }
         const maxStart = isSpread
           ? Math.floor((computed.length - 1) / 2) * 2
           : computed.length - 1;
@@ -812,22 +1183,62 @@ export function BibleBookView({
   }, [
     bundle,
     secondaryVerseMap,
+    isBilingual,
+    chineseScript,
     fontSize,
+    lang,
     slotMetrics,
     isSpread,
     highlightVerse,
     initialBookPage,
+    selectedVerseNum,
+    artLoadErrorMap,
+    fontMetricsTick,
     computePagesFromMeasurer,
   ]);
 
   // Repaginate preloaded adjacent chapters for seamless cross-chapter 3D page turns
   useLayoutEffect(() => {
-    setPrevPages(computePagesFromMeasurer(prevMeasurerRef.current, prevBundle, slotMetrics.height));
-  }, [prevBundle, fontSize, slotMetrics, computePagesFromMeasurer]);
+    setPrevPages(
+      computePagesFromMeasurer(
+        prevMeasurerRef.current,
+        prevBundle,
+        slotMetrics.height,
+        prevSecondaryVerseMap
+      )
+    );
+  }, [
+    prevBundle,
+    prevSecondaryVerseMap,
+    isBilingual,
+    chineseScript,
+    fontSize,
+    lang,
+    slotMetrics,
+    fontMetricsTick,
+    computePagesFromMeasurer,
+  ]);
 
   useLayoutEffect(() => {
-    setNextPages(computePagesFromMeasurer(nextMeasurerRef.current, nextBundle, slotMetrics.height));
-  }, [nextBundle, fontSize, slotMetrics, computePagesFromMeasurer]);
+    setNextPages(
+      computePagesFromMeasurer(
+        nextMeasurerRef.current,
+        nextBundle,
+        slotMetrics.height,
+        nextSecondaryVerseMap
+      )
+    );
+  }, [
+    nextBundle,
+    nextSecondaryVerseMap,
+    isBilingual,
+    chineseScript,
+    fontSize,
+    lang,
+    slotMetrics,
+    fontMetricsTick,
+    computePagesFromMeasurer,
+  ]);
 
   // Auto-flip to the page containing activeSpokenVerse when audio narration advances
   useEffect(() => {
@@ -1194,8 +1605,6 @@ export function BibleBookView({
   const localizedBookName = bookMeta ? getBookName(bookMeta, lang) : activeBookSlug;
   const langOpt = getLanguageOption(lang);
   const isChapterBookmarked = bookmarkedVerses.size > 0;
-  const fontClasses =
-    FONT_SIZE_CLASS_MAP[fontSize][lang === 'zh' || lang === 'zh-CN' ? 'cjk' : 'en'];
   const subFontClass = FONT_SIZE_CLASS_MAP[fontSize].sub;
 
   // Render an individual physical page leaf
@@ -1203,7 +1612,8 @@ export function BibleBookView({
     (
       targetBundle: LoadedChapterBundle | null,
       page: BookPageData | null,
-      side: 'left' | 'right' | 'single'
+      side: 'left' | 'right' | 'single',
+      measureBody = false
     ) => {
       if (!targetBundle) {
         return (
@@ -1280,8 +1690,11 @@ export function BibleBookView({
             )}
           </div>
 
-          {/* Page Body */}
-          <div className="flex-1 min-h-0 overflow-hidden">
+          {/* Page Body (exact region measured by pageBodySlotRef) */}
+          <div
+            ref={measureBody ? pageBodySlotRef : undefined}
+            className="flex-1 min-h-0 overflow-hidden"
+          >
             {page.isOpener && (
               <div className="mb-3">
                 {targetBundle.artwork?.url && !artLoadErrorMap[bArtKey] && (
@@ -1317,8 +1730,9 @@ export function BibleBookView({
             )}
 
             <div className="space-y-2">
-              {page.verses.map((v, vIdx) => {
-                const isFirstVerseInChapter = page.isOpener && vIdx === 0 && v.verse === 1;
+              {page.verses.map((v) => {
+                const isFirstVerseInChapter = v.verse === 1 && !v.isContinuation;
+                const isFinalPieceOfVerse = !v.hideMetaOnSplit;
                 const isHighlighted = bIsCurrentChapter ? verseHighlights[v.verse] : undefined;
                 const savedNote = bIsCurrentChapter ? verseNotes[v.verse] : undefined;
                 const isBookmarked = bIsCurrentChapter && bookmarkedVerses.has(v.verse);
@@ -1327,7 +1741,18 @@ export function BibleBookView({
                 const isSpoken =
                   bIsCurrentChapter && isAudioActive && activeSpokenVerse === v.verse;
                 const isSelected = bIsCurrentChapter && selectedVerseNum === v.verse;
-                const compText = bIsCurrentChapter ? secondaryVerseMap.get(v.verse) : undefined;
+                const activeCompanionMap = bIsCurrentChapter
+                  ? secondaryVerseMap
+                  : targetBundle === prevBundle
+                    ? prevSecondaryVerseMap
+                    : targetBundle === nextBundle
+                      ? nextSecondaryVerseMap
+                      : undefined;
+                const compText = v.compTextOverride
+                  ? v.compTextOverride
+                  : isFinalPieceOfVerse
+                    ? activeCompanionMap?.get(v.verse)
+                    : undefined;
 
                 const highlightClass = isSpoken
                   ? `${theme.activeVerseBg} ring-1 ring-amber-500/40 rounded px-1 -mx-1`
@@ -1339,12 +1764,15 @@ export function BibleBookView({
                         ? 'bg-current/[0.045] rounded px-1 -mx-1'
                         : '';
 
-                // Drop cap formatting for English prose on Verse 1; crisp numeral styling for CJK
-                const isCjkText = lang === 'zh' || lang === 'zh-CN';
+                // Match target bundle language 1:1 with renderMeasureTemplate
+                const isCjkText =
+                  targetBundle.scripture.lang === 'zh' || targetBundle.scripture.lang === 'zh-CN';
+                const verseFontClasses = FONT_SIZE_CLASS_MAP[fontSize][isCjkText ? 'cjk' : 'en'];
+                const showDropCap = isFirstVerseInChapter && !isCjkText && !v.primaryHiddenCompOnly;
 
                 return (
                   <div
-                    key={v.verse}
+                    key={v.key}
                     onClick={() => {
                       if (!bIsCurrentChapter) return;
                       setSelectedVerseNum((prev) => (prev === v.verse ? null : v.verse));
@@ -1353,58 +1781,68 @@ export function BibleBookView({
                       bIsCurrentChapter ? 'cursor-pointer' : ''
                     } ${highlightClass}`}
                   >
-                    <p className={`font-serif ${fontClasses} ${theme.textMain}`}>
-                      {isFirstVerseInChapter && !isCjkText ? (
-                        <>
-                          <span
-                            className={`float-left font-display text-[2.45rem] leading-[0.82] font-bold mr-2 mt-1 select-none ${theme.dropCap}`}
-                          >
-                            {v.text.charAt(0)}
-                          </span>
-                          <span>{v.text.slice(1)}</span>
-                        </>
-                      ) : (
-                        <>
-                          <sup
-                            className={`font-sans text-[0.68em] font-semibold mr-1.5 tabular-nums select-none ${theme.textVerseNum}`}
-                          >
-                            {v.verse}
-                          </sup>
+                    {!v.primaryHiddenCompOnly && (
+                      <p
+                        className={`font-serif ${verseFontClasses} ${theme.textMain} ${
+                          showDropCap ? 'flow-root' : ''
+                        }`}
+                      >
+                        {showDropCap ? (
+                          <>
+                            <span
+                              className={`float-left font-display text-[2.45rem] leading-[0.82] font-bold mr-2 mt-1 select-none ${theme.dropCap}`}
+                            >
+                              {v.text.charAt(0)}
+                            </span>
+                            <span>{v.text.slice(1)}</span>
+                          </>
+                        ) : v.isContinuation ? (
                           <span>{v.text}</span>
-                        </>
-                      )}
-                      {isBookmarked && (
-                        <Bookmark
-                          className="inline-block w-3 h-3 ml-1.5 text-[#a02f2f] fill-current align-baseline"
-                          aria-hidden="true"
-                        />
-                      )}
-                      {savedNote && (
-                        <button
-                          type="button"
-                          data-no-flip="true"
-                          title={savedNote.note}
-                          aria-label={ui.noteVerseAria(v.verse, true)}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            setNoteDraft(savedNote.note);
-                            setEditingNoteVerse(v);
-                          }}
-                          className={`inline-flex items-center justify-center ml-1.5 align-baseline ${theme.textVerseNum} hover:opacity-80`}
-                        >
-                          <StickyNote className="w-3 h-3 fill-current/15" />
-                        </button>
-                      )}
-                    </p>
+                        ) : (
+                          <>
+                            <sup
+                              className={`font-sans text-[0.68em] font-semibold mr-1.5 tabular-nums select-none ${theme.textVerseNum}`}
+                            >
+                              {v.verse}
+                            </sup>
+                            <span>{v.text}</span>
+                          </>
+                        )}
+                        {isFinalPieceOfVerse && isBookmarked && (
+                          <Bookmark
+                            className="inline-block w-3 h-3 ml-1.5 text-[#a02f2f] fill-current align-baseline"
+                            aria-hidden="true"
+                          />
+                        )}
+                        {isFinalPieceOfVerse && savedNote && (
+                          <button
+                            type="button"
+                            data-no-flip="true"
+                            title={savedNote.note}
+                            aria-label={ui.noteVerseAria(v.verse, true)}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              setNoteDraft(savedNote.note);
+                              setEditingNoteVerse(v);
+                            }}
+                            className={`inline-flex items-center justify-center ml-1.5 align-baseline ${theme.textVerseNum} hover:opacity-80`}
+                          >
+                            <StickyNote className="w-3 h-3 fill-current/15" />
+                          </button>
+                        )}
+                      </p>
+                    )}
 
                     {compText && (
-                      <p className={`mt-0.5 pl-4 font-serif ${subFontClass} ${theme.textMuted}`}>
+                      <p
+                        className={`${v.primaryHiddenCompOnly ? '' : 'mt-0.5 '}pl-4 font-serif ${subFontClass} ${theme.textMuted}`}
+                      >
                         {compText}
                       </p>
                     )}
 
                     {/* Inline quiet study actions when a verse is tapped */}
-                    {isSelected && (
+                    {isFinalPieceOfVerse && isSelected && (
                       <div
                         data-no-flip="true"
                         className={`mt-1.5 mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-1.5 px-2.5 rounded-md border ${theme.hairline} ${theme.pageSecondaryBg} text-[11px] font-sans`}
@@ -1572,18 +2010,23 @@ export function BibleBookView({
       activeSpokenVerse,
       selectedVerseNum,
       secondaryVerseMap,
+      prevBundle,
+      nextBundle,
+      prevSecondaryVerseMap,
+      nextSecondaryVerseMap,
       paperTheme,
-      fontClasses,
+      fontSize,
       subFontClass,
       onPlayPodcast,
       onToggleBookmarkVerse,
     ]
   );
 
-  // Measure template renderer (matches exact page-body width & styles)
+  // Measure template renderer (matches exact page-body width, Drop Cap, border & spacing styles 1:1)
   const renderMeasureTemplate = (
     refObj: { current: HTMLDivElement | null },
-    targetBundle: LoadedChapterBundle | null
+    targetBundle: LoadedChapterBundle | null,
+    companionMap: Map<number, string>
   ) => {
     if (!targetBundle) return null;
     const bBookMeta = getBookBySlug(targetBundle.scripture.bookSlug);
@@ -1594,6 +2037,9 @@ export function BibleBookView({
     const isCurrentChapter =
       targetBundle.scripture.bookSlug === activeBookSlug &&
       targetBundle.scripture.chapter === activeChapter;
+    const isCjkText =
+      targetBundle.scripture.lang === 'zh' || targetBundle.scripture.lang === 'zh-CN';
+    const measureFontClasses = FONT_SIZE_CLASS_MAP[fontSize][isCjkText ? 'cjk' : 'en'];
     const activeDevotional =
       targetBundle.devotional.variants['1'] ??
       targetBundle.devotional.variants['3'] ??
@@ -1608,27 +2054,106 @@ export function BibleBookView({
       >
         <div data-measure="opener" className="mb-3">
           {hasArt && (
-            <div className="mb-2.5 aspect-[16/9] max-h-[145px] sm:max-h-[168px] w-full" />
+            <figure className={`mb-2.5 overflow-hidden rounded-sm border ${theme.hairline}`}>
+              <div className="aspect-[16/9] max-h-[145px] sm:max-h-[168px] w-full" />
+            </figure>
           )}
-          <div className="pb-1.5">
-            <h2 className="font-display text-lg sm:text-xl font-semibold tracking-wide">{bRef}</h2>
+          <div className="flex items-baseline justify-between gap-3 pb-1.5 border-b border-dotted border-current/20">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-semibold tracking-wide">{bRef}</h2>
+            </div>
+            <span className="font-display text-xs tracking-widest uppercase tabular-nums">
+              {bBookMeta?.testament === 'NT' ? 'NT' : 'OT'} · {targetBundle.scripture.verses.length}{' '}
+              {ui.versesUnit}
+            </span>
           </div>
         </div>
 
-        {targetBundle.scripture.verses.map((v) => {
-          const compText = isCurrentChapter ? secondaryVerseMap.get(v.verse) : undefined;
-          return (
-            <div key={v.verse} data-measure="verse" className="mb-2">
-              <p className={`font-serif ${fontClasses}`}>
-                <sup className="font-sans text-[0.68em] font-semibold mr-1.5">{v.verse}</sup>
-                <span>{v.text}</span>
-              </p>
-              {compText && <p className={`mt-0.5 pl-4 font-serif ${subFontClass}`}>{compText}</p>}
-            </div>
-          );
-        })}
+        <div className="space-y-2">
+          {targetBundle.scripture.verses.map((v, vIdx) => {
+            const compText = companionMap.get(v.verse);
+            const isDropCapFirst = vIdx === 0 && v.verse === 1 && !isCjkText;
+            const isSelected = isCurrentChapter && selectedVerseNum === v.verse;
+            const isHighlighted = isCurrentChapter ? verseHighlights[v.verse] : undefined;
+            const savedNote = isCurrentChapter ? verseNotes[v.verse] : undefined;
+            const isBookmarked = isCurrentChapter && bookmarkedVerses.has(v.verse);
+            return (
+              <div key={v.verse} data-measure="verse">
+                <p className={`font-serif ${measureFontClasses} ${isDropCapFirst ? 'flow-root' : ''}`}>
+                  {isDropCapFirst ? (
+                    <>
+                      <span className="float-left font-display text-[2.45rem] leading-[0.82] font-bold mr-2 mt-1">
+                        {v.text.charAt(0)}
+                      </span>
+                      <span>{v.text.slice(1)}</span>
+                    </>
+                  ) : (
+                    <>
+                      <sup className="font-sans text-[0.68em] font-semibold mr-1.5 tabular-nums">
+                        {v.verse}
+                      </sup>
+                      <span>{v.text}</span>
+                    </>
+                  )}
+                  {isBookmarked && <span className="inline-block w-3 h-3 ml-1.5 align-baseline" />}
+                  {savedNote && <span className="inline-flex w-3 h-3 ml-1.5 align-baseline" />}
+                </p>
+                {compText && <p className={`mt-0.5 pl-4 font-serif ${subFontClass}`}>{compText}</p>}
+                {isSelected && (
+                  <div className="mt-1.5 mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-1.5 px-2.5 rounded-md border text-[11px] font-sans">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-3 h-3 inline-block" />
+                      <span>{ui.bookView.listenButton}</span>
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-3 h-3 inline-block" />
+                      <span className="w-4 h-4 rounded-full border inline-block" />
+                      <span className="w-4 h-4 rounded-full border inline-block" />
+                      <span className="w-4 h-4 rounded-full border inline-block" />
+                      {isHighlighted && <span>{ui.clearHighlightLabel}</span>}
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-3 h-3 inline-block" />
+                      <span>{savedNote ? ui.bookView.editNoteActionLabel : ui.bookView.noteActionLabel}</span>
+                    </span>
+                    <span>·</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-3 h-3 inline-block" />
+                      <span>{isBookmarked ? ui.flashcards.shortsSavedButton : ui.flashcards.shortsSaveButton}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
 
-        <div data-measure="colophon" className="mt-4 pt-3 space-y-1.5">
+          {/* Reusable split-verse measurement probe for overflowing/giant verses */}
+          <div data-measure="split-probe">
+            <p className={`font-serif ${measureFontClasses}`}>
+              <span
+                data-probe-dropcap="true"
+                style={{ display: 'none' }}
+                className="float-left font-display text-[2.45rem] leading-[0.82] font-bold mr-2 mt-1"
+              />
+              <sup
+                data-probe-sup="true"
+                className="font-sans text-[0.68em] font-semibold mr-1.5 tabular-nums"
+              />
+              <span data-probe-text="true" />
+            </p>
+            <p
+              data-probe-comp="true"
+              style={{ display: 'none' }}
+              className={`mt-0.5 pl-4 font-serif ${subFontClass}`}
+            >
+              <span data-probe-comptext="true" />
+            </p>
+          </div>
+        </div>
+
+        <div data-measure="colophon" className="mt-4 pt-3 border-t space-y-1.5">
           {activeDevotional?.title && <p className="font-serif italic text-xs">{activeDevotional.title}</p>}
           <p className="font-sans text-[11px]">{ui.bookView.chapterColophon(bRef)}</p>
         </div>
@@ -1817,9 +2342,9 @@ export function BibleBookView({
       } ${theme.deskBg} transition-colors duration-200 flex flex-col justify-between select-none`}
     >
       {/* Hidden offscreen measurers for exact pixel-accurate page packing */}
-      {renderMeasureTemplate(measurerRef, bundle)}
-      {renderMeasureTemplate(prevMeasurerRef, prevBundle)}
-      {renderMeasureTemplate(nextMeasurerRef, nextBundle)}
+      {renderMeasureTemplate(measurerRef, bundle, secondaryVerseMap)}
+      {renderMeasureTemplate(prevMeasurerRef, prevBundle, prevSecondaryVerseMap)}
+      {renderMeasureTemplate(nextMeasurerRef, nextBundle, nextSecondaryVerseMap)}
 
       {/* Compact Archival Book Toolbar */}
       <div
@@ -2432,7 +2957,8 @@ export function BibleBookView({
                       {renderPageContent(
                         visibleState.leftBundle ?? bundle,
                         visibleState.leftPage ?? null,
-                        'left'
+                        'left',
+                        true
                       )}
                     </div>
                   </div>
@@ -2594,7 +3120,8 @@ export function BibleBookView({
                     {renderPageContent(
                       visibleState.singleUnderBundle ?? bundle,
                       visibleState.singleUnderPage ?? null,
-                      'single'
+                      'single',
+                      true
                     )}
                   </div>
 

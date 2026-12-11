@@ -19,6 +19,7 @@ import {
   findPositionForVerse,
   splitTextForSpeech,
 } from '../src/utils/speechHandoff';
+import { findFittingPrefixLength, getTextSplitBoundaries } from '../src/utils/bookPagination';
 import { CurrentStudyState, mergeStudyBackup } from '../src/utils/studyBackup';
 
 test('parseBibleReferenceQuery resolves English, abbreviated, and CJK references', async () => {
@@ -275,4 +276,38 @@ test('splitTextForSpeech preserves natural sentences and findPositionForVerse lo
   assert.equal(buildSpokenChunks(segs[0]).length, 2);
   assert.deepEqual(findPositionForVerse(segs, 4), { segIndex: 1, chunkIndex: 1 });
   assert.deepEqual(findPositionForVerse(segs, undefined), { segIndex: 0, chunkIndex: 0 });
+});
+
+test('bookPagination splits overflowing verses cleanly without breaking words or punctuation', () => {
+  const english = 'In the beginning God created the heavens and the earth.';
+  const latinBounds = getTextSplitBoundaries(english, false);
+  const segments = latinBounds.map((end, idx) =>
+    english.slice(idx === 0 ? 0 : latinBounds[idx - 1], end).trim()
+  );
+  assert.ok(segments.every((word) => !word.includes(' ')));
+  assert.equal(latinBounds[latinBounds.length - 1], english.length);
+
+  // Mock layout measurer: each line fits 22 chars at 24px/line; page room allows 2 lines (48px)
+  const fitLen = findFittingPrefixLength(english, latinBounds, 48, (candidate) => {
+    const lines = Math.max(1, Math.ceil(candidate.length / 22));
+    return lines * 24;
+  });
+  const head = english.slice(0, fitLen).trimEnd();
+  const tail = english.slice(fitLen).trimStart();
+  assert.ok(head.length > 0 && head.length <= 44);
+  // Split index lands cleanly before whitespace so words are never broken mid-word
+  assert.equal(english.charAt(fitLen), ' ');
+  assert.equal(`${head} ${tail}`, english);
+  assert.equal(
+    findFittingPrefixLength(english, latinBounds, 10, () => 24),
+    0
+  );
+
+  // CJK keeps closing punctuation attached to the preceding character instead of orphaning on the next page
+  const chinese = '起初，神創造天地。';
+  const cjkBounds = getTextSplitBoundaries(chinese, true);
+  assert.ok(!cjkBounds.includes(2)); // Index 2 is right before '，'
+  assert.ok(cjkBounds.includes(3)); // Keeps '，' attached to '起初'
+  assert.ok(!cjkBounds.includes(8)); // Index 8 is right before '。'
+  assert.equal(cjkBounds[cjkBounds.length - 1], chinese.length);
 });
