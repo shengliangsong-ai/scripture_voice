@@ -629,6 +629,24 @@ export default function App() {
     }
   }, [activeBookSlug, activeChapter]);
 
+  // Idle-warm AudioPlayer chunk so iOS standalone Play taps mount synchronously without lag
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const warm = () => {
+      void import('./components/AudioPlayer');
+    };
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (w.requestIdleCallback && w.cancelIdleCallback) {
+      const id = w.requestIdleCallback(warm, { timeout: 2500 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const handleToggleChineseScript = useCallback(() => {
     const nextScript: 'zh-CN' | 'zh' = chineseScript === 'zh-CN' ? 'zh' : 'zh-CN';
     setChineseScript(nextScript);
@@ -776,37 +794,57 @@ export default function App() {
     if (isLyricsMode) {
       const lyr = bundle.lyrics;
       const spokenLines = [lyr.title, ...lyr.verse1, ...lyr.chorus, ...lyr.verse2, ...lyr.bridge];
-      setActiveAudio((prev) =>
-        prev
-          ? {
-              ...prev,
-              chapterKey: nextChapterKey,
-              title: `${ref} · ${ui.lyricsModeLabel}`,
-              startVerse: undefined,
-              segments: [
-                {
-                  ...prev.segments[0],
-                  voice: currentVoiceLabel,
-                  label: ui.lyricsReadingLabel(currentVoiceLabel),
-                  bcp47: langOpt.bcp47,
-                  lang,
-                  spokenLines,
-                },
-              ],
-            }
-          : null
-      );
+      setActiveAudio((prev) => {
+        if (!prev) return null;
+        if (
+          prev.chapterKey === nextChapterKey &&
+          prev.segments[0]?.lang === lang &&
+          prev.segments[0]?.spokenLines.length === spokenLines.length &&
+          prev.segments[0]?.spokenLines[0] === spokenLines[0]
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          chapterKey: nextChapterKey,
+          title: `${ref} · ${ui.lyricsModeLabel}`,
+          startVerse: undefined,
+          segments: [
+            {
+              ...prev.segments[0],
+              voice: currentVoiceLabel,
+              label: ui.lyricsReadingLabel(currentVoiceLabel),
+              bcp47: langOpt.bcp47,
+              lang,
+              spokenLines,
+            },
+          ],
+        };
+      });
     } else {
-      setActiveAudio((prev) =>
-        prev
-          ? {
-              ...prev,
-              chapterKey: nextChapterKey,
-              title: `${ref} · ${ui.podcastLabel}`,
-              segments: buildLiveSegments(bundle, lang, currentVoiceLabel, devotionalLength, audioMode),
-            }
-          : null
-      );
+      const nextSegments = buildLiveSegments(bundle, lang, currentVoiceLabel, devotionalLength, audioMode);
+      setActiveAudio((prev) => {
+        if (!prev) return null;
+        if (
+          prev.chapterKey === nextChapterKey &&
+          prev.segments.length === nextSegments.length &&
+          prev.segments.every(
+            (seg, idx) =>
+              seg.role === nextSegments[idx]?.role &&
+              seg.lang === nextSegments[idx]?.lang &&
+              seg.spokenLines.length === nextSegments[idx]?.spokenLines.length &&
+              seg.spokenLines[0] === nextSegments[idx]?.spokenLines[0]
+          )
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
+          chapterKey: nextChapterKey,
+          title: `${ref} · ${ui.podcastLabel}`,
+          segments: nextSegments,
+        };
+      });
     }
   }, [lang, devotionalLength, audioMode, bundle, activeBookSlug, activeChapter, buildLiveSegments]);
 

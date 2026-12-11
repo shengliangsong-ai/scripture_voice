@@ -2,6 +2,7 @@ import { Moon, Pause, Play, SkipBack, SkipForward, Sun, Volume2, X } from 'lucid
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
 import { AudioSegment, SupportedLang } from '../types/scripture';
+import { ContinuousSpeechController, SpeechQueueItem } from '../utils/continuousSpeech';
 import {
   allocatePlayRequestId,
   buildSpokenChunks,
@@ -13,13 +14,12 @@ import {
 } from '../utils/speechHandoff';
 import {
   OS_AUTO_VOICE_ID,
-  activateIosSpeakerSession,
-  deactivateIosSpeakerSession,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
-  prepareSpeechSynthesisForGesture,
   readSavedOsVoices,
+  releaseIosAudioKeepAlive,
+  retainIosAudioKeepAlive,
   saveOsVoiceForLocale,
   useSpeechVoices,
 } from '../utils/speechVoices';
@@ -53,6 +53,17 @@ function formatTime(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function buildPlaylistSignature(segments: AudioSegment[]): string {
+  return segments
+    .map(
+      (s) =>
+        `${s.role}:${s.lang}:${s.bcp47}:${s.spokenLines.length}:${s.spokenLines[0] ?? ''}:${
+          s.spokenLines[s.spokenLines.length - 1] ?? ''
+        }`
+    )
+    .join('|');
+}
+
 type SleepTimerMode = 'off' | 'chapter' | 15 | 30 | 60;
 const SLEEP_OPTIONS: SleepTimerMode[] = ['off', 'chapter', 15, 30, 60];
 
@@ -80,11 +91,9 @@ export function AudioPlayer({
   const ui = getUiStrings(lang);
   const { supportsSpeech, voices: availableVoices } = useSpeechVoices();
 
-  const utteranceSessionRef = useRef<number>(0);
-  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const initialPos = useMemo(
     () => findPositionForVerse(segments, startVerse),
-    // Only used on initial mount
+    // Only computed once on initial mount
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
@@ -95,27 +104,12 @@ export function AudioPlayer({
   const [sleepMode, setSleepMode] = useState<SleepTimerMode>('off');
   const [sleepSecondsLeft, setSleepSecondsLeft] = useState<number>(0);
   const [keepScreenOn, setKeepScreenOn] = useState<boolean>(true);
-  const supportsWakeLock =
-    typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  const supportsWakeLock = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
   const [localSavedByLocale, setLocalSavedByLocale] = useState<Record<string, string>>(() =>
     readSavedOsVoices()
   );
   const [audioError, setAudioError] = useState<string | null>(null);
-
-  const autoNextRef = useRef(autoNext);
-  autoNextRef.current = autoNext;
-  const sleepModeRef = useRef<SleepTimerMode>(sleepMode);
-  sleepModeRef.current = sleepMode;
-  const onChapterFinishedNextRef = useRef(onChapterFinishedNext);
-  onChapterFinishedNextRef.current = onChapterFinishedNext;
-  const currentVerseRef = useRef<number | undefined>(startVerse);
-  const prevChapterKeyRef = useRef<string>(chapterKey);
-  const prevPlayRequestIdRef = useRef<number>(playRequestId);
-  const prevSegmentsRef = useRef<AudioSegment[]>(segments);
-  const handoffRequestIdRef = useRef<number>(playRequestId);
-
-  const speechWatchdogRef = useRef<number | null>(null);
 
   const activeSegment = segments[activeIndex];
   const isControlledVoice =
@@ -156,6 +150,101 @@ export function AudioPlayer({
 
   const spokenChunks = useMemo(() => buildSpokenChunks(activeSegment), [activeSegment]);
 
+  // Flatten all playlist segments into one continuous SpeechQueueItem sequence so transitions
+  // between title, scripture verses, devotional, and prayer have zero React render gaps on iOS.
+  const { queueItems, flatIndexByPos } = useMemo(() => {
+    const items: SpeechQueueItem[] = [];
+    const lookup = new Map<string, number>();
+    segments.forEach((seg, sIdx) => {
+      const segChunks = buildSpokenChunks(seg);
+      segChunks.forEach((c, cIdx) => {
+        if (!c.text) return;
+        lookup.set(`${sIdx}:${cIdx}`, items.length);
+        items.push({
+          text: c.text,
+          bcp47: seg.bcp47,
+          segIndex: sIdx,
+          chunkIndex: cIdx,
+          verse: c.verse,
+        });
+      });
+    });
+    return { queueItems: items, flatIndexByPos: lookup };
+  }, [segments]);
+
+  const playlistSignature = useMemo(() => buildPlaylistSignature(segments), [segments]);
+
+  // Live refs so voiceschanged / UI prop updates NEVER restart an in-flight sentence
+  const availableVoicesRef = useRef(availableVoices);
+  availableVoicesRef.current = availableVoices;
+  const selectedVoiceURIRef = useRef(selectedVoiceURI);
+  selectedVoiceURIRef.current = selectedVoiceURI;
+  const playbackRateRef = useRef(playbackRate);
+  playbackRateRef.current = playbackRate;
+  const uiRef = useRef(ui);
+  uiRef.current = ui;
+  const autoNextRef = useRef(autoNext);
+  autoNextRef.current = autoNext;
+  const sleepModeRef = useRef<SleepTimerMode>(sleepMode);
+  sleepModeRef.current = sleepMode;
+  const onChapterFinishedNextRef = useRef(onChapterFinishedNext);
+  onChapterFinishedNextRef.current = onChapterFinishedNext;
+  const queueItemsRef = useRef(queueItems);
+  queueItemsRef.current = queueItems;
+  const flatIndexByPosRef = useRef(flatIndexByPos);
+  flatIndexByPosRef.current = flatIndexByPos;
+
+  const currentVerseRef = useRef<number | undefined>(startVerse);
+  const prevChapterKeyRef = useRef<string>(chapterKey);
+  const prevPlayRequestIdRef = useRef<number>(playRequestId);
+  const prevPlaylistSigRef = useRef<string>(playlistSignature);
+  const handoffRequestIdRef = useRef<number>(playRequestId);
+  const isPlayingRef = useRef<boolean>(isPlaying);
+  isPlayingRef.current = isPlaying;
+
+  const speechControllerRef = useRef<ContinuousSpeechController | null>(null);
+  if (!speechControllerRef.current) {
+    speechControllerRef.current = new ContinuousSpeechController(
+      'audio-player',
+      () => ({
+        selectedVoiceURI: selectedVoiceURIRef.current,
+        playbackRate: playbackRateRef.current,
+        getVoices: () => availableVoicesRef.current,
+      }),
+      {}
+    );
+  }
+
+  // Always keep controller callbacks synced to latest refs/state setters
+  useEffect(() => {
+    speechControllerRef.current?.setCallbacks({
+      onItemStart: (_idx, item) => {
+        if (typeof item.segIndex === 'number') {
+          setActiveIndex(item.segIndex);
+        }
+        if (typeof item.chunkIndex === 'number') {
+          setLineIndex(item.chunkIndex);
+        }
+      },
+      onComplete: () => {
+        if (sleepModeRef.current === 'chapter') {
+          setIsPlaying(false);
+          setLineIndex(0);
+          setSleepMode('off');
+        } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
+          onChapterFinishedNextRef.current();
+        } else {
+          setIsPlaying(false);
+          setLineIndex(0);
+        }
+      },
+      onError: (bcp47) => {
+        setAudioError(uiRef.current.audioSynthUnavailable(bcp47));
+        setIsPlaying(false);
+      },
+    });
+  }, []);
+
   // Keep track of currently spoken verse so toggling Scripture-only / Full mode preserves verse
   useEffect(() => {
     const verse = spokenChunks[lineIndex]?.verse;
@@ -164,32 +253,76 @@ export function AudioPlayer({
     }
   }, [spokenChunks, lineIndex]);
 
-  // Cancel any ongoing speech on unmount
+  // Hold the iOS Home Screen audio session alive whenever playback is active (even across chapter loads)
   useEffect(() => {
-    return () => {
-      utteranceSessionRef.current += 1;
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-      deactivateIosSpeakerSession();
-      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, [supportsSpeech]);
+    if (isPlaying && supportsSpeech) {
+      retainIosAudioKeepAlive('audio-player-playing');
+      return () => {
+        releaseIosAudioKeepAlive('audio-player-playing');
+      };
+    }
+    releaseIosAudioKeepAlive('audio-player-playing');
+  }, [isPlaying, supportsSpeech]);
 
-  // Reposition playlist on explicit play requests, chapter changes, or segment updates
+  const startQueueAt = useCallback(
+    (
+      segIdx: number,
+      chunkIdx: number,
+      items: SpeechQueueItem[],
+      posMap: Map<string, number>,
+      requestIdForHandoff: number
+    ) => {
+      if (!supportsSpeech) {
+        const bcp47 = items[0]?.bcp47 ?? 'en-US';
+        setAudioError(uiRef.current.audioSynthUnavailable(bcp47));
+        setIsPlaying(false);
+        return;
+      }
+      if (items.length === 0) return;
+
+      const flatIdx = posMap.get(`${segIdx}:${chunkIdx}`) ?? 0;
+      const adopted =
+        consumeSpeechHandoff(handoffRequestIdRef.current, segIdx, chunkIdx) ??
+        consumeSpeechHandoff(requestIdForHandoff, segIdx, chunkIdx);
+
+      speechControllerRef.current?.start(items, flatIdx, {
+        adopted,
+        allowExplicitVoice: true,
+        cancelExisting: !adopted,
+      });
+    },
+    [supportsSpeech]
+  );
+
+  // Initial mount playback start
+  useEffect(() => {
+    if (!isPlaying) return;
+    startQueueAt(
+      initialPos.segIndex,
+      initialPos.chunkIndex,
+      queueItemsRef.current,
+      flatIndexByPosRef.current,
+      playRequestId
+    );
+    return () => {
+      speechControllerRef.current?.stop(true);
+      releaseIosAudioKeepAlive('audio-player-playing');
+    };
+    // Run strictly on mount/unmount; updates flow cleanly through explicit events below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Reposition & drive playlist on explicit play requests, chapter changes, or genuine content updates
   useEffect(() => {
     const playIdChanged = playRequestId !== prevPlayRequestIdRef.current;
     const chapterChanged = chapterKey !== prevChapterKeyRef.current;
-    const segmentsChanged = segments !== prevSegmentsRef.current;
+    const contentChanged = playlistSignature !== prevPlaylistSigRef.current;
 
-    if (!playIdChanged && !chapterChanged && !segmentsChanged) return;
+    if (!playIdChanged && !chapterChanged && !contentChanged) return;
 
     prevPlayRequestIdRef.current = playRequestId;
     prevChapterKeyRef.current = chapterKey;
-    prevSegmentsRef.current = segments;
+    prevPlaylistSigRef.current = playlistSignature;
 
     const hasLiveHandoff = playIdChanged && Boolean(peekSpeechHandoff(playRequestId));
     if (playIdChanged) {
@@ -197,14 +330,7 @@ export function AudioPlayer({
     }
 
     if (!hasLiveHandoff) {
-      utteranceSessionRef.current += 1;
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-        window.speechSynthesis.cancel();
-      }
+      speechControllerRef.current?.stop(true);
     }
 
     if (playIdChanged) {
@@ -214,6 +340,7 @@ export function AudioPlayer({
       setLineIndex(pos.chunkIndex);
       setIsPlaying(true);
       setAudioError(null);
+      startQueueAt(pos.segIndex, pos.chunkIndex, queueItems, flatIndexByPos, playRequestId);
       return;
     }
 
@@ -224,16 +351,35 @@ export function AudioPlayer({
       setLineIndex(0);
       setIsPlaying(true);
       setAudioError(null);
+      startQueueAt(0, 0, queueItems, flatIndexByPos, playRequestId);
       return;
     }
 
-    // Same chapter (e.g. audioMode or devotionalLength toggled): preserve verse position when possible
+    // Same chapter (e.g. audioMode or devotionalLength toggled): preserve verse position
     clearSpeechHandoff();
     const preserved = findPositionForVerse(segments, currentVerseRef.current);
     setActiveIndex(preserved.segIndex);
     setLineIndex(preserved.chunkIndex);
     setAudioError(null);
-  }, [segments, chapterKey, startVerse, playRequestId, supportsSpeech]);
+    if (isPlayingRef.current) {
+      startQueueAt(
+        preserved.segIndex,
+        preserved.chunkIndex,
+        queueItems,
+        flatIndexByPos,
+        playRequestId
+      );
+    }
+  }, [
+    segments,
+    queueItems,
+    flatIndexByPos,
+    playlistSignature,
+    chapterKey,
+    startVerse,
+    playRequestId,
+    startQueueAt,
+  ]);
 
   // Sleep timer countdown (numeric minute presets)
   useEffect(() => {
@@ -241,10 +387,7 @@ export function AudioPlayer({
     const timer = window.setInterval(() => {
       setSleepSecondsLeft((prev) => {
         if (prev <= 1) {
-          utteranceSessionRef.current += 1;
-          if (supportsSpeech) {
-            window.speechSynthesis.cancel();
-          }
+          speechControllerRef.current?.stop(true);
           setIsPlaying(false);
           setSleepMode('off');
           return 0;
@@ -253,28 +396,29 @@ export function AudioPlayer({
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [sleepMode, supportsSpeech]);
-
-  // Safari / mobile SpeechSynthesis keep-alive while playing
-  useEffect(() => {
-    if (!supportsSpeech || !isPlaying) return;
-    const keepAlive = window.setInterval(() => {
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-    }, 8000);
-    return () => window.clearInterval(keepAlive);
-  }, [supportsSpeech, isPlaying]);
+  }, [sleepMode]);
 
   // Listen for keyboard Spacebar play/pause toggle
   useEffect(() => {
     const onToggleEvent = () => {
       setAudioError(null);
-      setIsPlaying((prev) => !prev);
+      if (isPlayingRef.current) {
+        speechControllerRef.current?.stop(true);
+        setIsPlaying(false);
+      } else {
+        setIsPlaying(true);
+        startQueueAt(
+          activeIndex,
+          lineIndex,
+          queueItemsRef.current,
+          flatIndexByPosRef.current,
+          handoffRequestIdRef.current
+        );
+      }
     };
     window.addEventListener('scripture-voice:toggle-play', onToggleEvent);
     return () => window.removeEventListener('scripture-voice:toggle-play', onToggleEvent);
-  }, []);
+  }, [activeIndex, lineIndex, startQueueAt]);
 
   // Screen Wake Lock during active playback so mobile devices do not sleep mid-chapter
   useEffect(() => {
@@ -323,291 +467,6 @@ export function AudioPlayer({
     };
   }, [supportsWakeLock, isPlaying, keepScreenOn]);
 
-  const advanceAfterChunk = useCallback(
-    (segIdx: number, chunkIdx: number, chunkTotal: number) => {
-      if (chunkIdx < chunkTotal - 1) {
-        setLineIndex(chunkIdx + 1);
-      } else if (segIdx < segments.length - 1) {
-        setActiveIndex(segIdx + 1);
-        setLineIndex(0);
-      } else if (sleepModeRef.current === 'chapter') {
-        setIsPlaying(false);
-        setLineIndex(0);
-        setSleepMode('off');
-      } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
-        onChapterFinishedNextRef.current();
-      } else {
-        setIsPlaying(false);
-        setLineIndex(0);
-      }
-    },
-    [segments.length]
-  );
-
-  const speakCurrentChunk = useCallback(
-    (segIdx: number, chunkIdx: number) => {
-      if (!supportsSpeech) return;
-      const seg = segments[segIdx];
-      if (!seg) return;
-
-      const chunks = buildSpokenChunks(seg);
-      const chunkItem = chunks[chunkIdx];
-      if (!chunkItem?.text) return;
-
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-
-      const session = ++utteranceSessionRef.current;
-
-      const adopted =
-        consumeSpeechHandoff(handoffRequestIdRef.current, segIdx, chunkIdx) ??
-        consumeSpeechHandoff(playRequestId, segIdx, chunkIdx);
-
-      let matchedVoice: SpeechSynthesisVoice | null = null;
-      let utterance: SpeechSynthesisUtterance;
-
-      if (adopted) {
-        matchedVoice = adopted.matchedVoice;
-        utterance = adopted.utterance;
-        activeUtteranceRef.current = utterance;
-      } else {
-        const voicesNow =
-          availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices();
-        const manualURI = isAutoOsVoice(selectedVoiceURI) ? '' : selectedVoiceURI;
-        matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
-        utterance = new SpeechSynthesisUtterance(chunkItem.text);
-        activeUtteranceRef.current = utterance;
-        utterance.lang = matchedVoice?.lang || seg.bcp47;
-        if (matchedVoice) {
-          utterance.voice = matchedVoice;
-        }
-        utterance.pitch = 1;
-        utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
-        utterance.volume = 1;
-      }
-
-      let finished = false;
-      let started = adopted ? adopted.started : false;
-      let sawActivity = started;
-      let retriedWithoutVoice = false;
-      const queuedAt = adopted ? adopted.queuedAt : Date.now();
-
-      const advance = () => {
-        if (finished || utteranceSessionRef.current !== session) return;
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        advanceAfterChunk(segIdx, chunkIdx, chunks.length);
-      };
-
-      const retryWithoutExplicitVoice = () => {
-        if (finished || retriedWithoutVoice || utteranceSessionRef.current !== session) return;
-        retriedWithoutVoice = true;
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        prepareSpeechSynthesisForGesture(true);
-        const retry = new SpeechSynthesisUtterance(chunkItem.text);
-        activeUtteranceRef.current = retry;
-        retry.lang = seg.bcp47;
-        retry.rate = Math.min(2, Math.max(0.5, playbackRate));
-        retry.pitch = 1;
-        retry.volume = 1;
-
-        let retryDone = false;
-        let retryStarted = false;
-        let retrySawActivity = false;
-        const retryQueuedAt = Date.now();
-
-        const finishRetry = () => {
-          if (retryDone || utteranceSessionRef.current !== session) return;
-          retryDone = true;
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          advanceAfterChunk(segIdx, chunkIdx, chunks.length);
-        };
-
-        retry.onstart = () => {
-          if (utteranceSessionRef.current === session) {
-            retryStarted = true;
-            retrySawActivity = true;
-          }
-        };
-        retry.onend = () => {
-          finishRetry();
-        };
-        retry.onerror = (ev) => {
-          if (retryDone || utteranceSessionRef.current !== session) return;
-          if (ev.error === 'interrupted' || ev.error === 'canceled') {
-            retryDone = true;
-            if (speechWatchdogRef.current !== null) {
-              window.clearInterval(speechWatchdogRef.current);
-              speechWatchdogRef.current = null;
-            }
-            return;
-          }
-          retryDone = true;
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          setAudioError(ui.audioSynthUnavailable(seg.bcp47));
-          setIsPlaying(false);
-        };
-
-        window.speechSynthesis.speak(retry);
-        if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-          window.speechSynthesis.resume();
-        }
-
-        speechWatchdogRef.current = window.setInterval(() => {
-          if (retryDone || utteranceSessionRef.current !== session) {
-            if (speechWatchdogRef.current !== null) {
-              window.clearInterval(speechWatchdogRef.current);
-              speechWatchdogRef.current = null;
-            }
-            return;
-          }
-          const elapsed = Date.now() - retryQueuedAt;
-          const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-          if (synthBusy) retrySawActivity = true;
-          if (!retryStarted && !synthBusy && elapsed > 1200) {
-            retryDone = true;
-            if (speechWatchdogRef.current !== null) {
-              window.clearInterval(speechWatchdogRef.current);
-              speechWatchdogRef.current = null;
-            }
-            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
-            setIsPlaying(false);
-            return;
-          }
-          if ((retryStarted || retrySawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
-            finishRetry();
-          }
-        }, 450);
-      };
-
-      utterance.onstart = () => {
-        if (utteranceSessionRef.current === session) {
-          started = true;
-          sawActivity = true;
-        }
-      };
-
-      utterance.onend = () => {
-        advance();
-      };
-
-      utterance.onerror = (ev) => {
-        if (finished || utteranceSessionRef.current !== session) return;
-        if (ev.error === 'interrupted' || ev.error === 'canceled') {
-          finished = true;
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          return;
-        }
-        if (!retriedWithoutVoice) {
-          retryWithoutExplicitVoice();
-          return;
-        }
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        setAudioError(ui.audioSynthUnavailable(seg.bcp47));
-        setIsPlaying(false);
-      };
-
-      if (adopted) {
-        if (adopted.ended) {
-          advance();
-          return;
-        }
-        if (adopted.error && adopted.error !== 'interrupted' && adopted.error !== 'canceled') {
-          retryWithoutExplicitVoice();
-          return;
-        }
-      } else {
-        activateIosSpeakerSession();
-        if (window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-        }
-        window.speechSynthesis.speak(utterance);
-        if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-          window.speechSynthesis.resume();
-        }
-      }
-
-      speechWatchdogRef.current = window.setInterval(() => {
-        if (finished || utteranceSessionRef.current !== session) {
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          return;
-        }
-        const elapsed = Date.now() - queuedAt;
-        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (synthBusy) sawActivity = true;
-        if (!started && !synthBusy && elapsed > 900) {
-          if (!retriedWithoutVoice) {
-            retryWithoutExplicitVoice();
-          } else {
-            finished = true;
-            if (speechWatchdogRef.current !== null) {
-              window.clearInterval(speechWatchdogRef.current);
-              speechWatchdogRef.current = null;
-            }
-            setAudioError(ui.audioSynthUnavailable(seg.bcp47));
-            setIsPlaying(false);
-          }
-          return;
-        }
-        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
-          advance();
-        }
-      }, 450);
-    },
-    [supportsSpeech, segments, availableVoices, selectedVoiceURI, playbackRate, advanceAfterChunk, playRequestId, ui]
-  );
-
-  // Drive OS SpeechSynthesis playback
-  useEffect(() => {
-    if (!activeSegment) return;
-
-    if (!isPlaying) {
-      utteranceSessionRef.current += 1;
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
-      deactivateIosSpeakerSession();
-      if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-        window.speechSynthesis.cancel();
-      }
-      return;
-    }
-
-    if (!supportsSpeech) {
-      setAudioError(ui.audioSynthUnavailable(activeSegment.bcp47));
-      setIsPlaying(false);
-      return;
-    }
-
-    speakCurrentChunk(activeIndex, lineIndex);
-  }, [supportsSpeech, activeSegment, activeIndex, lineIndex, isPlaying, speakCurrentChunk, ui]);
-
   // Notify PassageReader which verse is currently being spoken
   useEffect(() => {
     if (!onActiveVerseChange) return;
@@ -629,6 +488,41 @@ export function AudioPlayer({
       onPlayingChange?.(false);
     };
   }, [onActiveVerseChange, onPlayingChange]);
+
+  const cancelOngoingSpeech = useCallback(() => {
+    clearSpeechHandoff();
+    speechControllerRef.current?.stop(true);
+  }, []);
+
+  const triggerSyncPositionPlayback = useCallback(
+    (
+      segIdx: number,
+      chunkIdx: number,
+      voiceOverride?: string,
+      rateOverride?: number
+    ) => {
+      if (typeof voiceOverride === 'string') {
+        selectedVoiceURIRef.current = voiceOverride;
+      }
+      if (typeof rateOverride === 'number') {
+        playbackRateRef.current = rateOverride;
+      }
+
+      const reqId = allocatePlayRequestId();
+      handoffRequestIdRef.current = reqId;
+      startSyncSpeechHandoff({
+        requestId: reqId,
+        segments,
+        segIndex: segIdx,
+        chunkIndex: chunkIdx,
+        selectedVoiceURI: voiceOverride ?? selectedVoiceURIRef.current,
+        playbackRate: rateOverride ?? playbackRateRef.current,
+        availableVoices: availableVoicesRef.current,
+      });
+      startQueueAt(segIdx, chunkIdx, queueItemsRef.current, flatIndexByPosRef.current, reqId);
+    },
+    [segments, startQueueAt]
+  );
 
   // Register lock-screen / headphone Media Session controls with chapter artwork
   useEffect(() => {
@@ -673,28 +567,36 @@ export function AudioPlayer({
       // Some browsers reject setPositionState on unsupported engines
     }
 
-    ms.setActionHandler('play', () => setIsPlaying(true));
-    ms.setActionHandler('pause', () => setIsPlaying(false));
-    ms.setActionHandler('stop', () => {
-      utteranceSessionRef.current += 1;
-      if (supportsSpeech) {
-        window.speechSynthesis.cancel();
+    ms.setActionHandler('play', () => {
+      setAudioError(null);
+      if (!isPlayingRef.current) {
+        triggerSyncPositionPlayback(activeIndex, lineIndex);
+        setIsPlaying(true);
       }
+    });
+    ms.setActionHandler('pause', () => {
+      cancelOngoingSpeech();
+      setIsPlaying(false);
+    });
+    ms.setActionHandler('stop', () => {
+      cancelOngoingSpeech();
       setIsPlaying(false);
       onClose();
     });
     ms.setActionHandler('previoustrack', () => {
-      if (activeIndex > 0) {
-        setActiveIndex((i) => i - 1);
-        setLineIndex(0);
-        setIsPlaying(true);
-      } else {
-        setLineIndex(0);
-      }
+      const targetSeg = activeIndex > 0 ? activeIndex - 1 : 0;
+      cancelOngoingSpeech();
+      triggerSyncPositionPlayback(targetSeg, 0);
+      setActiveIndex(targetSeg);
+      setLineIndex(0);
+      setIsPlaying(true);
     });
     ms.setActionHandler('nexttrack', () => {
       if (activeIndex < segments.length - 1) {
-        setActiveIndex((i) => i + 1);
+        const targetSeg = activeIndex + 1;
+        cancelOngoingSpeech();
+        triggerSyncPositionPlayback(targetSeg, 0);
+        setActiveIndex(targetSeg);
         setLineIndex(0);
         setIsPlaying(true);
       }
@@ -722,9 +624,10 @@ export function AudioPlayer({
     lineIndex,
     playbackRate,
     isPlaying,
-    supportsSpeech,
     onClose,
     ui.appName,
+    cancelOngoingSpeech,
+    triggerSyncPositionPlayback,
   ]);
 
   if (!activeSegment) return null;
@@ -738,32 +641,6 @@ export function AudioPlayer({
 
   const currentSpokenLine = spokenChunks[lineIndex]?.text ?? '';
 
-  const cancelOngoingSpeech = () => {
-    clearSpeechHandoff();
-    utteranceSessionRef.current += 1;
-    if (speechWatchdogRef.current !== null) {
-      window.clearInterval(speechWatchdogRef.current);
-      speechWatchdogRef.current = null;
-    }
-    if (supportsSpeech && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
-      window.speechSynthesis.cancel();
-    }
-  };
-
-  const triggerSyncPositionPlayback = (segIdx: number, chunkIdx: number, voiceOverride?: string) => {
-    const reqId = allocatePlayRequestId();
-    handoffRequestIdRef.current = reqId;
-    startSyncSpeechHandoff({
-      requestId: reqId,
-      segments,
-      segIndex: segIdx,
-      chunkIndex: chunkIdx,
-      selectedVoiceURI: voiceOverride ?? selectedVoiceURI,
-      playbackRate,
-      availableVoices,
-    });
-  };
-
   const handleOsVoiceChange = (voiceURI: string) => {
     cancelOngoingSpeech();
     if (isPlaying && activeSegment) {
@@ -775,6 +652,17 @@ export function AudioPlayer({
     }
     if (!activeSegment) return;
     setLocalSavedByLocale((prev) => saveOsVoiceForLocale(prev, activeSegment.bcp47, voiceURI));
+  };
+
+  const handleSpeedCycle = () => {
+    const speeds = [0.85, 1, 1.15, 1.3];
+    const idx = speeds.indexOf(playbackRate);
+    const nextRate = speeds[(idx + 1) % speeds.length];
+    onPlaybackRateChange(nextRate);
+    if (isPlaying && activeSegment) {
+      cancelOngoingSpeech();
+      triggerSyncPositionPlayback(activeIndex, lineIndex, undefined, nextRate);
+    }
   };
 
   const handleTogglePlay = () => {
@@ -836,7 +724,7 @@ export function AudioPlayer({
     <div
       role="region"
       aria-label="Offline voice scripture player"
-      className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#1a1715]/95 backdrop-blur-md border-t border-bible-200 dark:border-[#362e29] shadow-lg"
+      className="no-print fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#1a1715]/95 backdrop-blur-md border-t border-bible-200 dark:border-[#362e29] shadow-lg pb-[env(safe-area-inset-bottom)]"
     >
       <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
         {/* Track Info + Live Spoken Line */}
@@ -1013,11 +901,7 @@ export function AudioPlayer({
 
           <button
             type="button"
-            onClick={() => {
-              const speeds = [0.85, 1, 1.15, 1.3];
-              const idx = speeds.indexOf(playbackRate);
-              onPlaybackRateChange(speeds[(idx + 1) % speeds.length]);
-            }}
+            onClick={handleSpeedCycle}
             aria-label="Playback speed"
             className="h-8 px-2 text-[11px] font-medium tabular-nums text-bible-800 dark:text-[#e3d7cd] bg-bible-50 dark:bg-[#241f1c] border border-bible-200 dark:border-[#362e29] hover:bg-bible-100 dark:hover:bg-[#2f2824] rounded-md transition-colors whitespace-nowrap"
           >

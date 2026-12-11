@@ -34,10 +34,12 @@ import {
   VerseNote,
 } from '../types/scripture';
 import { buildChapterShareUrl } from '../utils/deepLink';
+import { ContinuousSpeechController, SpeechQueueItem } from '../utils/continuousSpeech';
+import { splitTextForSpeech } from '../utils/speechHandoff';
 import {
-  deactivateIosSpeakerSession,
-  pickNaturalOsVoice,
-  prepareSpeechSynthesisForGesture,
+  OS_AUTO_VOICE_ID,
+  releaseIosAudioKeepAlive,
+  retainIosAudioKeepAlive,
 } from '../utils/speechVoices';
 import { useArtworkCaptions } from '../utils/artworkCaptions';
 import {
@@ -152,9 +154,22 @@ export function PassageReader({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const verseRefs = useRef<Record<number, HTMLParagraphElement | null>>({});
   const jumpHighlightTimerRef = useRef<number | null>(null);
-  const speechSessionRef = useRef<number>(0);
-  const videoSpeechUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const videoSpeechWatchdogRef = useRef<number | null>(null);
+  const videoSpeechSessionRef = useRef<number>(0);
+  const selectedVoiceURIRef = useRef<string>(selectedVoiceURI ?? OS_AUTO_VOICE_ID);
+  selectedVoiceURIRef.current = selectedVoiceURI ?? OS_AUTO_VOICE_ID;
+  const playbackRateRef = useRef<number>(playbackRate ?? 1);
+  playbackRateRef.current = playbackRate ?? 1;
+  const videoSpeechControllerRef = useRef<ContinuousSpeechController | null>(null);
+  if (!videoSpeechControllerRef.current) {
+    videoSpeechControllerRef.current = new ContinuousSpeechController(
+      'video-sync',
+      () => ({
+        selectedVoiceURI: selectedVoiceURIRef.current,
+        playbackRate: playbackRateRef.current,
+      }),
+      {}
+    );
+  }
   const programmaticSeekAtRef = useRef<number>(0);
   const wasPodcastPlayingRef = useRef<boolean>(false);
   const reference = `${scripture.bookName} ${scripture.chapter}`;
@@ -209,32 +224,14 @@ export function PassageReader({
   }, []);
 
   const cancelStandaloneVideoSpeech = useCallback(() => {
-    speechSessionRef.current += 1;
-    if (videoSpeechWatchdogRef.current !== null) {
-      window.clearInterval(videoSpeechWatchdogRef.current);
-      videoSpeechWatchdogRef.current = null;
-    }
-    videoSpeechUtteranceRef.current = null;
+    videoSpeechSessionRef.current += 1;
     setVideoNarratedVerseIndex(null);
-    if (!isPodcastPlaying) {
-      deactivateIosSpeakerSession();
-    }
-    if (
-      typeof window !== 'undefined' &&
-      'speechSynthesis' in window &&
-      !isPodcastPlaying &&
-      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
-    ) {
-      window.speechSynthesis.cancel();
-    }
+    releaseIosAudioKeepAlive('video-sync-playing');
+    videoSpeechControllerRef.current?.stop(!isPodcastPlaying);
   }, [isPodcastPlaying]);
 
   const speakVideoVerseAt = useCallback(
-    (startIdx: number, cancelExisting = true, allowExplicitVoice = true) => {
-      if (videoSpeechWatchdogRef.current !== null) {
-        window.clearInterval(videoSpeechWatchdogRef.current);
-        videoSpeechWatchdogRef.current = null;
-      }
+    (startIdx: number) => {
       if (
         typeof window === 'undefined' ||
         !('speechSynthesis' in window) ||
@@ -245,10 +242,7 @@ export function PassageReader({
       }
 
       if (startIdx >= scripture.verses.length) {
-        speechSessionRef.current += 1;
-        videoSpeechUtteranceRef.current = null;
-        deactivateIosSpeakerSession();
-        setVideoNarratedVerseIndex(null);
+        cancelStandaloneVideoSpeech();
         setIsVideoPlaying(false);
         const vid = videoRef.current;
         if (vid) {
@@ -259,133 +253,90 @@ export function PassageReader({
         return;
       }
 
-      const safeIdx = Math.max(0, startIdx);
-      const verseObj = scripture.verses[safeIdx];
-      const cue = videoCues[safeIdx];
-      const session = ++speechSessionRef.current;
-
-      prepareSpeechSynthesisForGesture(cancelExisting);
-      setVideoNarratedVerseIndex(safeIdx);
-
-      const vid = videoRef.current;
-      if (vid && cue) {
-        vid.volume = 0.16;
-        vid.playbackRate = 0.72;
-        if (vid.currentTime < cue.start - 0.15 || vid.currentTime >= cue.end - 0.15) {
-          seekVideoProgrammatically(cue.start);
-        }
-      }
-
+      const safeVerseIdx = Math.max(0, startIdx);
       const bcp47 = getLanguageOption(scripture.lang).bcp47;
-      const utterance = new SpeechSynthesisUtterance(verseObj.text);
-      videoSpeechUtteranceRef.current = utterance;
-      utterance.lang = bcp47;
-      const voices = window.speechSynthesis.getVoices();
-      const matchedVoice = allowExplicitVoice
-        ? pickNaturalOsVoice(voices, bcp47, selectedVoiceURI)
-        : null;
-      if (matchedVoice) {
-        utterance.voice = matchedVoice;
-        utterance.lang = matchedVoice.lang || bcp47;
-      }
-      utterance.rate = Math.min(2, Math.max(0.5, playbackRate));
-      utterance.pitch = 1;
-      utterance.volume = 1;
+      const isCjk =
+        scripture.lang === 'zh' ||
+        scripture.lang === 'zh-CN' ||
+        scripture.lang === 'ja' ||
+        scripture.lang === 'ko';
 
-      let finished = false;
-      let started = false;
-      let sawActivity = false;
-      const queuedAt = Date.now();
+      const queueItems: SpeechQueueItem[] = [];
+      let startQueueIdx = 0;
 
-      const advanceVerse = () => {
-        if (finished || speechSessionRef.current !== session) return;
-        finished = true;
-        if (videoSpeechWatchdogRef.current !== null) {
-          window.clearInterval(videoSpeechWatchdogRef.current);
-          videoSpeechWatchdogRef.current = null;
+      scripture.verses.forEach((v, idx) => {
+        const parts = splitTextForSpeech(v.text, isCjk);
+        if (idx === safeVerseIdx) {
+          startQueueIdx = queueItems.length;
         }
-        speakVideoVerseAt(safeIdx + 1, false, allowExplicitVoice);
-      };
-
-      utterance.onstart = () => {
-        if (speechSessionRef.current === session) {
-          started = true;
-          sawActivity = true;
+        for (const part of parts) {
+          queueItems.push({
+            text: part,
+            bcp47,
+            segIndex: idx,
+            verse: v.verse,
+          });
         }
-      };
+      });
 
-      utterance.onend = () => {
-        advanceVerse();
-      };
+      if (queueItems.length === 0) return;
 
-      utterance.onerror = (ev) => {
-        if (finished || speechSessionRef.current !== session) return;
-        if (ev.error === 'interrupted' || ev.error === 'canceled') return;
-        if (allowExplicitVoice && matchedVoice) {
-          finished = true;
-          if (videoSpeechWatchdogRef.current !== null) {
-            window.clearInterval(videoSpeechWatchdogRef.current);
-            videoSpeechWatchdogRef.current = null;
+      const session = ++videoSpeechSessionRef.current;
+      retainIosAudioKeepAlive('video-sync-playing');
+      const controller = videoSpeechControllerRef.current;
+      if (!controller) return;
+
+      const syncVideoToVerse = (verseIdx: number) => {
+        setVideoNarratedVerseIndex(verseIdx);
+        const cue = videoCues[verseIdx];
+        const vid = videoRef.current;
+        if (vid && cue) {
+          vid.volume = 0.16;
+          vid.playbackRate = 0.72;
+          if (vid.currentTime < cue.start - 0.15 || vid.currentTime >= cue.end - 0.15) {
+            seekVideoProgrammatically(cue.start);
           }
-          speakVideoVerseAt(safeIdx, true, false);
-          return;
         }
-        finished = true;
-        if (videoSpeechWatchdogRef.current !== null) {
-          window.clearInterval(videoSpeechWatchdogRef.current);
-          videoSpeechWatchdogRef.current = null;
-        }
-        videoSpeechUtteranceRef.current = null;
-        setVideoNarratedVerseIndex(null);
       };
 
-      window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-        window.speechSynthesis.resume();
-      }
+      controller.setCallbacks({
+        onItemStart: (_qIdx, item) => {
+          if (videoSpeechSessionRef.current !== session) return;
+          if (typeof item.segIndex === 'number') {
+            syncVideoToVerse(item.segIndex);
+          }
+        },
+        onComplete: () => {
+          if (videoSpeechSessionRef.current !== session) return;
+          releaseIosAudioKeepAlive('video-sync-playing');
+          setVideoNarratedVerseIndex(null);
+          setIsVideoPlaying(false);
+          const vid = videoRef.current;
+          if (vid) {
+            vid.pause();
+            seekVideoProgrammatically(0);
+            setVideoTime(0);
+          }
+        },
+        onError: () => {
+          if (videoSpeechSessionRef.current !== session) return;
+          releaseIosAudioKeepAlive('video-sync-playing');
+          setVideoNarratedVerseIndex(null);
+        },
+      });
 
-      videoSpeechWatchdogRef.current = window.setInterval(() => {
-        if (finished || speechSessionRef.current !== session) {
-          if (videoSpeechWatchdogRef.current !== null) {
-            window.clearInterval(videoSpeechWatchdogRef.current);
-            videoSpeechWatchdogRef.current = null;
-          }
-          return;
-        }
-        const elapsed = Date.now() - queuedAt;
-        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (synthBusy) sawActivity = true;
-        if (!started && !synthBusy && elapsed > 900) {
-          if (allowExplicitVoice && matchedVoice) {
-            finished = true;
-            if (videoSpeechWatchdogRef.current !== null) {
-              window.clearInterval(videoSpeechWatchdogRef.current);
-              videoSpeechWatchdogRef.current = null;
-            }
-            speakVideoVerseAt(safeIdx, true, false);
-          } else {
-            finished = true;
-            if (videoSpeechWatchdogRef.current !== null) {
-              window.clearInterval(videoSpeechWatchdogRef.current);
-              videoSpeechWatchdogRef.current = null;
-            }
-            videoSpeechUtteranceRef.current = null;
-            setVideoNarratedVerseIndex(null);
-          }
-          return;
-        }
-        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
-          advanceVerse();
-        }
-      }, 450);
+      syncVideoToVerse(safeVerseIdx);
+      controller.start(queueItems, startQueueIdx, {
+        allowExplicitVoice: true,
+        cancelExisting: true,
+      });
     },
     [
       scripture.verses,
       scripture.lang,
       videoCues,
-      selectedVoiceURI,
-      playbackRate,
       seekVideoProgrammatically,
+      cancelStandaloneVideoSpeech,
     ]
   );
 
@@ -478,14 +429,9 @@ export function PassageReader({
 
   useEffect(() => {
     return () => {
-      speechSessionRef.current += 1;
-      if (
-        typeof window !== 'undefined' &&
-        'speechSynthesis' in window &&
-        !isPodcastPlaying
-      ) {
-        window.speechSynthesis.cancel();
-      }
+      videoSpeechSessionRef.current += 1;
+      releaseIosAudioKeepAlive('video-sync-playing');
+      videoSpeechControllerRef.current?.stop(!isPodcastPlaying);
     };
   }, [isPodcastPlaying]);
 
@@ -499,7 +445,9 @@ export function PassageReader({
 
     if (isPodcastPlaying) {
       wasPodcastPlayingRef.current = true;
-      speechSessionRef.current += 1;
+      videoSpeechSessionRef.current += 1;
+      releaseIosAudioKeepAlive('video-sync-playing');
+      videoSpeechControllerRef.current?.stop(false);
       setVideoNarratedVerseIndex(null);
       vid.volume = 0.15;
 

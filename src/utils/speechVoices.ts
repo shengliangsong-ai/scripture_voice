@@ -16,13 +16,90 @@ export function isIosDevice(): boolean {
   );
 }
 
-let iosAudioCtx: AudioContext | null = null;
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    nav.standalone === true ||
+    window.matchMedia?.('(display-mode: standalone)').matches === true
+  );
+}
 
 /**
- * Configures iOS Safari / Chrome WebKit audio session for speaker playback and primes
- * Web Audio AudioContext synchronously inside a user tap gesture.
+ * Retain active SpeechSynthesisUtterance instances in a module Set until their
+ * terminal onend/onerror fires. Prevents a known Safari / iOS WebKit GC bug where
+ * overwritten or local utterances are garbage-collected mid-sentence, dropping onend.
  */
-export function activateIosSpeakerSession(): void {
+const retainedUtterances = new Set<SpeechSynthesisUtterance>();
+
+export function retainUtterance(utterance: SpeechSynthesisUtterance): void {
+  retainedUtterances.add(utterance);
+}
+
+export function releaseUtterance(utterance: SpeechSynthesisUtterance): void {
+  retainedUtterances.delete(utterance);
+}
+
+export function clearRetainedUtterances(): void {
+  retainedUtterances.clear();
+}
+
+/**
+ * Generates an all-zero signed 16-bit mono PCM WAV data URL (0.5s @ 8kHz, ~8 KB).
+ * Pure digital zero has zero DC offset and zero audible clicks, while keeping iOS
+ * standalone WebApp AVAudioSession (.playback) & MediaSession awake across utterances.
+ */
+let cachedSilentWavUrl: string | null = null;
+function getSilentWavDataUrl(): string | null {
+  if (cachedSilentWavUrl) return cachedSilentWavUrl;
+  if (typeof window === 'undefined' || typeof btoa !== 'function') return null;
+  try {
+    const sampleRate = 8000;
+    const numSamples = 4000; // 0.5 seconds
+    const dataBytes = numSamples * 2;
+    const buffer = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buffer);
+
+    const writeStr = (offset: number, str: string) => {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    };
+
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + dataBytes, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true); // PCM chunk size
+    view.setUint16(20, 1, true); // PCM format
+    view.setUint16(22, 1, true); // Mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); // Byte rate
+    view.setUint16(32, 2, true); // Block align
+    view.setUint16(34, 16, true); // Bits per sample
+    writeStr(36, 'data');
+    view.setUint32(40, dataBytes, true);
+    // Samples default to 0x0000 (exact 16-bit PCM silence)
+
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    const chunkSize = 0x4000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    cachedSilentWavUrl = `data:audio/wav;base64,${btoa(binary)}`;
+    return cachedSilentWavUrl;
+  } catch {
+    return null;
+  }
+}
+
+let iosAudioCtx: AudioContext | null = null;
+let iosSilentLoopSrc: AudioBufferSourceNode | null = null;
+let iosSilentHtmlAudio: HTMLAudioElement | null = null;
+const keepAliveOwners = new Set<string>();
+
+function startIosKeepAliveStream(): void {
   if (typeof window === 'undefined' || !isIosDevice()) {
     return;
   }
@@ -34,6 +111,7 @@ export function activateIosSpeakerSession(): void {
   } catch {
     // Ignore unsupported audioSession
   }
+
   try {
     const win = window as Window & { webkitAudioContext?: typeof AudioContext };
     const AudioCtx = window.AudioContext || win.webkitAudioContext;
@@ -44,25 +122,95 @@ export function activateIosSpeakerSession(): void {
       if (iosAudioCtx.state === 'suspended') {
         void iosAudioCtx.resume().catch(() => undefined);
       }
-      const silentBuf = iosAudioCtx.createBuffer(1, 1, 22050);
-      const src = iosAudioCtx.createBufferSource();
-      src.buffer = silentBuf;
-      src.connect(iosAudioCtx.destination);
-      src.start(0);
+      if (!iosSilentLoopSrc) {
+        const silentBuf = iosAudioCtx.createBuffer(1, 22050, 22050);
+        const src = iosAudioCtx.createBufferSource();
+        src.buffer = silentBuf;
+        src.loop = true;
+        src.connect(iosAudioCtx.destination);
+        src.start(0);
+        iosSilentLoopSrc = src;
+      }
     }
   } catch {
     // Ignore AudioContext priming errors
   }
+
+  // In iOS Home Screen standalone PWA mode, holding a silent looping <audio> stream
+  // prevents WebKit from suspending AVAudioSession between consecutive SpeechSynthesis utterances.
+  try {
+    const wavUrl = getSilentWavDataUrl();
+    if (wavUrl && typeof Audio !== 'undefined') {
+      if (!iosSilentHtmlAudio) {
+        const el = new Audio(wavUrl);
+        el.loop = true;
+        el.preload = 'auto';
+        el.volume = 0.01;
+        el.setAttribute('playsinline', '');
+        el.setAttribute('webkit-playsinline', '');
+        iosSilentHtmlAudio = el;
+      }
+      if (iosSilentHtmlAudio.paused) {
+        void iosSilentHtmlAudio.play().catch(() => undefined);
+      }
+    }
+  } catch {
+    // Ignore HTMLAudio keep-alive failures
+  }
+}
+
+function stopIosKeepAliveStream(): void {
+  if (iosSilentLoopSrc) {
+    try {
+      iosSilentLoopSrc.stop();
+      iosSilentLoopSrc.disconnect();
+    } catch {
+      // Ignore already stopped source
+    }
+    iosSilentLoopSrc = null;
+  }
+  if (iosSilentHtmlAudio) {
+    try {
+      iosSilentHtmlAudio.pause();
+      iosSilentHtmlAudio.currentTime = 0;
+    } catch {
+      // Ignore pause errors
+    }
+  }
+}
+
+/**
+ * Reference-counted audio session keep-alive for iOS Safari / Home Screen standalone mode.
+ * Stays active across chunk transitions and shuts down cleanly once all owners stop.
+ */
+export function retainIosAudioKeepAlive(ownerId: string): void {
+  keepAliveOwners.add(ownerId);
+  startIosKeepAliveStream();
+}
+
+export function releaseIosAudioKeepAlive(ownerId: string): void {
+  keepAliveOwners.delete(ownerId);
+  if (keepAliveOwners.size === 0) {
+    stopIosKeepAliveStream();
+  }
+}
+
+/**
+ * Configures iOS Safari / Chrome WebKit audio session for speaker playback and primes
+ * Web Audio AudioContext synchronously inside a user tap gesture.
+ */
+export function activateIosSpeakerSession(): void {
+  retainIosAudioKeepAlive('default');
 }
 
 export function deactivateIosSpeakerSession(): void {
-  // No persistent media element held open
+  releaseIosAudioKeepAlive('default');
 }
 
 /**
  * Prepares OS SpeechSynthesis synchronously inside a user tap/click handler.
  * Resumes a paused synthesizer, activates iOS built-in speaker playback routing,
- * and only cancels when speech is actively running/pending.
+ * and only cancels when speech is genuinely running/pending.
  */
 export function prepareSpeechSynthesisForGesture(cancelActive = false): boolean {
   if (
@@ -75,11 +223,12 @@ export function prepareSpeechSynthesisForGesture(cancelActive = false): boolean 
   activateIosSpeakerSession();
   try {
     const synth = window.speechSynthesis;
-    if (synth.paused) {
+    if (synth.paused && synth.speaking) {
       synth.resume();
     }
     const hadActive = synth.speaking || synth.pending;
     if (cancelActive && hadActive) {
+      clearRetainedUtterances();
       synth.cancel();
     }
     return hadActive;

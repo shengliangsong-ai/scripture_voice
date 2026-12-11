@@ -30,13 +30,18 @@ import { getUiStrings } from '../data/uiStrings';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
 import { SupportedLang, VerseBookmark } from '../types/scripture';
+import { ContinuousSpeechController, SpeechQueueItem } from '../utils/continuousSpeech';
+import { splitTextForSpeech } from '../utils/speechHandoff';
 import {
   OS_AUTO_VOICE_ID,
-  deactivateIosSpeakerSession,
   getNaturalVoicesForLanguage,
   isAutoOsVoice,
   pickNaturalOsVoice,
   prepareSpeechSynthesisForGesture,
+  releaseIosAudioKeepAlive,
+  releaseUtterance,
+  retainIosAudioKeepAlive,
+  retainUtterance,
   useSpeechVoices,
 } from '../utils/speechVoices';
 
@@ -90,43 +95,6 @@ function getNtSection(bookId: number): Exclude<NtSectionFilter, 'ALL'> {
   if (bookId <= 57) return 'PAUL';
   if (bookId <= 65) return 'GENERAL';
   return 'REVELATION';
-}
-
-function splitTextForSpeech(text: string, isCjk: boolean): string[] {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-  const maxLen = isCjk ? 55 : 135;
-  if (trimmed.length <= maxLen) return [trimmed];
-
-  const sentenceParts = trimmed
-    .split(/(?<=[。！？.!?])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const chunks: string[] = [];
-  for (const sentence of sentenceParts) {
-    if (sentence.length <= maxLen) {
-      chunks.push(sentence);
-      continue;
-    }
-    const clauseParts = sentence
-      .split(/(?<=[，、；：,;:])\s*/)
-      .map((p) => p.trim())
-      .filter(Boolean);
-
-    let buf = '';
-    for (const part of clauseParts) {
-      if ((buf + (isCjk ? '' : ' ') + part).trim().length > maxLen && buf.length > 0) {
-        chunks.push(buf.trim());
-        buf = part;
-      } else {
-        buf = buf ? `${buf}${isCjk ? '' : ' '}${part}` : part;
-      }
-    }
-    if (buf.trim()) chunks.push(buf.trim());
-  }
-
-  return chunks.length > 0 ? chunks : [trimmed];
 }
 
 function buildChapterSpeechChunks(
@@ -228,8 +196,7 @@ export function FlashcardFrontPage({
   const prefetchedUrlsRef = useRef<Set<string>>(new Set());
   const bundleCacheRef = useRef<Map<string, LoadedChapterBundle>>(new Map());
   const speechSessionRef = useRef<number>(0);
-  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const speechWatchdogRef = useRef<number | null>(null);
+  const introWatchdogRef = useRef<number | null>(null);
   const pausedChunkByCardRef = useRef<Map<string, number>>(new Map());
   const currentPlaybackRef = useRef<{
     resumeKey: string;
@@ -242,12 +209,27 @@ export function FlashcardFrontPage({
 
   const activeOsVoiceRef = useRef<SpeechSynthesisVoice | null | undefined>(activeOsVoice);
   activeOsVoiceRef.current = activeOsVoice;
+  const availableOsVoicesRef = useRef<SpeechSynthesisVoice[]>(availableOsVoices);
+  availableOsVoicesRef.current = availableOsVoices;
   const selectedVoiceURIRef = useRef<string>(effectiveVoiceURI);
   selectedVoiceURIRef.current = effectiveVoiceURI;
   const playbackRateRef = useRef<number>(playbackRate);
   playbackRateRef.current = playbackRate;
   const uiAudioUnavailableRef = useRef<(bcp47: string) => string>(ui.audioSynthUnavailable);
   uiAudioUnavailableRef.current = ui.audioSynthUnavailable;
+
+  const speechControllerRef = useRef<ContinuousSpeechController | null>(null);
+  if (!speechControllerRef.current) {
+    speechControllerRef.current = new ContinuousSpeechController(
+      'flashcards',
+      () => ({
+        selectedVoiceURI: selectedVoiceURIRef.current,
+        playbackRate: playbackRateRef.current,
+        getVoices: () => availableOsVoicesRef.current,
+      }),
+      {}
+    );
+  }
 
   const bookmarkedChapterKeys = useMemo(() => {
     const keys = new Set<string>();
@@ -344,11 +326,13 @@ export function FlashcardFrontPage({
 
   const stopSpeech = useCallback((preserveResume = true) => {
     speechSessionRef.current += 1;
-    activeUtteranceRef.current = null;
-    if (speechWatchdogRef.current !== null) {
-      window.clearInterval(speechWatchdogRef.current);
-      speechWatchdogRef.current = null;
+    if (introWatchdogRef.current !== null) {
+      window.clearInterval(introWatchdogRef.current);
+      introWatchdogRef.current = null;
     }
+    speechControllerRef.current?.stop(true);
+    releaseIosAudioKeepAlive('flashcards-intro');
+    releaseIosAudioKeepAlive('flashcards-playing');
 
     const activePos = currentPlaybackRef.current;
     if (preserveResume && activePos) {
@@ -367,12 +351,6 @@ export function FlashcardFrontPage({
       });
     }
     currentPlaybackRef.current = null;
-    deactivateIosSpeakerSession();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-        window.speechSynthesis.cancel();
-      }
-    }
     setIsSpeaking(false);
     setSpeakingCardKey(null);
     setActiveSpokenVerse(undefined);
@@ -383,16 +361,16 @@ export function FlashcardFrontPage({
     return () => stopSpeech(false);
   }, [stopSpeech]);
 
-  // Safari / mobile SpeechSynthesis keep-alive while speaking a full chapter
+  // Hold the iOS Home Screen audio session open continuously while a flashcard is playing
   useEffect(() => {
-    if (!isSpeaking || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const keepAlive = window.setInterval(() => {
-      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-        window.speechSynthesis.resume();
-      }
-    }, 5000);
-    return () => window.clearInterval(keepAlive);
-  }, [isSpeaking]);
+    if (isSpeaking && supportsSpeech) {
+      retainIosAudioKeepAlive('flashcards-playing');
+      return () => {
+        releaseIosAudioKeepAlive('flashcards-playing');
+      };
+    }
+    releaseIosAudioKeepAlive('flashcards-playing');
+  }, [isSpeaking, supportsSpeech]);
 
   // Screen Wake Lock during active chapter playback so mobile screen stays awake
   useEffect(() => {
@@ -565,8 +543,14 @@ export function FlashcardFrontPage({
     }
   }, [activeCard, speakingCardKey, stopSpeech]);
 
+  const prevLangForStopRef = useRef(lang);
+  const prevVoiceForStopRef = useRef(selectedVoiceURI);
   useEffect(() => {
-    stopSpeech();
+    if (prevLangForStopRef.current !== lang || prevVoiceForStopRef.current !== selectedVoiceURI) {
+      prevLangForStopRef.current = lang;
+      prevVoiceForStopRef.current = selectedVoiceURI;
+      stopSpeech();
+    }
   }, [lang, selectedVoiceURI, stopSpeech]);
 
   const goToIndex = useCallback(
@@ -579,199 +563,80 @@ export function FlashcardFrontPage({
     [deck.length]
   );
 
-  const speakChunkAt = useCallback(
+  const startCardSpeechQueue = useCallback(
     (
       chunks: ChapterSpeechChunk[],
-      chunkIdx: number,
+      startIdx: number,
       session: number,
       cardLang: SupportedLang,
       cardKey: string,
       allowExplicitVoice = true,
-      fallbackDepth = 0
+      cancelExisting = false
     ) => {
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
-      }
       if (speechSessionRef.current !== session) return;
-      if (
-        typeof window === 'undefined' ||
-        !('speechSynthesis' in window) ||
-        typeof SpeechSynthesisUtterance === 'undefined'
-      ) {
-        setIsSpeaking(false);
-        setSpeakingCardKey(null);
-        return;
-      }
-
       const resumeKey = `${cardKey}_${cardLang}`;
-      if (chunkIdx >= chunks.length) {
-        activeUtteranceRef.current = null;
-        currentPlaybackRef.current = null;
-        deactivateIosSpeakerSession();
-        pausedChunkByCardRef.current.delete(resumeKey);
-        setPausedPreviewByCard((prev) => {
-          if (!prev[resumeKey]) return prev;
-          const next = { ...prev };
-          delete next[resumeKey];
-          return next;
-        });
-        setIsSpeaking(false);
-        setSpeakingCardKey(null);
-        setActiveSpokenVerse(undefined);
-        setActiveSpokenText('');
+      const bcp47 = cardLang === 'zh' ? 'zh-TW' : cardLang === 'zh-CN' ? 'zh-CN' : 'en-US';
+      const queueItems: SpeechQueueItem[] = chunks.map((c, idx) => ({
+        text: c.text,
+        bcp47,
+        chunkIndex: idx,
+        verse: c.verse,
+      }));
+
+      if (queueItems.length === 0) {
+        stopSpeech(false);
         return;
       }
 
-      const chunk = chunks[chunkIdx];
-      pausedChunkByCardRef.current.set(resumeKey, chunkIdx);
-      currentPlaybackRef.current = {
-        resumeKey,
-        chunkIdx,
-        verse: chunk.verse,
-        text: chunk.text,
-      };
-      setActiveSpokenVerse(chunk.verse);
-      setActiveSpokenText(chunk.text);
+      const controller = speechControllerRef.current;
+      if (!controller) return;
 
-      const bcp47 = cardLang === 'zh' ? 'zh-TW' : cardLang === 'zh-CN' ? 'zh-CN' : 'en-US';
-      const utterance = new SpeechSynthesisUtterance(chunk.text);
-      activeUtteranceRef.current = utterance;
-
-      const voicesNow = window.speechSynthesis.getVoices();
-      const resolvedVoice =
-        activeOsVoiceRef.current ??
-        pickNaturalOsVoice(
-          voicesNow,
-          bcp47,
-          isAutoOsVoice(selectedVoiceURIRef.current) ? '' : selectedVoiceURIRef.current
-        );
-      const voice = allowExplicitVoice ? resolvedVoice : null;
-
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang || bcp47;
-      } else {
-        utterance.lang = bcp47;
-      }
-      utterance.rate = Math.min(2, Math.max(0.5, playbackRateRef.current));
-      utterance.pitch = 1;
-      utterance.volume = 1;
-
-      let finished = false;
-      let started = false;
-      let sawActivity = false;
-      const queuedAt = Date.now();
-
-      const failAndReset = () => {
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        activeUtteranceRef.current = null;
-        deactivateIosSpeakerSession();
-        setIsSpeaking(false);
-        setSpeakingCardKey(null);
-        setAudioError(uiAudioUnavailableRef.current(bcp47));
-      };
-
-      const advance = () => {
-        if (finished || speechSessionRef.current !== session) return;
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        speakChunkAt(chunks, chunkIdx + 1, session, cardLang, cardKey, allowExplicitVoice, 0);
-      };
-
-      const retryWithDeviceDefault = () => {
-        if (finished || speechSessionRef.current !== session) return;
-        finished = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
-        }
-        const hadBusy = prepareSpeechSynthesisForGesture(true);
-        if (hadBusy) {
-          window.setTimeout(() => {
-            speakChunkAt(chunks, chunkIdx, session, cardLang, cardKey, false, fallbackDepth + 1);
-          }, 70);
-        } else {
-          speakChunkAt(chunks, chunkIdx, session, cardLang, cardKey, false, fallbackDepth + 1);
-        }
-      };
-
-      utterance.onstart = () => {
-        if (speechSessionRef.current === session) {
-          started = true;
-          sawActivity = true;
-        }
-      };
-
-      utterance.onend = () => {
-        advance();
-      };
-
-      utterance.onerror = (ev) => {
-        if (finished || speechSessionRef.current !== session) return;
-        if (ev.error === 'interrupted' || ev.error === 'canceled') {
-          finished = true;
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          activeUtteranceRef.current = null;
+      controller.setCallbacks({
+        onItemStart: (idx, item) => {
+          if (speechSessionRef.current !== session) return;
+          const verseNum = item.verse ?? 1;
+          pausedChunkByCardRef.current.set(resumeKey, idx);
+          currentPlaybackRef.current = {
+            resumeKey,
+            chunkIdx: idx,
+            verse: verseNum,
+            text: item.text,
+          };
+          setActiveSpokenVerse(verseNum);
+          setActiveSpokenText(item.text);
+        },
+        onComplete: () => {
+          if (speechSessionRef.current !== session) return;
+          currentPlaybackRef.current = null;
+          pausedChunkByCardRef.current.delete(resumeKey);
+          setPausedPreviewByCard((prev) => {
+            if (!prev[resumeKey]) return prev;
+            const next = { ...prev };
+            delete next[resumeKey];
+            return next;
+          });
           setIsSpeaking(false);
           setSpeakingCardKey(null);
-          return;
-        }
-        if ((voice || fallbackDepth === 0) && fallbackDepth < 1) {
-          retryWithDeviceDefault();
-          return;
-        }
-        failAndReset();
-      };
+          setActiveSpokenVerse(undefined);
+          setActiveSpokenText('');
+        },
+        onError: (errBcp47) => {
+          if (speechSessionRef.current !== session) return;
+          setIsSpeaking(false);
+          setSpeakingCardKey(null);
+          setAudioError(uiAudioUnavailableRef.current(errBcp47));
+        },
+      });
 
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      window.speechSynthesis.speak(utterance);
-      if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-        window.speechSynthesis.resume();
-      }
-
-      // Guard against iOS stalling on an explicit voice or Safari omitting onend between chunks
-      speechWatchdogRef.current = window.setInterval(() => {
-        if (finished || speechSessionRef.current !== session) {
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
-          }
-          return;
-        }
-        const elapsed = Date.now() - queuedAt;
-        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (synthBusy) sawActivity = true;
-
-        if (!started && !synthBusy && elapsed > 850) {
-          if (fallbackDepth < 1) {
-            retryWithDeviceDefault();
-          } else {
-            failAndReset();
-          }
-          return;
-        }
-        if ((started || sawActivity) && !synthBusy && !window.speechSynthesis.paused && elapsed > 650) {
-          advance();
-        }
-      }, 450);
+      controller.start(queueItems, startIdx, {
+        allowExplicitVoice,
+        cancelExisting,
+      });
     },
-    []
+    [stopSpeech]
   );
 
-  // Synchronous onClick entry point: starts inside iOS Safari's user gesture stack without pre-speak cancel() when idle
+  // Synchronous onClick entry point: starts inside iOS Safari / standalone PWA user gesture stack
   const handleToggleAudio = useCallback(
     (targetCard?: ShortsCardItem) => {
       const card = targetCard ?? activeCard;
@@ -801,13 +666,15 @@ export function FlashcardFrontPage({
       }
 
       const session = ++speechSessionRef.current;
-      if (speechWatchdogRef.current !== null) {
-        window.clearInterval(speechWatchdogRef.current);
-        speechWatchdogRef.current = null;
+      if (introWatchdogRef.current !== null) {
+        window.clearInterval(introWatchdogRef.current);
+        introWatchdogRef.current = null;
       }
+      speechControllerRef.current?.stop(false);
 
       // Prepare synchronously inside user gesture; only cancel if speech is genuinely active
       prepareSpeechSynthesisForGesture(true);
+      retainIosAudioKeepAlive('flashcards-playing');
 
       setIsSpeaking(true);
       setSpeakingCardKey(card.key);
@@ -822,7 +689,7 @@ export function FlashcardFrontPage({
       if (cachedBundle) {
         const chunks = buildChapterSpeechChunks(cachedBundle, bookName, card.chapter, lang, true);
         const startIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
-        speakChunkAt(chunks, startIdx, session, lang, card.key, true, 0);
+        startCardSpeechQueue(chunks, startIdx, session, lang, card.key, true, false);
         return;
       }
 
@@ -839,9 +706,10 @@ export function FlashcardFrontPage({
 
       setActiveSpokenVerse(1);
       setActiveSpokenText(introText);
+      retainIosAudioKeepAlive('flashcards-intro');
 
       const introUtterance = new SpeechSynthesisUtterance(introText);
-      activeUtteranceRef.current = introUtterance;
+      retainUtterance(introUtterance);
       const voicesNow = window.speechSynthesis.getVoices();
       const voice =
         activeOsVoiceRef.current ??
@@ -863,23 +731,36 @@ export function FlashcardFrontPage({
       const finishIntro = () => {
         if (introDone || speechSessionRef.current !== session) return;
         introDone = true;
-        if (speechWatchdogRef.current !== null) {
-          window.clearInterval(speechWatchdogRef.current);
-          speechWatchdogRef.current = null;
+        releaseUtterance(introUtterance);
+        releaseIosAudioKeepAlive('flashcards-intro');
+        if (introWatchdogRef.current !== null) {
+          window.clearInterval(introWatchdogRef.current);
+          introWatchdogRef.current = null;
         }
         if (loadedChunks && loadedChunks.length > 0) {
           const resumeIdx = savedChunkIdx >= 0 && savedChunkIdx < loadedChunks.length ? savedChunkIdx : 0;
-          speakChunkAt(loadedChunks, resumeIdx, session, lang, card.key, allowVoiceForChunks, 0);
+          startCardSpeechQueue(
+            loadedChunks,
+            resumeIdx,
+            session,
+            lang,
+            card.key,
+            allowVoiceForChunks,
+            false
+          );
         }
       };
 
       const queuedAt = Date.now();
       let introStarted = false;
       let introSawActivity = false;
+      let introIdleStreak = 0;
+
       introUtterance.onstart = () => {
         if (speechSessionRef.current === session) {
           introStarted = true;
           introSawActivity = true;
+          introIdleStreak = 0;
         }
       };
 
@@ -888,6 +769,7 @@ export function FlashcardFrontPage({
       };
 
       introUtterance.onerror = (ev) => {
+        releaseUtterance(introUtterance);
         if (speechSessionRef.current !== session) return;
         if (ev.error === 'interrupted' || ev.error === 'canceled') return;
         if (voice) {
@@ -895,40 +777,47 @@ export function FlashcardFrontPage({
           finishIntro();
           return;
         }
-        activeUtteranceRef.current = null;
+        releaseIosAudioKeepAlive('flashcards-intro');
         setIsSpeaking(false);
         setSpeakingCardKey(null);
         setAudioError(uiAudioUnavailableRef.current(bcp47));
       };
 
-      if (window.speechSynthesis.paused) {
-        window.speechSynthesis.resume();
-      }
-      window.speechSynthesis.speak(introUtterance);
       if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
         window.speechSynthesis.resume();
       }
+      window.speechSynthesis.speak(introUtterance);
 
-      speechWatchdogRef.current = window.setInterval(() => {
+      introWatchdogRef.current = window.setInterval(() => {
         if (introDone || speechSessionRef.current !== session) {
-          if (speechWatchdogRef.current !== null) {
-            window.clearInterval(speechWatchdogRef.current);
-            speechWatchdogRef.current = null;
+          if (introWatchdogRef.current !== null) {
+            window.clearInterval(introWatchdogRef.current);
+            introWatchdogRef.current = null;
           }
           return;
         }
+        const synth = window.speechSynthesis;
+        const synthBusy = synth.speaking || synth.pending;
+        if (synthBusy) {
+          introSawActivity = true;
+          introIdleStreak = 0;
+          return;
+        }
+        if (synth.paused) {
+          introIdleStreak = 0;
+          return;
+        }
+        introIdleStreak += 1;
         const elapsed = Date.now() - queuedAt;
-        const synthBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
-        if (synthBusy) introSawActivity = true;
-        if (!introStarted && !synthBusy && elapsed > 900) {
+        if (!introStarted && !introSawActivity && introIdleStreak >= 5 && elapsed >= 2500) {
           if (voice) allowVoiceForChunks = false;
           finishIntro();
           return;
         }
-        if ((introStarted || introSawActivity) && !synthBusy && elapsed > 700) {
+        if ((introStarted || introSawActivity) && introIdleStreak >= 4 && elapsed >= 1200) {
           finishIntro();
         }
-      }, 450);
+      }, 500);
 
       void loadChapterBundle(card.bookSlug, card.chapter, lang)
         .then((bundle) => {
@@ -939,18 +828,76 @@ export function FlashcardFrontPage({
           loadedChunks = chunks;
           if (introDone) {
             const resumeIdx = savedChunkIdx >= 0 && savedChunkIdx < chunks.length ? savedChunkIdx : 0;
-            speakChunkAt(chunks, resumeIdx, session, lang, card.key, allowVoiceForChunks, 0);
+            startCardSpeechQueue(
+              chunks,
+              resumeIdx,
+              session,
+              lang,
+              card.key,
+              allowVoiceForChunks,
+              false
+            );
           }
         })
         .catch(() => {
           if (speechSessionRef.current === session && introDone) {
+            releaseIosAudioKeepAlive('flashcards-intro');
             setIsSpeaking(false);
             setSpeakingCardKey(null);
           }
         });
     },
-    [activeCard, deck, isSpeaking, speakingCardKey, lang, speakChunkAt, stopSpeech]
+    [activeCard, deck, isSpeaking, speakingCardKey, lang, startCardSpeechQueue, stopSpeech]
   );
+
+  // Register Media Session lock-screen controls while a flashcard is speaking
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !activeCard) {
+      return;
+    }
+    if (!isSpeaking) {
+      return;
+    }
+    const ms = navigator.mediaSession;
+    const book = getBookBySlug(activeCard.bookSlug);
+    const cardTitle = `${book ? getBookName(book, lang) : activeCard.bookSlug} ${activeCard.chapter}`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const artworkList: MediaImage[] = [];
+    if (activeCard.artworkUrl) {
+      const resolvedSrc = activeCard.artworkUrl.startsWith('http')
+        ? activeCard.artworkUrl
+        : `${origin}${activeCard.artworkUrl}`;
+      artworkList.push({ src: resolvedSrc, sizes: '960x540', type: 'image/jpeg' });
+    }
+    artworkList.push(
+      { src: `${origin}/pwa-512x512.png`, sizes: '512x512', type: 'image/png' },
+      { src: `${origin}/pwa-192x192.png`, sizes: '192x192', type: 'image/png' }
+    );
+
+    ms.metadata = new MediaMetadata({
+      title: cardTitle,
+      artist: ui.appName,
+      album: ui.flashcards.subtitle,
+      artwork: artworkList,
+    });
+    ms.playbackState = 'playing';
+
+    ms.setActionHandler('play', () => {
+      if (!isSpeaking) handleToggleAudio(activeCard);
+    });
+    ms.setActionHandler('pause', () => stopSpeech(true));
+    ms.setActionHandler('stop', () => stopSpeech(false));
+
+    return () => {
+      try {
+        ms.setActionHandler('play', null);
+        ms.setActionHandler('pause', null);
+        ms.setActionHandler('stop', null);
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  }, [isSpeaking, activeCard, lang, ui.appName, ui.flashcards.subtitle, handleToggleAudio, stopSpeech]);
 
   // Keyboard navigation for Shorts feed
   useEffect(() => {

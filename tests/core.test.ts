@@ -14,6 +14,11 @@ import {
 } from '../src/utils/chineseConverter';
 import { parseChapterSessionFromUrl } from '../src/utils/deepLink';
 import { buildPlainTextPassage } from '../src/utils/exportUtils';
+import {
+  buildSpokenChunks,
+  findPositionForVerse,
+  splitTextForSpeech,
+} from '../src/utils/speechHandoff';
 import { CurrentStudyState, mergeStudyBackup } from '../src/utils/studyBackup';
 
 test('parseBibleReferenceQuery resolves English, abbreviated, and CJK references', async () => {
@@ -223,4 +228,51 @@ test('parseChapterSessionFromUrl and buildPlainTextPassage produce expected outp
   assert.match(exported, /Psalms 23 \(WEB\)/);
   assert.match(exported, /1\. Yahweh is my shepherd\./);
   assert.match(exported, /Led by the Shepherd/);
+});
+
+test('splitTextForSpeech preserves natural sentences and findPositionForVerse locates target verses', () => {
+  const shortVerse = 'Yahweh is my shepherd, I shall lack nothing.';
+  assert.deepEqual(splitTextForSpeech(shortVerse, false), [shortVerse]);
+
+  // CJK verse up to 110 chars should stay whole without comma chopping
+  const cjkVerse = '耶和華是我的牧者，我必不致缺乏。他使我躺臥在青草地上，領我在可安歇的水邊。';
+  assert.deepEqual(splitTextForSpeech(cjkVerse, true), [cjkVerse]);
+
+  // Long English verse splits cleanly on sentence/clause boundaries
+  const longLatin =
+    'For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life. ' +
+    'For God did not send his Son into the world to judge the world, but that the world should be saved through him.';
+  const splitLatin = splitTextForSpeech(longLatin, false);
+  assert.ok(splitLatin.length >= 2);
+  assert.ok(splitLatin.every((chunk) => chunk.length <= 220));
+
+  const segs = [
+    {
+      part: 1,
+      totalParts: 2,
+      role: 'scripture' as const,
+      voice: 'Voice',
+      label: 'Part 1',
+      durationSec: 20,
+      bcp47: 'en-US',
+      lang: 'en' as const,
+      spokenLines: ['Psalms, chapter 23.', 'Yahweh is my shepherd.'],
+      spokenVerseNumbers: [1, 1],
+    },
+    {
+      part: 2,
+      totalParts: 2,
+      role: 'scripture' as const,
+      voice: 'Voice',
+      label: 'Part 2',
+      durationSec: 20,
+      bcp47: 'en-US',
+      lang: 'en' as const,
+      spokenLines: ['He restores my soul.', 'Even though I walk through the valley.'],
+      spokenVerseNumbers: [3, 4],
+    },
+  ];
+  assert.equal(buildSpokenChunks(segs[0]).length, 2);
+  assert.deepEqual(findPositionForVerse(segs, 4), { segIndex: 1, chunkIndex: 1 });
+  assert.deepEqual(findPositionForVerse(segs, undefined), { segIndex: 0, chunkIndex: 0 });
 });

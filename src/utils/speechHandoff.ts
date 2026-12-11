@@ -3,6 +3,9 @@ import {
   isAutoOsVoice,
   pickNaturalOsVoice,
   prepareSpeechSynthesisForGesture,
+  releaseUtterance,
+  retainIosAudioKeepAlive,
+  retainUtterance,
 } from './speechVoices';
 
 export interface SpokenChunkItem {
@@ -10,27 +13,68 @@ export interface SpokenChunkItem {
   verse?: number;
 }
 
-function splitLongSpokenLine(line: string, isCjk: boolean): string[] {
-  const maxLen = isCjk ? 65 : 150;
-  if (line.length <= maxLen) return [line];
+/**
+ * Splits overly long text while preserving whole sentences wherever possible so
+ * iOS AVSpeechSynthesizer speaks smoothly without chopping at every comma.
+ */
+export function splitTextForSpeech(line: string, isCjk: boolean): string[] {
+  const trimmed = line.trim();
+  if (!trimmed) return [];
+  const maxLen = isCjk ? 110 : 220;
+  if (trimmed.length <= maxLen) return [trimmed];
 
-  const parts = line
-    .split(/(?<=[，、；：,;:])\s*/)
+  // 1. Pack complete sentences first
+  const sentenceParts = trimmed
+    .split(isCjk ? /(?<=[。！？；])\s*/ : /(?<=[.!?;])\s+/)
     .map((p) => p.trim())
     .filter(Boolean);
 
-  const grouped: string[] = [];
-  let buf = '';
-  for (const p of parts) {
-    if ((buf + ' ' + p).trim().length > maxLen && buf.length > 0) {
-      grouped.push(buf.trim());
-      buf = p;
-    } else {
-      buf = buf ? `${buf}${isCjk ? '' : ' '}${p}` : p;
+  const chunks: string[] = [];
+  let sentenceBuf = '';
+
+  const flushSentenceBuf = () => {
+    if (sentenceBuf.trim()) {
+      chunks.push(sentenceBuf.trim());
+      sentenceBuf = '';
+    }
+  };
+
+  for (const sentence of sentenceParts) {
+    if (sentence.length <= maxLen) {
+      const candidate = sentenceBuf ? `${sentenceBuf}${isCjk ? '' : ' '}${sentence}` : sentence;
+      if (candidate.length <= maxLen) {
+        sentenceBuf = candidate;
+      } else {
+        flushSentenceBuf();
+        sentenceBuf = sentence;
+      }
+      continue;
+    }
+
+    // 2. Single long sentence > maxLen: pack at clause punctuation
+    flushSentenceBuf();
+    const clauseParts = sentence
+      .split(/(?<=[，、：,;:\n])\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+
+    let clauseBuf = '';
+    for (const part of clauseParts) {
+      const candidate = clauseBuf ? `${clauseBuf}${isCjk ? '' : ' '}${part}` : part;
+      if (candidate.length > maxLen && clauseBuf.length > 0) {
+        chunks.push(clauseBuf.trim());
+        clauseBuf = part;
+      } else {
+        clauseBuf = candidate;
+      }
+    }
+    if (clauseBuf.trim()) {
+      chunks.push(clauseBuf.trim());
     }
   }
-  if (buf.trim()) grouped.push(buf.trim());
-  return grouped.length > 0 ? grouped : [line];
+
+  flushSentenceBuf();
+  return chunks.length > 0 ? chunks : [trimmed];
 }
 
 export function buildSpokenChunks(seg: AudioSegment | undefined): SpokenChunkItem[] {
@@ -45,7 +89,7 @@ export function buildSpokenChunks(seg: AudioSegment | undefined): SpokenChunkIte
   const chunks: SpokenChunkItem[] = [];
   raw.forEach((line, idx) => {
     const verse = verseNums?.[idx];
-    for (const part of splitLongSpokenLine(line, isCjk)) {
+    for (const part of splitTextForSpeech(line, isCjk)) {
       chunks.push({ text: part, verse });
     }
   });
@@ -91,7 +135,7 @@ export function allocatePlayRequestId(): number {
 
 /**
  * Starts the first real chapter/lyrics utterance synchronously inside the user's
- * tap/click handler so iOS Safari unlocks AVSpeechSynthesizer with actual speech.
+ * tap/click handler so iOS Safari / standalone PWA unlocks AVSpeechSynthesizer with actual speech.
  */
 export function startSyncSpeechHandoff(params: {
   requestId: number;
@@ -118,6 +162,7 @@ export function startSyncSpeechHandoff(params: {
     return null;
   }
 
+  retainIosAudioKeepAlive('handoff');
   prepareSpeechSynthesisForGesture(true);
 
   const voicesNow =
@@ -128,6 +173,7 @@ export function startSyncSpeechHandoff(params: {
   const matchedVoice = pickNaturalOsVoice(voicesNow, seg.bcp47, manualURI);
 
   const utterance = new SpeechSynthesisUtterance(chunk.text);
+  retainUtterance(utterance);
   utterance.lang = matchedVoice?.lang || seg.bcp47;
   if (matchedVoice) {
     utterance.voice = matchedVoice;
@@ -154,9 +200,11 @@ export function startSyncSpeechHandoff(params: {
   };
   utterance.onend = () => {
     entry.ended = true;
+    releaseUtterance(utterance);
   };
   utterance.onerror = (ev) => {
     entry.error = ev.error || 'synthesis-failed';
+    releaseUtterance(utterance);
   };
 
   pendingHandoff = entry;
@@ -168,6 +216,7 @@ export function startSyncSpeechHandoff(params: {
     }
   } catch {
     entry.error = 'synthesis-failed';
+    releaseUtterance(utterance);
   }
 
   return entry;
