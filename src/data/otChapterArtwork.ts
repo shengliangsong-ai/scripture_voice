@@ -2415,6 +2415,30 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/psalm_128_table_1797009355305.jpg',
     caption: 'Classical Study — Sunlit Judean Courtyard Arbor Overlooking Jerusalem Under Fruitful Purple Grapevine With Young Olive Shoots Around Timber Table Bearing Bread Loaves, Pitcher, Clay Lamp & Cedar Lyre (Psalm 128)',
   },
+  psalm_129: {
+    url: '/src/assets/images/psalm_129_cords_1797009640649.jpg',
+    caption: 'Classical Study — Sunlit Jerusalem Courtyard Stone Parapet Overlooking Plowed Terraced Hills With Severed Hemp Cords, Iron Sickle, Harvest Sheaf, Glowing Brass Oil Lamp, Unrolled Scroll & Olive Branches (Psalm 129)',
+  },
+  psalm_130: {
+    url: '/src/assets/images/psalm_130_watchmen_1797009639543.jpg',
+    caption: 'Classical Study — Carved Jerusalem Watchtower Window Overlooking Mist-Filled Deep Indigo Valleys Toward Breaking Golden-Rose Dawn Rays With Glowing Watchman Lantern, Unrolled Scroll, Silver Basin & Olive Sprigs (Psalm 130)',
+  },
+  psalm_131: {
+    url: '/src/assets/images/psalm_131_humble_1797009641368.jpg',
+    caption: 'Classical Study — Quiet Sunlit Judean Limestone Window Alcove Opening Onto Peaceful Green Hills With Warm Cream Wool Cradle Blanket, Calm White Dove on Folded Linen, Clay Oil Lamp & Olive Blossoms (Psalm 131)',
+  },
+  psalm_132: {
+    url: '/src/assets/images/psalm_132_lamp_1797009641899.jpg',
+    caption: 'Classical Study — Golden Jerusalem Sanctuary Steps & Crimson-Gold Veil With Burning Seven-Branched Sanctuary Lamp, Shining Royal Diadem Crown on Velvet, Cedar Harp, Priestly Linen, Showbread & Olive Branches (Psalm 132)',
+  },
+  psalm_133: {
+    url: '/src/assets/images/psalm_133_unity_1797009643525.jpg',
+    caption: 'Classical Study — Sunlit Jerusalem Terrace Dotted With Morning Dew Looking Toward Snow-Crowned Mount Hermon Above Misty Zion Hills With Alabaster Flask Pouring Golden Anointing Oil, Cedar Harp, Two Loaves & Intertwined Olive Branches (Psalm 133)',
+  },
+  psalm_134: {
+    url: '/src/assets/images/psalm_134_sanctuary_1797009642464.jpg',
+    caption: 'Classical Study — Starry Sapphire Night Inside Ancient Jerusalem Temple Colonnade Illuminated by Flickering Sanctuary Torches & Seven-Branched Candelabrum With Smoking Golden Censer, Brass Oil Lamp, Cedar Harp, Scroll & Olive Boughs (Psalm 134)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -3026,6 +3050,12 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   psalm_126: '古典油畫研經圖版 — 陽光喚醒百花盛開與清泉奔流的南地溪谷前景石崖陳列滿筐金色麥捆、穀種木碗、透明淚瓶、暖陶油燈與橄欖枝見證流淚撒種歡呼收割（詩篇 126）',
   psalm_127: '古典油畫研經圖版 — 晨光寧靜守護的石屋與古城門望樓陰影木桌陳列黃銅準繩曲尺、滿插羽箭的雕紋皮箭袋、新鮮麥餅、青銅油燈與橄欖枝蒙主建造看守（詩篇 127）',
   psalm_128: '古典油畫研經圖版 — 猶大庭院葡萄架結滿紫實遠眺耶路撒冷聖城幼嫩橄欖新枝環繞木桌陳列麥餅、陶壺、木碗、油燈與木琴見證敬畏主合家蒙福平安（詩篇 128）',
+  psalm_129: '古典油畫研經圖版 — 陽光映照耶路撒冷庭院石欄俯瞰耕耘山谷前景陳列斬斷麻繩、鐵鐮刀、乾燥草束旁金黃麥捆、明亮銅油燈、空白書卷與青翠橄欖枝見證公義主砍斷惡人繩索（詩篇 129）',
+  psalm_130: '古典油畫研經圖版 — 耶路撒冷石砌守望樓拱窗遠眺幽深霧氣山谷迎向初現粉金晨曦曙光窗臺陳列明亮青銅提燈、展開禱告書卷、晨光銀盆與青翠橄欖枝如守夜等候天亮盼望救贖（詩篇 130）',
+  psalm_131: '古典油畫研經圖版 — 陽光靜謐的猶大石砌拱窗迎向和平青翠梯田木凳安放柔暖羊毛搖籃毯、潔白摺疊細麻上安歇白鴿、微亮陶油燈與盛開橄欖花枝見證謙卑平靜如斷奶孩童安息主懷（詩篇 131）',
+  psalm_132: '古典油畫研經圖版 — 耶路撒冷聖所石階與深紅金線幔帳前點亮熾盛七枝金燈臺旁置閃耀君王華冠、雕花香柏豎琴、純白祭司細麻、金黃陳設餅與橄欖枝見證神揀選錫安並為受膏者預備明燈（詩篇 132）',
+  psalm_133: '古典油畫研經圖版 — 晨露晶瑩的耶路撒冷露臺遙望積雪黑門山與薄霧錫安群嶺透亮玉瓶傾倒閃耀金黃膏油於香柏白麻之上旁置金色豎琴、雙麥餅與相纏青翠橄欖枝見證弟兄和睦同居如甘露降臨（詩篇 133）',
+  psalm_134: '古典油畫研經圖版 — 璀璨繁星藍夜映照耶路撒冷聖殿柱廊內熊熊火炬與七枝金燈臺暖輝前景祭壇陳列冒煙金香爐、青銅油燈、立式豎琴、書卷與橄欖枝齊聲在聖所夜間舉手稱頌耶和華（詩篇 134）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -3633,4 +3663,10 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   psalm_126: '古典油画研经图版 — 阳光唤醒百花盛开与清泉奔流的南地溪谷前景石崖陈列满筐金色麦捆、谷种木碗、透明泪瓶、暖陶油灯与橄榄枝见证流泪撒种欢呼收割（诗篇 126）',
   psalm_127: '古典油画研经图版 — 晨光宁静守护的石屋与古城门望楼阴影木桌陈列黄铜准绳曲尺、满插羽箭的雕纹皮箭袋、新鲜麦饼、青铜油灯与橄榄枝蒙主建造看守（诗篇 127）',
   psalm_128: '古典油画研经图版 — 犹大庭院葡萄架结满紫实远眺耶路撒冷圣城幼嫩橄榄新枝环绕木桌陈列麦饼、陶壶、木碗、油灯与木琴见证敬畏主合家蒙福平安（诗篇 128）',
+  psalm_129: '古典油画研经图版 — 阳光映照耶路撒冷庭院石栏俯瞰耕耘山谷前景陈列斩断麻绳、铁镰刀、干燥草束旁金黄麦捆、明亮铜油灯、空白书卷与青翠橄榄枝见证公义主砍断恶人绳索（诗篇 129）',
+  psalm_130: '古典油画研经图版 — 耶路撒冷石砌守望楼拱窗远眺幽深雾气山谷迎向初现粉金晨曦曙光窗台陈列明亮青铜提灯、展开祷告书卷、晨光银盆与青翠橄榄枝如守夜等候天亮盼望救赎（诗篇 130）',
+  psalm_131: '古典油画研经图版 — 阳光静谧的犹大石砌拱窗迎向和平青翠梯田木凳安放柔暖羊毛摇篮毯、洁白折叠细麻上安歇白鸽、微亮陶油灯与盛开橄榄花枝见证谦卑平静如断奶孩童安息主怀（诗篇 131）',
+  psalm_132: '古典油画研经图版 — 耶路撒冷圣所石阶与深红金线幔帐前点亮炽盛七枝金灯台旁置闪耀君王华冠、雕花香柏竖琴、纯白祭司细麻、金黄陈设饼与橄榄枝见证神拣选锡安并为受膏者预备明灯（诗篇 132）',
+  psalm_133: '古典油画研经图版 — 晨露晶莹的耶路撒冷露台遥望积雪黑门山与薄雾锡安群岭透亮玉瓶倾倒闪耀金黄膏油于香柏白麻之上旁置金色竖琴、双麦饼与相缠青翠橄榄枝见证弟兄和睦同居如甘露降临（诗篇 133）',
+  psalm_134: '古典油画研经图版 — 璀璨繁星蓝夜映照耶路撒冷圣殿柱廊内熊熊火炬与七枝金灯台暖辉前景祭坛陈列冒烟金香炉、青铜油灯、立式竖琴、书卷与橄榄枝齐声在圣所夜间举手称颂耶和华（诗篇 134）',
 };
