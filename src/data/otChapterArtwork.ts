@@ -2439,6 +2439,30 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/psalm_134_sanctuary_1797009642464.jpg',
     caption: 'Classical Study — Starry Sapphire Night Inside Ancient Jerusalem Temple Colonnade Illuminated by Flickering Sanctuary Torches & Seven-Branched Candelabrum With Smoking Golden Censer, Brass Oil Lamp, Cedar Harp, Scroll & Olive Boughs (Psalm 134)',
   },
+  psalm_135: {
+    url: '/src/assets/images/psalm_135_treasuries_1797010247404.jpg',
+    caption: 'Classical Study — Sunlit Jerusalem Limestone Temple Colonnade Overlooking Judea Toward Rising Storm Clouds & Golden Lightning With Bronze Seven-Branched Candelabrum, Cedar Harp, Unrolled Scroll, Brass Lamp & Olive Branches (Psalm 135)',
+  },
+  psalm_136: {
+    url: '/src/assets/images/psalm_136_mercy_1797010248760.jpg',
+    caption: 'Classical Study — Sweeping Sunrise-to-Twilight Horizon Bathing Fertile Hills & Parted Azure Sea Waters Under Silver Crescent Moon & Stars With Woven Bread Loaves, Purple Grapes, Silver Cup, Oil Lamp, Lyre & Olive Branches (Psalm 136)',
+  },
+  psalm_137: {
+    url: '/src/assets/images/psalm_137_willows_1797010247598.jpg',
+    caption: 'Classical Study — Quiet Golden-Indigo Twilight Beside Euphrates River Waters With Carved Wooden Cedar Harps Hung Among Weeping Willows, Unrolled Scroll, Glass Tear Bottle, Dim Clay Oil Lamp & Olive Sprig (Psalm 137)',
+  },
+  psalm_138: {
+    url: '/src/assets/images/psalm_138_temple_1797010250785.jpg',
+    caption: 'Classical Study — Ancient Jerusalem Stone Sanctuary Portico Opening Toward Radiant Golden Inner Temple Arches With Open Golden-Edged Scroll, Smoking Bronze Censer, Brass Oil Lamp, Cedar Harp, Priestly Linen & Olive Boughs (Psalm 138)',
+  },
+  psalm_139: {
+    url: '/src/assets/images/psalm_139_dawn_1797010250332.jpg',
+    caption: 'Classical Study — Radiant Rose-Gold Wings of Dawn Outstretched Across Tranquil Sea & Glittering Sandy Shore Beside Coastal Path With Open Leather Book, Brass Hourglass, Linen Thread Spools, Brass Lantern & Olive Twigs (Psalm 139)',
+  },
+  psalm_140: {
+    url: '/src/assets/images/psalm_140_shield_1797010250376.jpg',
+    caption: 'Classical Study — High Sunlit Jerusalem Limestone Fortress Parapet Rising Above Shadowed Valley Thickets With Torn Snare Net Cast Aside, Hammered Bronze Helmet & Shield, Brass Lamp, Scroll & Olive Branches (Psalm 140)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -3056,6 +3080,12 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   psalm_132: '古典油畫研經圖版 — 耶路撒冷聖所石階與深紅金線幔帳前點亮熾盛七枝金燈臺旁置閃耀君王華冠、雕花香柏豎琴、純白祭司細麻、金黃陳設餅與橄欖枝見證神揀選錫安並為受膏者預備明燈（詩篇 132）',
   psalm_133: '古典油畫研經圖版 — 晨露晶瑩的耶路撒冷露臺遙望積雪黑門山與薄霧錫安群嶺透亮玉瓶傾倒閃耀金黃膏油於香柏白麻之上旁置金色豎琴、雙麥餅與相纏青翠橄欖枝見證弟兄和睦同居如甘露降臨（詩篇 133）',
   psalm_134: '古典油畫研經圖版 — 璀璨繁星藍夜映照耶路撒冷聖殿柱廊內熊熊火炬與七枝金燈臺暖輝前景祭壇陳列冒煙金香爐、青銅油燈、立式豎琴、書卷與橄欖枝齊聲在聖所夜間舉手稱頌耶和華（詩篇 134）',
+  psalm_135: '古典油畫研經圖版 — 耶路撒冷聖殿石砌長廊遙望猶大群山破雲閃電與騰升雨雲前景石欄陳列七枝銅燈臺、雕花香柏豎琴、展開書卷、青銅油燈與茂盛橄欖枝頌讚主從府庫帶出風雨大能（詩篇 135）',
+  psalm_136: '古典油畫研經圖版 — 旭日晨輝與星月夜穹同耀大地並見證紅海分開成為乾地前景石欄陳列編織麥餅、紫葡萄串、雕花銀杯、青銅油燈、木琴與橄欖枝齊聲頌讚祂的慈愛永遠長存（詩篇 136）',
+  psalm_137: '古典油畫研經圖版 — 巴比倫河畔暮霧低垂的垂柳枝頭掛滿靜默香柏豎琴青苔岸石安放展開書卷、微亮陶油燈、透明淚瓶與橄欖嫩枝遠望西方夕暉紀念聖城錫安（詩篇 137）',
+  psalm_138: '古典油畫研經圖版 — 耶路撒冷聖殿石砌殿門內湧出黃金天光面向聖所大理石供桌陳列金邊展開聖言書卷、冒煙銅香爐、青銅油燈、香柏豎琴、素白細麻衣與橄欖枝稱謝神顯大祂的話語（詩篇 138）',
+  psalm_139: '古典油畫研經圖版 — 粉金清晨翅膀展開海極照耀閃爍細沙與永生引領路徑砂岩前景擺設敞開皮面書卷、黃銅沙漏、細麻紗線軸、明亮提燈與盛開橄欖枝見證神全知看顧與奇妙創造（詩篇 139）',
+  psalm_140: '古典油畫研經圖版 — 陽光照耀耶路撒冷堅固石堡高臺護衛俯瞰幽暗谷底路徑旁棄置的破斷網羅繩索石牆陳列光亮銅盔與圓盾、青銅油燈、書卷與直立青翠橄欖枝見證救恩主在爭戰日遮蔽頭顱（詩篇 140）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -3669,4 +3699,10 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   psalm_132: '古典油画研经图版 — 耶路撒冷圣所石阶与深红金线幔帐前点亮炽盛七枝金灯台旁置闪耀君王华冠、雕花香柏竖琴、纯白祭司细麻、金黄陈设饼与橄榄枝见证神拣选锡安并为受膏者预备明灯（诗篇 132）',
   psalm_133: '古典油画研经图版 — 晨露晶莹的耶路撒冷露台遥望积雪黑门山与薄雾锡安群岭透亮玉瓶倾倒闪耀金黄膏油于香柏白麻之上旁置金色竖琴、双麦饼与相缠青翠橄榄枝见证弟兄和睦同居如甘露降临（诗篇 133）',
   psalm_134: '古典油画研经图版 — 璀璨繁星蓝夜映照耶路撒冷圣殿柱廊内熊熊火炬与七枝金灯台暖辉前景祭坛陈列冒烟金香炉、青铜油灯、立式竖琴、书卷与橄榄枝齐声在圣所夜间举手称颂耶和华（诗篇 134）',
+  psalm_135: '古典油画研经图版 — 耶路撒冷圣殿石砌长廊遥望犹大群山破云闪电与腾升雨云前景石栏陈列七枝铜灯台、雕花香柏竖琴、展开书卷、青铜油灯与茂盛橄榄枝颂赞主从府库带出风雨大能（诗篇 135）',
+  psalm_136: '古典油画研经图版 — 旭日晨辉与星月夜穹同耀大地并见证红海分开成为干地前景石栏陈列编织麦饼、紫葡萄串、雕花银杯、青铜油灯、木琴与橄榄枝齐声颂赞祂的慈爱永远长存（诗篇 136）',
+  psalm_137: '古典油画研经图版 — 巴比伦河畔暮雾低垂的垂柳枝头挂满静默香柏竖琴青苔岸石安放展开书卷、微亮陶油灯、透明泪瓶与橄榄嫩枝远望西方夕晖纪念圣城锡安（诗篇 137）',
+  psalm_138: '古典油画研经图版 — 耶路撒冷圣殿石砌殿门内涌出黄金天光面向圣所大理石供桌陈列金边展开圣言书卷、冒烟铜香炉、青铜油灯、香柏竖琴、素白细麻衣与橄榄枝称谢神显大祂的话语（诗篇 138）',
+  psalm_139: '古典油画研经图版 — 粉金清晨翅膀展开海极照耀闪烁细沙与永生引领路径砂岩前景摆设敞开皮面书卷、黄铜沙漏、细麻纱线轴、明亮提灯与盛开橄榄枝见证神全知看顾与奇妙创造（诗篇 139）',
+  psalm_140: '古典油画研经图版 — 阳光照耀耶路撒冷坚固石堡高台护卫俯瞰幽暗谷底路径旁弃置的破断网罗绳索石墙陈列光亮铜盔与圆盾、青铜油灯、书卷与直立青翠橄榄枝见证救恩主在争战日遮蔽头颅（诗篇 140）',
 };
