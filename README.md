@@ -44,6 +44,8 @@ scripture_voice/
 │   ├── generate_book_plates.py # Generator for the 66 bespoke SVG book plates
 │   └── generate_nt_chapter_plates.py # Generator for 16:9 NT chapter fallback SVG plates
 ├── split_bible.py              # Splits index.json into books-manifest.json + books/*.json
+├── IOS_APP_STORE.md            # Guide for packaging & submitting iOS app via Capacitor + Xcode
+├── ANDROID_PLAY_STORE.md       # Guide for packaging & submitting Android .aab via Capacitor / TWA
 ├── PREGENERATE_66_BOOKS.md     # Quick-copy per-book pre-generation commands (1–66)
 ├── package.json
 └── vite.config.ts              # Vite + VitePWA Workbox configuration
@@ -72,6 +74,13 @@ scripture_voice/
    npm run preview
    ```
    Open DevTools → Application → Service Workers (or toggle Offline) to verify precaching and runtime book caching.
+
+## Mobile App Packaging (iOS & Android)
+
+Because **Scripture Voice** builds to a static `dist/` folder (~150 MB total across `public/data` and `src/assets/images`), it can be packaged for mobile app stores without rewriting the React UI:
+
+- **iPhone App Store (Capacitor + Xcode)**: See [`IOS_APP_STORE.md`](./IOS_APP_STORE.md)
+- **Google Play Store (Capacitor `.aab` or Bubblewrap TWA)**: See [`ANDROID_PLAY_STORE.md`](./ANDROID_PLAY_STORE.md)
 
 ## Expanding the Dataset & Pre-Generation Pipeline
 
