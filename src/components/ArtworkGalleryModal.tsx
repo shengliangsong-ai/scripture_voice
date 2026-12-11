@@ -1,8 +1,10 @@
 import { Image as ImageIcon, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BIBLE_BOOKS, CHAPTER_ARTWORK_MAP, getBookName } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { SupportedLang, Testament } from '../types/scripture';
+import { useArtworkCaptions } from '../utils/artworkCaptions';
 
 interface ArtworkGalleryModalProps {
   lang: SupportedLang;
@@ -38,17 +40,10 @@ export function ArtworkGalleryModal({
   const [selectedBookSlug, setSelectedBookSlug] = useState<string>('ALL');
   const [query, setQuery] = useState<string>('');
   const [visibleLimit, setVisibleLimit] = useState<number>(PAGE_SIZE);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const artworkCaptions = useArtworkCaptions(lang);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useAccessibleDialog(isOpen, onClose, dialogRef);
 
   useEffect(() => {
     setVisibleLimit(PAGE_SIZE);
@@ -105,11 +100,11 @@ export function ArtworkGalleryModal({
 
       const book = BIBLE_BOOKS.find((b) => b.slug === item.bookSlug);
       const bookName = book ? getBookName(book, lang) : item.bookSlug;
-      const caption = ui.artworkCaptions[item.key] ?? item.defaultCaption;
+      const caption = artworkCaptions[item.key] ?? item.defaultCaption;
       const refText = `${bookName} ${item.chapter} ${book?.englishName ?? ''}`.toLowerCase();
       return refText.includes(q) || caption.toLowerCase().includes(q);
     });
-  }, [allItems, testamentFilter, selectedBookSlug, query, lang, ui.artworkCaptions]);
+  }, [allItems, testamentFilter, selectedBookSlug, query, lang, artworkCaptions]);
 
   if (!isOpen) return null;
 
@@ -127,6 +122,7 @@ export function ArtworkGalleryModal({
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="artwork-gallery-title"
@@ -235,7 +231,7 @@ export function ArtworkGalleryModal({
                   const book = BIBLE_BOOKS.find((b) => b.slug === item.bookSlug);
                   const bookName = book ? getBookName(book, lang) : item.bookSlug;
                   const refLabel = `${bookName} ${item.chapter}`;
-                  const caption = ui.artworkCaptions[item.key] ?? item.defaultCaption;
+                  const caption = artworkCaptions[item.key] ?? item.defaultCaption;
                   const isCurrent =
                     activeBookSlug === item.bookSlug && activeChapter === item.chapter;
 

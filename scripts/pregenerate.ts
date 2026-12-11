@@ -3,22 +3,102 @@ import path from 'node:path';
 import {
   BIBLE_BOOKS,
   CHAPTER_ARTWORK_MAP,
+  DEVOTIONAL_LENGTHS,
   SUPPORTED_LANGUAGES,
   getBookBySlug,
   getBookName,
   getChapterArtwork,
   getLanguageOption,
 } from '../src/data/bibleBooks';
-import { SEEDED_CORPUS, SeededChapterData, buildDevotionalVariants } from '../src/data/seededCorpus';
 import {
   BibleManifest,
   BibleManifestBook,
   BibleVerse,
   BookContentBundle,
   ChapterBundleData,
+  DevotionalLength,
+  DevotionalVariant,
   SearchIndexEntry,
   SupportedLang,
 } from '../src/types/scripture';
+
+interface LocalizedDevotionalSummary {
+  historicalBackground: string;
+  theologicalContext: string;
+  practicalApplication: string;
+  reflectionPrayer: string;
+}
+
+interface LocalizedLyrics {
+  title: string;
+  tempoNote: string;
+  verse1: string[];
+  chorus: string[];
+  verse2: string[];
+  bridge: string[];
+}
+
+interface SeededChapterData {
+  key: string;
+  bookSlug: string;
+  chapter: number;
+  title: string;
+  topics: string[];
+  verses: Partial<Record<SupportedLang, BibleVerse[]>> & { en: BibleVerse[] };
+  devotionalCore: {
+    title: string;
+    localizedTitle?: Partial<Record<SupportedLang, string>>;
+    historicalBackground: string[];
+    theologicalContext: string[];
+    practicalApplication: string[];
+    reflectionPrayer: string;
+    localizedSummary?: Partial<Record<SupportedLang, LocalizedDevotionalSummary>>;
+  };
+  lyrics: LocalizedLyrics & {
+    localized?: Partial<Record<SupportedLang, LocalizedLyrics>>;
+  };
+}
+
+function takeParagraphsForLength(paragraphs: string[], len: DevotionalLength): string {
+  if (paragraphs.length === 0) return '';
+  if (len === 1) return paragraphs[0];
+  if (len === 3) return paragraphs.slice(0, Math.min(2, paragraphs.length)).join(' ');
+  return paragraphs.join(' ');
+}
+
+function buildDevotionalVariants(
+  entry: SeededChapterData,
+  lang: SupportedLang
+): Record<string, DevotionalVariant> {
+  const variants: Record<string, DevotionalVariant> = {};
+  const localized = entry.devotionalCore.localizedSummary?.[lang];
+  const title = entry.devotionalCore.localizedTitle?.[lang] ?? entry.devotionalCore.title;
+
+  for (const len of DEVOTIONAL_LENGTHS) {
+    if (localized) {
+      variants[String(len)] = {
+        length: len,
+        title,
+        estimatedMinutes: len,
+        historicalBackground: localized.historicalBackground,
+        theologicalContext: localized.theologicalContext,
+        practicalApplication: localized.practicalApplication,
+        reflectionPrayer: localized.reflectionPrayer,
+      };
+    } else {
+      variants[String(len)] = {
+        length: len,
+        title,
+        estimatedMinutes: len,
+        historicalBackground: takeParagraphsForLength(entry.devotionalCore.historicalBackground, len),
+        theologicalContext: takeParagraphsForLength(entry.devotionalCore.theologicalContext, len),
+        practicalApplication: takeParagraphsForLength(entry.devotionalCore.practicalApplication, len),
+        reflectionPrayer: entry.devotionalCore.reflectionPrayer,
+      };
+    }
+  }
+  return variants;
+}
 
 interface CliOptions {
   chapters: string[] | 'all';
@@ -562,7 +642,7 @@ function getEffectiveVerses(entry: SeededChapterData, lang: SupportedLang) {
 }
 
 async function resolveSelectedEntries(options: CliOptions): Promise<SeededChapterData[]> {
-  const seededMap = new Map<string, SeededChapterData>(SEEDED_CORPUS.map((e) => [e.key, e]));
+  const seededMap = new Map<string, SeededChapterData>();
   const previouslyCrawled = loadPreviouslyCrawledEntries();
   for (const c of previouslyCrawled) {
     if (!seededMap.has(c.key)) {

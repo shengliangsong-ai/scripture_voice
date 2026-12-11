@@ -1,6 +1,7 @@
 import { Download, ExternalLink, Laptop, RefreshCw, Share, Smartphone, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { SupportedLang } from '../types/scripture';
 import { reloadLatestAppVersion } from '../utils/appRefresh';
@@ -14,22 +15,14 @@ export function PWAInstallButton({ lang }: PWAInstallButtonProps) {
   const [showGuide, setShowGuide] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState<'desktop' | 'mobile'>(isIOS ? 'mobile' : 'desktop');
+  const guideDialogRef = useRef<HTMLDivElement | null>(null);
   const ui = getUiStrings(lang);
 
   useEffect(() => {
     setActiveTab(isIOS ? 'mobile' : 'desktop');
   }, [isIOS]);
 
-  useEffect(() => {
-    if (!showGuide) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowGuide(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showGuide]);
+  useAccessibleDialog(showGuide, () => setShowGuide(false), guideDialogRef);
 
   const handleRefreshApp = async () => {
     if (isRefreshing) return;
@@ -93,6 +86,7 @@ export function PWAInstallButton({ lang }: PWAInstallButtonProps) {
             aria-hidden="true"
           />
           <div
+            ref={guideDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="pwa-install-title"
@@ -105,7 +99,7 @@ export function PWAInstallButton({ lang }: PWAInstallButtonProps) {
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
-                aria-label={ui.iosGuide.gotIt}
+                aria-label={ui.closeDialogAria}
                 className="inline-flex items-center justify-center w-8 h-8 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723]"
               >
                 <X className="w-4 h-4" />

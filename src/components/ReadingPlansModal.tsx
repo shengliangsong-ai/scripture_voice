@@ -1,8 +1,9 @@
 import { CalendarCheck, Check, ChevronRight, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { getBookBySlug, getBookName } from '../data/bibleBooks';
 import { READING_PLANS, getReadingPlanById } from '../data/readingPlans';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import {
   ReadingPlanId,
   ReadingPlanProgressState,
@@ -31,16 +32,8 @@ export function ReadingPlansModal({
   onOpenPassage,
   onClose,
 }: ReadingPlansModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useAccessibleDialog(isOpen, onClose, dialogRef);
 
   if (!isOpen) return null;
 
@@ -79,6 +72,7 @@ export function ReadingPlansModal({
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="reading-plans-title"
@@ -107,7 +101,7 @@ export function ReadingPlansModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label={ui.closeHistoryAria}
+            aria-label={ui.closeDialogAria}
             className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] shrink-0"
           >
             <X className="w-4 h-4" />

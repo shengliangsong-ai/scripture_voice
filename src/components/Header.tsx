@@ -199,44 +199,75 @@ export function Header({
         </div>
       </header>
 
-      {/* Non-sticky Study Utility Ribbon (controls, mobile nav links, language, voice, theme) */}
+      {/* Mobile Quick View Tabs (consistent across flashcards, book, and reader) */}
+      <nav
+        aria-label={ui.appName}
+        className="no-print md:hidden h-9 px-4 bg-[#F5F5F4]/95 dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29] flex items-center gap-3.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] overflow-x-auto no-scrollbar"
+      >
+        <button
+          type="button"
+          onClick={onOpenFlashcards}
+          aria-current={viewMode === 'flashcards' ? 'page' : undefined}
+          className={`whitespace-nowrap shrink-0 underline-offset-4 ${
+            viewMode === 'flashcards'
+              ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
+              : 'hover:text-bible-900 dark:hover:text-[#f3ece6]'
+          }`}
+        >
+          {ui.nav.flashcards}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenBookView}
+          aria-current={viewMode === 'book' ? 'page' : undefined}
+          className={`whitespace-nowrap shrink-0 underline-offset-4 ${
+            viewMode === 'book'
+              ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
+              : 'hover:text-bible-900 dark:hover:text-[#f3ece6]'
+          }`}
+        >
+          {ui.nav.book}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenReader}
+          aria-current={viewMode === 'reader' ? 'page' : undefined}
+          className={`whitespace-nowrap shrink-0 underline-offset-4 ${
+            viewMode === 'reader'
+              ? 'text-bible-900 dark:text-[#f3ece6] font-semibold underline'
+              : 'hover:text-bible-900 dark:hover:text-[#f3ece6]'
+          }`}
+        >
+          {ui.nav.reader}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenGallery}
+          className="whitespace-nowrap shrink-0 hover:text-bible-900 dark:hover:text-[#f3ece6]"
+        >
+          {ui.nav.gallery}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenReadingPlans}
+          className="whitespace-nowrap shrink-0 hover:text-bible-900 dark:hover:text-[#f3ece6]"
+        >
+          {ui.nav.plans}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenHistory}
+          className="whitespace-nowrap shrink-0 tabular-nums hover:text-bible-900 dark:hover:text-[#f3ece6]"
+        >
+          {ui.nav.library}
+          {libraryCount > 0 ? ` (${libraryCount})` : ''}
+        </button>
+      </nav>
+
+      {/* Non-sticky Study Utility Ribbon (controls, language, voice, theme) */}
       {viewMode === 'reader' && (
       <div className="no-print bg-[#F5F5F4]/90 dark:bg-[#161412] border-b border-bible-200 dark:border-[#362e29]">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-2 flex flex-wrap items-center justify-between gap-3">
-          {/* Mobile Quick View Tabs */}
-          <div className="flex md:hidden items-center gap-3.5 text-xs font-medium text-bible-700 dark:text-[#c7b5a8] overflow-x-auto no-scrollbar">
-            <button
-              type="button"
-              onClick={onOpenFlashcards}
-              className="whitespace-nowrap underline-offset-4"
-            >
-              {ui.nav.flashcards}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenBookView}
-              className="whitespace-nowrap underline-offset-4"
-            >
-              {ui.nav.book}
-            </button>
-            <button
-              type="button"
-              onClick={onOpenReader}
-              className="whitespace-nowrap underline-offset-4 text-bible-900 dark:text-[#f3ece6] font-semibold underline"
-            >
-              {ui.nav.reader}
-            </button>
-            <button type="button" onClick={onOpenGallery} className="whitespace-nowrap">
-              {ui.nav.gallery}
-            </button>
-            <button type="button" onClick={onOpenReadingPlans} className="whitespace-nowrap">
-              {ui.nav.plans}
-            </button>
-            <button type="button" onClick={onOpenHistory} className="whitespace-nowrap tabular-nums">
-              {ui.nav.library}
-            </button>
-          </div>
-
           {/* Study Selectors */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* One-Click English <-> Chinese (2 options) + Simplified/Traditional Toggle */}

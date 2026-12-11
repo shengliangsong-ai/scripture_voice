@@ -1,4 +1,3 @@
-import { Converter } from 'opencc-js';
 import type {
   BookContentBundle,
   ChapterDevotionalBundle,
@@ -6,31 +5,63 @@ import type {
   SongLyrics,
 } from '../types/scripture';
 
-let cnToTraditionalFn: ((text: string) => string) | null = null;
-let traditionalToCnFn: ((text: string) => string) | null = null;
+type ConverterFn = (text: string) => string;
 
-function getCnToTraditional(): (text: string) => string {
-  if (!cnToTraditionalFn) {
-    cnToTraditionalFn = Converter({ from: 'cn', to: 't' });
+let cnToTraditionalFn: ConverterFn | null = null;
+let traditionalToCnFn: ConverterFn | null = null;
+let cn2tPromise: Promise<ConverterFn> | null = null;
+let t2cnPromise: Promise<ConverterFn> | null = null;
+
+async function loadCnToTraditional(): Promise<ConverterFn> {
+  if (cnToTraditionalFn) return cnToTraditionalFn;
+  if (!cn2tPromise) {
+    cn2tPromise = import('opencc-js/cn2t')
+      .then((mod) => {
+        const fn = mod.Converter({ from: 'cn', to: 't' });
+        cnToTraditionalFn = fn;
+        return fn;
+      })
+      .catch(() => (text: string) => text);
   }
-  return cnToTraditionalFn;
+  return cn2tPromise;
 }
 
-function getTraditionalToCn(): (text: string) => string {
-  if (!traditionalToCnFn) {
-    traditionalToCnFn = Converter({ from: 't', to: 'cn' });
+async function loadTraditionalToCn(): Promise<ConverterFn> {
+  if (traditionalToCnFn) return traditionalToCnFn;
+  if (!t2cnPromise) {
+    t2cnPromise = import('opencc-js/t2cn')
+      .then((mod) => {
+        const fn = mod.Converter({ from: 't', to: 'cn' });
+        traditionalToCnFn = fn;
+        return fn;
+      })
+      .catch(() => (text: string) => text);
   }
-  return traditionalToCnFn;
+  return t2cnPromise;
+}
+
+export async function ensureChineseConverter(
+  direction: 'cn2t' | 't2cn' | 'both' = 'both'
+): Promise<void> {
+  if (direction === 'cn2t') {
+    await loadCnToTraditional();
+    return;
+  }
+  if (direction === 't2cn') {
+    await loadTraditionalToCn();
+    return;
+  }
+  await Promise.all([loadCnToTraditional(), loadTraditionalToCn()]);
 }
 
 export function toTraditionalChinese(text: string): string {
   if (!text) return text;
-  return getCnToTraditional()(text);
+  return cnToTraditionalFn ? cnToTraditionalFn(text) : text;
 }
 
 export function toSimplifiedChinese(text: string): string {
   if (!text) return text;
-  return getTraditionalToCn()(text);
+  return traditionalToCnFn ? traditionalToCnFn(text) : text;
 }
 
 export function convertChapterBundleToTraditional(

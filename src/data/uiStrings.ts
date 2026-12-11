@@ -1,19 +1,4 @@
 import { NarratorVoice, SupportedLang } from '../types/scripture';
-import {
-  NT_CAPTIONS_EN,
-  NT_CAPTIONS_ZH_CN,
-  NT_CAPTIONS_ZH_TW,
-} from './ntChapterArtwork';
-import {
-  OT_CAPTIONS_EN,
-  OT_CAPTIONS_ZH_CN,
-  OT_CAPTIONS_ZH_TW,
-} from './otChapterArtwork';
-import {
-  OT_SVG_CAPTIONS_EN,
-  OT_SVG_CAPTIONS_ZH_CN,
-  OT_SVG_CAPTIONS_ZH_TW,
-} from './otChapterSvgFallback';
 
 export interface HowItWorksStrings {
   title: string;
@@ -273,6 +258,7 @@ export interface UiStrings {
   emptyHistory: string;
   clearHistoryAria: string;
   closeHistoryAria: string;
+  closeDialogAria: string;
   offlineBanner: string;
   installApp: string;
   addToHome: string;
@@ -281,7 +267,6 @@ export interface UiStrings {
   refreshAppAria: string;
   refreshAppTooltip: string;
   voiceTimbres: Record<NarratorVoice, string>;
-  artworkCaptions: Record<string, string>;
   howItWorks: HowItWorksStrings;
   iosGuide: IosGuideStrings;
   desktopGuide: DesktopInstallGuideStrings;
@@ -663,6 +648,7 @@ const EN_STRINGS: UiStrings = {
   emptyHistory: 'Your reading history will appear here as you explore chapters, saved locally in IndexedDB.',
   clearHistoryAria: 'Clear reading history',
   closeHistoryAria: 'Close study library drawer',
+  closeDialogAria: 'Close dialog',
   offlineBanner: 'Offline Mode · Using local cached scripture',
   installApp: 'Install App',
   addToHome: 'Add to Home',
@@ -676,15 +662,6 @@ const EN_STRINGS: UiStrings = {
     Puck: 'Bright Tenor',
     Charon: 'Deep Bass',
     Zephyr: 'Gentle Soprano',
-  },
-  artworkCaptions: {
-    ...OT_SVG_CAPTIONS_EN,
-    ...OT_CAPTIONS_EN,
-    ...NT_CAPTIONS_EN,
-    genesis_1: 'Classical Study — First Light Over the Deep (Genesis 1)',
-    psalm_23: 'Classical Study — Pastures Beside Still Waters (Psalm 23)',
-    '1corinthians_13': 'Classical Study — Sanctuary Lamps & Olive Branch (1 Corinthians 13)',
-    john_3: 'Classical Study — Lantern in the Courtyard at Night (John 3)',
   },
   howItWorks: {
     title: 'How Scripture Voice Works Offline',
@@ -1142,6 +1119,7 @@ const ZH_TW_STRINGS: UiStrings = {
   emptyHistory: '瀏覽過的章節將會儲存在瀏覽器 IndexedDB 本地資料庫中，完全離線私密保存。',
   clearHistoryAria: '清除閱讀紀錄',
   closeHistoryAria: '關閉研經抽屜',
+  closeDialogAria: '關閉視窗',
   offlineBanner: '離線模式 · 正在使用本地快取經文',
   installApp: '安裝應用程式',
   addToHome: '加入主畫面',
@@ -1155,15 +1133,6 @@ const ZH_TW_STRINGS: UiStrings = {
     Puck: '明亮男高音',
     Charon: '渾厚男低音',
     Zephyr: '溫柔女高音',
-  },
-  artworkCaptions: {
-    ...OT_SVG_CAPTIONS_ZH_TW,
-    ...OT_CAPTIONS_ZH_TW,
-    ...NT_CAPTIONS_ZH_TW,
-    genesis_1: '古典油畫研經圖版 — 深淵上的第一道光（創世記 1）',
-    psalm_23: '古典油畫研經圖版 — 可安歇的水邊青草地（詩篇 23）',
-    '1corinthians_13': '古典油畫研經圖版 — 聖所油燈與橄欖枝（哥林多前書 13）',
-    john_3: '古典油畫研經圖版 — 夜色庭院中的燈火（約翰福音 3）',
   },
   howItWorks: {
     title: '聖經之音如何 100% 離線運作',
@@ -1620,6 +1589,7 @@ const ZH_CN_STRINGS: UiStrings = {
   emptyHistory: '浏览过的章节将会保存在浏览器 IndexedDB 本地数据库中，完全离线私密保存。',
   clearHistoryAria: '清除阅读记录',
   closeHistoryAria: '关闭研经抽屉',
+  closeDialogAria: '关闭窗口',
   offlineBanner: '离线模式 · 正在使用本地缓存经文',
   installApp: '安装应用',
   addToHome: '添加到主屏幕',
@@ -1633,15 +1603,6 @@ const ZH_CN_STRINGS: UiStrings = {
     Puck: '明亮男高音',
     Charon: '浑厚男低音',
     Zephyr: '温柔女高音',
-  },
-  artworkCaptions: {
-    ...OT_SVG_CAPTIONS_ZH_CN,
-    ...OT_CAPTIONS_ZH_CN,
-    ...NT_CAPTIONS_ZH_CN,
-    genesis_1: '古典油画研经图版 — 深渊上的第一道光（创世记 1）',
-    psalm_23: '古典油画研经图版 — 可安歇的水边青草地（诗篇 23）',
-    '1corinthians_13': '古典油画研经图版 — 圣所油灯与橄榄枝（哥林多前书 13）',
-    john_3: '古典油画研经图版 — 夜色庭院中的灯火（约翰福音 3）',
   },
   howItWorks: {
     title: '圣经之音如何 100% 离线运作',

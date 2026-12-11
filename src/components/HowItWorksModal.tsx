@@ -1,6 +1,7 @@
 import { BookOpen, Cpu, Globe2, HardDrive, Headphones, Keyboard, RefreshCw, Search, X } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { SupportedLang } from '../types/scripture';
 import { reloadLatestAppVersion } from '../utils/appRefresh';
 
@@ -12,6 +13,8 @@ interface HowItWorksModalProps {
 
 export function HowItWorksModal({ lang, isOpen, onClose }: HowItWorksModalProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useAccessibleDialog(isOpen, onClose, dialogRef);
   if (!isOpen) return null;
   const ui = getUiStrings(lang);
   const hw = ui.howItWorks;
@@ -35,6 +38,7 @@ export function HowItWorksModal({ lang, isOpen, onClose }: HowItWorksModalProps)
         aria-hidden="true"
       />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="how-it-works-title"
@@ -47,7 +51,7 @@ export function HowItWorksModal({ lang, isOpen, onClose }: HowItWorksModalProps)
           <button
             type="button"
             onClick={onClose}
-            aria-label={ui.iosGuide.gotIt}
+            aria-label={ui.closeDialogAria}
             className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
           >
             <X className="w-4 h-4" />

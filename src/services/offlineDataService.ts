@@ -34,6 +34,7 @@ import {
 } from './bibleDataService';
 import {
   convertChapterBundleToTraditional,
+  ensureChineseConverter,
   toSimplifiedChinese,
   toTraditionalChinese,
 } from '../utils/chineseConverter';
@@ -201,6 +202,7 @@ async function findMatchingCjkVerse(
   query: string,
   specificVerse?: number
 ): Promise<{ verse: number; text: string; exact: boolean } | null> {
+  await ensureChineseConverter(lang === 'zh' ? 'both' : 't2cn');
   const sourceLang: SupportedLang = lang === 'zh' ? 'zh-CN' : lang;
   const bookContent = await loadBookContent(bookSlug, sourceLang);
   const verses = bookContent?.chapters?.[String(chapter)]?.scripture?.verses;
@@ -437,6 +439,13 @@ export async function searchLocalCorpus(
   const trimmed = query.trim();
   if (!trimmed) return [];
 
+  const hasHan = /\p{Script=Han}/u.test(trimmed);
+  if (lang === 'zh') {
+    await ensureChineseConverter(hasHan ? 'both' : 'cn2t');
+  } else if (hasHan || lang === 'zh-CN') {
+    await ensureChineseConverter('t2cn');
+  }
+
   const scope: SearchScope = options.scope ?? 'all';
   const refMatch = parseBibleReferenceQuery(trimmed);
   const isCjkLang = lang === 'zh' || lang === 'zh-CN';
@@ -537,6 +546,9 @@ export async function loadChapterBundle(
         const bookContent = await loadBookContent(bookSlug, sourceLang);
         const chapterData = bookContent?.chapters?.[String(chapter)];
         if (chapterData?.scripture && chapterData?.devotional && chapterData?.lyrics) {
+          if (lang === 'zh') {
+            await ensureChineseConverter('cn2t');
+          }
           const loadedBundle: LoadedChapterBundle =
             lang === 'zh'
               ? convertChapterBundleToTraditional({ ...chapterData, artwork }, bookName)
@@ -668,6 +680,9 @@ export async function precacheBookChapters(
   let cachedCount = 0;
 
   if (bookContent) {
+    if (lang === 'zh') {
+      await ensureChineseConverter('cn2t');
+    }
     await cacheFetchUrl(
       withDataVersion(`/data/content/${encodeURIComponent(contentLang)}/${encodeURIComponent(bookSlug)}.json`),
       'scripture-data-cache'
@@ -736,6 +751,9 @@ export async function loadCompleteBookForExport(
   const bookContent = await loadBookContent(bookSlug, contentLang);
 
   if (bookContent && bookContent.chapters) {
+    if (lang === 'zh') {
+      await ensureChineseConverter('cn2t');
+    }
     const traditionalBookName = bookMeta ? getBookName(bookMeta, 'zh') : bookSlug;
     const chapters: ChapterScripture[] = [];
     for (let ch = 1; ch <= totalChapters; ch++) {

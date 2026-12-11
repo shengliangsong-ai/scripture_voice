@@ -39,6 +39,7 @@ import {
   pickNaturalOsVoice,
   prepareSpeechSynthesisForGesture,
 } from '../utils/speechVoices';
+import { useArtworkCaptions } from '../utils/artworkCaptions';
 import {
   buildPlainTextPassage,
   copyRichPassageToClipboard,
@@ -119,6 +120,7 @@ export function PassageReader({
 }: PassageReaderProps) {
   const { scripture, devotional, lyrics, artwork } = bundle;
   const ui = getUiStrings(scripture.lang);
+  const artworkCaptions = useArtworkCaptions(scripture.lang);
   const artworkKey = `${scripture.bookSlug}_${scripture.chapter}`;
   const videoAsset = getChapterVideo(scripture.bookSlug, scripture.chapter);
 
@@ -167,7 +169,7 @@ export function PassageReader({
     [scripture.bookSlug, scripture.chapter, highlightVerse, scripture.lang]
   );
   const localizedCaption =
-    ui.artworkCaptions[artworkKey] ?? `${ui.offlinePlateLabel} · ${reference}`;
+    artworkCaptions[artworkKey] ?? `${ui.offlinePlateLabel} · ${reference}`;
   const activeDevotional =
     devotional.variants[String(devotionalLength)] ??
     devotional.variants['5'] ??

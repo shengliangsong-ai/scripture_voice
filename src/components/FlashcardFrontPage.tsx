@@ -27,6 +27,7 @@ import {
   getLanguageOption,
 } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import { LoadedChapterBundle, loadChapterBundle } from '../services/offlineDataService';
 import { SupportedLang, VerseBookmark } from '../types/scripture';
 import {
@@ -207,6 +208,8 @@ export function FlashcardFrontPage({
   const [shuffleSeed, setShuffleSeed] = useState<number>(1);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState<boolean>(false);
+  const filterDialogRef = useRef<HTMLDivElement | null>(null);
+  useAccessibleDialog(isFilterSheetOpen, () => setIsFilterSheetOpen(false), filterDialogRef);
   const [failedArtKeys, setFailedArtKeys] = useState<Record<string, boolean>>({});
   const [showCaptions, setShowCaptions] = useState<boolean>(true);
   const [loadedBundles, setLoadedBundles] = useState<Record<string, LoadedChapterBundle>>({});
@@ -986,7 +989,7 @@ export function FlashcardFrontPage({
   );
 
   return (
-    <div className="relative h-[calc(100dvh-3.5rem)] w-full overflow-hidden bg-[#100e0d] text-white select-none">
+    <div className="relative h-[calc(100dvh-5.75rem)] md:h-[calc(100dvh-3.5rem)] w-full overflow-hidden bg-[#100e0d] text-white select-none">
       {/* Top Bar Inside Shorts Viewport: Testament Quick Switch + Index + Language + Words Toggle */}
       <div className="pointer-events-none absolute top-3 left-3 right-3 sm:left-6 sm:right-6 z-20 flex flex-wrap items-center justify-between gap-1.5">
         <div className="pointer-events-auto flex items-center gap-1.5">
@@ -1503,6 +1506,7 @@ export function FlashcardFrontPage({
             aria-hidden="true"
           />
           <div
+            ref={filterDialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="shorts-filter-title"

@@ -1,13 +1,22 @@
 import { ArrowRight, CalendarCheck, Image as ImageIcon, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AudioPlayer } from './components/AudioPlayer';
-import { BibleBookView } from './components/BibleBookView';
 import { BibleSidebar } from './components/BibleSidebar';
-import { FlashcardFrontPage } from './components/FlashcardFrontPage';
 import { Header } from './components/Header';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { PassageReader } from './components/PassageReader';
 import { SearchBar } from './components/SearchBar';
+
+const AudioPlayer = lazy(() =>
+  import('./components/AudioPlayer').then((m) => ({ default: m.AudioPlayer }))
+);
+const BibleBookView = lazy(() =>
+  import('./components/BibleBookView').then((m) => ({ default: m.BibleBookView }))
+);
+const FlashcardFrontPage = lazy(() =>
+  import('./components/FlashcardFrontPage').then((m) => ({ default: m.FlashcardFrontPage }))
+);
+const PassageReader = lazy(() =>
+  import('./components/PassageReader').then((m) => ({ default: m.PassageReader }))
+);
 
 const ArtworkGalleryModal = lazy(() =>
   import('./components/ArtworkGalleryModal').then((m) => ({ default: m.ArtworkGalleryModal }))
@@ -75,6 +84,7 @@ import {
   syncUrlToFrontPage,
 } from './utils/deepLink';
 import { syncChapterSeoMeta } from './utils/seoMeta';
+import { mergeStudyBackup } from './utils/studyBackup';
 import {
   allocatePlayRequestId,
   findPositionForVerse,
@@ -1264,74 +1274,37 @@ export default function App() {
   };
 
   const handleImportStudyBackup = (jsonText: string): { ok: boolean; count: number } => {
-    try {
-      const parsed = JSON.parse(jsonText) as Partial<StudyBackupPayload>;
-      if (!parsed || parsed.version !== 1) return { ok: false, count: 0 };
+    const merged = mergeStudyBackup(jsonText, {
+      history,
+      bookmarks,
+      highlights,
+      notes,
+      readingPlans: readingPlanProgress,
+      streak,
+    });
+    if (!merged.ok) return { ok: false, count: 0 };
 
-      let restoredCount = 0;
-      if (Array.isArray(parsed.history)) {
-        const mergedHistory = [...parsed.history, ...history]
-          .filter((item, idx, arr) => item?.id && arr.findIndex((x) => x.id === item.id) === idx)
-          .slice(0, 50);
-        setHistory(mergedHistory);
-        void saveStudyKey('history', mergedHistory);
-        restoredCount += parsed.history.length;
-      }
-      if (Array.isArray(parsed.bookmarks)) {
-        const mergedBookmarks = [...parsed.bookmarks, ...bookmarks]
-          .filter((bm, idx, arr) => bm?.id && arr.findIndex((x) => x.id === bm.id) === idx)
-          .slice(0, 300);
-        persistBookmarks(mergedBookmarks);
-        restoredCount += parsed.bookmarks.length;
-      }
-      if (Array.isArray(parsed.highlights)) {
-        const mergedHighlights = [...parsed.highlights, ...highlights]
-          .filter((hl, idx, arr) => hl?.id && arr.findIndex((x) => x.id === hl.id) === idx)
-          .slice(0, 500);
-        persistHighlights(mergedHighlights);
-        restoredCount += parsed.highlights.length;
-      }
-      if (Array.isArray(parsed.notes)) {
-        const mergedNotes = [...parsed.notes, ...notes]
-          .filter((n, idx, arr) => n?.id && arr.findIndex((x) => x.id === n.id) === idx)
-          .slice(0, 1000);
-        persistNotes(mergedNotes);
-        restoredCount += parsed.notes.length;
-      }
-      if (parsed.readingPlans && Array.isArray(parsed.readingPlans.completedDayKeys)) {
-        const mergedKeys = Array.from(
-          new Set([
-            ...readingPlanProgress.completedDayKeys,
-            ...parsed.readingPlans.completedDayKeys.filter((k): k is string => typeof k === 'string'),
-          ])
-        );
-        persistReadingPlanProgress({
-          activePlanId: parsed.readingPlans.activePlanId ?? readingPlanProgress.activePlanId,
-          completedDayKeys: mergedKeys,
-          startedAt: parsed.readingPlans.startedAt ?? readingPlanProgress.startedAt,
-        });
-        restoredCount += parsed.readingPlans.completedDayKeys.length;
-      }
-      if (parsed.streak && typeof parsed.streak.longestStreak === 'number') {
-        const mergedDates = Array.from(
-          new Set([...streak.activeDates, ...(parsed.streak.activeDates ?? [])])
-        ).slice(-365);
-        const nextStreak: StudyStreakState = {
-          currentStreak: Math.max(streak.currentStreak, parsed.streak.currentStreak ?? 0),
-          longestStreak: Math.max(streak.longestStreak, parsed.streak.longestStreak ?? 0),
-          lastReadDate:
-            (parsed.streak.lastReadDate ?? '') > streak.lastReadDate
-              ? parsed.streak.lastReadDate!
-              : streak.lastReadDate,
-          activeDates: mergedDates,
-        };
-        setStreak(nextStreak);
-        void saveStudyKey('streak', nextStreak);
-      }
-      return { ok: true, count: restoredCount };
-    } catch {
-      return { ok: false, count: 0 };
+    if (merged.nextHistory) {
+      setHistory(merged.nextHistory);
+      void saveStudyKey('history', merged.nextHistory);
     }
+    if (merged.nextBookmarks) {
+      persistBookmarks(merged.nextBookmarks);
+    }
+    if (merged.nextHighlights) {
+      persistHighlights(merged.nextHighlights);
+    }
+    if (merged.nextNotes) {
+      persistNotes(merged.nextNotes);
+    }
+    if (merged.nextReadingPlans) {
+      persistReadingPlanProgress(merged.nextReadingPlans);
+    }
+    if (merged.nextStreak) {
+      setStreak(merged.nextStreak);
+      void saveStudyKey('streak', merged.nextStreak);
+    }
+    return { ok: true, count: merged.count };
   };
 
   const handleCacheBookOffline = async () => {
@@ -1528,109 +1501,125 @@ export default function App() {
 
         {viewMode === 'flashcards' ? (
           <main className="flex-1 min-w-0 overflow-hidden">
-            <FlashcardFrontPage
-              lang={lang}
-              chineseScript={chineseScript}
-              availableLangs={availableLangs}
-              onLangChange={setLang}
-              onToggleChineseScript={handleToggleChineseScript}
-              onTogglePrimaryLang={handleTogglePrimaryLanguage}
-              isBilingual={isBilingual}
-              onToggleBilingual={() => setIsBilingual((v) => !v)}
-              isDarkMode={isDarkMode}
-              onToggleDarkMode={() => setIsDarkMode((v) => !v)}
-              activeOsVoice={activeOsVoice}
-              selectedVoiceURI={selectedVoiceURI}
-              onVoiceURIChange={handleVoiceURIChange}
-              playbackRate={playbackRate}
-              bookmarks={bookmarks}
-              isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
-              jumpRequest={flashcardJumpRequest}
-              isIndexOpen={isDesktopSidebarOpen || isMobileSidebarOpen}
-              onToggleIndex={handleToggleIndexFromFlashcards}
-              onOpenIndex={handleOpenIndexFromFlashcards}
-              onActiveCardChange={handleActiveFlashcardChange}
-              onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
-              onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse, 'reader')}
-            />
+            <Suspense
+              fallback={
+                <div className="h-[calc(100dvh-5.75rem)] md:h-[calc(100dvh-3.5rem)] flex items-center justify-center bg-[#100e0d] text-sm text-white/75">
+                  {ui.loadingArchive}
+                </div>
+              }
+            >
+              <FlashcardFrontPage
+                lang={lang}
+                chineseScript={chineseScript}
+                availableLangs={availableLangs}
+                onLangChange={setLang}
+                onToggleChineseScript={handleToggleChineseScript}
+                onTogglePrimaryLang={handleTogglePrimaryLanguage}
+                isBilingual={isBilingual}
+                onToggleBilingual={() => setIsBilingual((v) => !v)}
+                isDarkMode={isDarkMode}
+                onToggleDarkMode={() => setIsDarkMode((v) => !v)}
+                activeOsVoice={activeOsVoice}
+                selectedVoiceURI={selectedVoiceURI}
+                onVoiceURIChange={handleVoiceURIChange}
+                playbackRate={playbackRate}
+                bookmarks={bookmarks}
+                isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
+                jumpRequest={flashcardJumpRequest}
+                isIndexOpen={isDesktopSidebarOpen || isMobileSidebarOpen}
+                onToggleIndex={handleToggleIndexFromFlashcards}
+                onOpenIndex={handleOpenIndexFromFlashcards}
+                onActiveCardChange={handleActiveFlashcardChange}
+                onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
+                onOpenChapter={(slug, ch, verse) => navigateToChapter(slug, ch, verse, 'reader')}
+              />
+            </Suspense>
           </main>
         ) : viewMode === 'book' ? (
           <main className={`flex-1 min-w-0 ${activeAudio ? 'pb-24' : ''}`}>
-            <BibleBookView
-              bundle={bundle}
-              secondaryBundle={secondaryBundle}
-              lang={lang}
-              chineseScript={chineseScript}
-              isBilingual={isBilingual}
-              onToggleBilingual={() => setIsBilingual((v) => !v)}
-              onTogglePrimaryLang={handleTogglePrimaryLanguage}
-              onToggleChineseScript={handleToggleChineseScript}
-              activeBookSlug={activeBookSlug}
-              activeChapter={activeChapter}
-              highlightVerse={highlightVerse}
-              fontSize={fontSize}
-              onFontSizeChange={setFontSize}
-              isDarkMode={isDarkMode}
-              onToggleDarkMode={() => setIsDarkMode((v) => !v)}
-              bookmarkedVerses={activeBookmarkedVerses}
-              onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
-              onToggleBookmarkVerse={handleToggleBookmarkVerse}
-              verseHighlights={activeVerseHighlights}
-              onSetVerseHighlight={handleSetVerseHighlight}
-              verseNotes={activeVerseNotes}
-              onSaveVerseNote={handleSaveVerseNote}
-              onDeleteVerseNote={handleDeleteVerseNote}
-              activeSpokenVerse={spokenVerse}
-              isAudioPlaying={Boolean(activeAudio) && isAudioPlaying}
-              isAudioActive={Boolean(activeAudio)}
-              onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
-              onTogglePlayAudio={() =>
-                window.dispatchEvent(new CustomEvent('scripture-voice:toggle-play'))
+            <Suspense
+              fallback={
+                <div className="min-h-[70vh] flex items-center justify-center text-sm text-bible-600 dark:text-[#b8a597]">
+                  {ui.loadingArchive}
+                </div>
               }
-              onSelectChapter={(slug, ch) => {
-                setBookResumeNotice(null);
-                navigateToChapter(slug, ch, undefined, 'book');
-              }}
-              onJumpToPassage={(slug, ch, verse) => {
-                setBookResumeNotice(null);
-                navigateToChapter(slug, ch, verse, 'book');
-              }}
-              initialBookPage={bookTargetPage}
-              bookResumeNotice={bookResumeNotice}
-              onDismissBookResumeNotice={() => setBookResumeNotice(null)}
-              resumeCandidate={resumeCandidate}
-              onResumeSession={(target) => {
-                setResumeCandidate(null);
-                setBookResumeNotice(null);
-                setLang(target.lang);
-                if (typeof target.bookPage === 'number' && target.bookPage > 0) {
-                  setBookTargetPage({
-                    bookSlug: target.bookSlug,
-                    chapter: target.chapter,
-                    page: target.bookPage,
-                    nonce: Date.now(),
-                  });
+            >
+              <BibleBookView
+                bundle={bundle}
+                secondaryBundle={secondaryBundle}
+                lang={lang}
+                chineseScript={chineseScript}
+                isBilingual={isBilingual}
+                onToggleBilingual={() => setIsBilingual((v) => !v)}
+                onTogglePrimaryLang={handleTogglePrimaryLanguage}
+                onToggleChineseScript={handleToggleChineseScript}
+                activeBookSlug={activeBookSlug}
+                activeChapter={activeChapter}
+                highlightVerse={highlightVerse}
+                fontSize={fontSize}
+                onFontSizeChange={setFontSize}
+                isDarkMode={isDarkMode}
+                onToggleDarkMode={() => setIsDarkMode((v) => !v)}
+                bookmarkedVerses={activeBookmarkedVerses}
+                onToggleChapterBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
+                onToggleBookmarkVerse={handleToggleBookmarkVerse}
+                verseHighlights={activeVerseHighlights}
+                onSetVerseHighlight={handleSetVerseHighlight}
+                verseNotes={activeVerseNotes}
+                onSaveVerseNote={handleSaveVerseNote}
+                onDeleteVerseNote={handleDeleteVerseNote}
+                activeSpokenVerse={spokenVerse}
+                isAudioPlaying={Boolean(activeAudio) && isAudioPlaying}
+                isAudioActive={Boolean(activeAudio)}
+                onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
+                onTogglePlayAudio={() =>
+                  window.dispatchEvent(new CustomEvent('scripture-voice:toggle-play'))
                 }
-                navigateToChapter(target.bookSlug, target.chapter, target.verse, 'book');
-              }}
-              onDismissResumeCandidate={() => setResumeCandidate(null)}
-              onBookPageChange={handleBookPageChange}
-              osVoices={matchingOsVoices.length > 0 ? matchingOsVoices : allOsVoices}
-              selectedVoiceURI={selectedVoiceURI}
-              autoVoiceName={autoOsVoice?.name}
-              onVoiceURIChange={handleVoiceURIChange}
-              onOpenFlashcards={openFlashcardsFrontPage}
-              onOpenStudyReader={openReaderView}
-              onOpenIndex={handleOpenIndexFromFlashcards}
-              onOpenGallery={() => setIsGalleryOpen(true)}
-              onOpenReadingPlans={() => setIsReadingPlansOpen(true)}
-              onOpenHistory={() => {
-                setStudyLibraryTab(bookmarks.length > 0 && history.length === 0 ? 'bookmarks' : 'history');
-                setIsHistoryOpen(true);
-              }}
-              libraryCount={bookmarks.length + notes.length}
-              isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
-            />
+                onSelectChapter={(slug, ch) => {
+                  setBookResumeNotice(null);
+                  navigateToChapter(slug, ch, undefined, 'book');
+                }}
+                onJumpToPassage={(slug, ch, verse) => {
+                  setBookResumeNotice(null);
+                  navigateToChapter(slug, ch, verse, 'book');
+                }}
+                initialBookPage={bookTargetPage}
+                bookResumeNotice={bookResumeNotice}
+                onDismissBookResumeNotice={() => setBookResumeNotice(null)}
+                resumeCandidate={resumeCandidate}
+                onResumeSession={(target) => {
+                  setResumeCandidate(null);
+                  setBookResumeNotice(null);
+                  setLang(target.lang);
+                  if (typeof target.bookPage === 'number' && target.bookPage > 0) {
+                    setBookTargetPage({
+                      bookSlug: target.bookSlug,
+                      chapter: target.chapter,
+                      page: target.bookPage,
+                      nonce: Date.now(),
+                    });
+                  }
+                  navigateToChapter(target.bookSlug, target.chapter, target.verse, 'book');
+                }}
+                onDismissResumeCandidate={() => setResumeCandidate(null)}
+                onBookPageChange={handleBookPageChange}
+                osVoices={matchingOsVoices.length > 0 ? matchingOsVoices : allOsVoices}
+                selectedVoiceURI={selectedVoiceURI}
+                autoVoiceName={autoOsVoice?.name}
+                onVoiceURIChange={handleVoiceURIChange}
+                onOpenFlashcards={openFlashcardsFrontPage}
+                onOpenStudyReader={openReaderView}
+                onOpenIndex={handleOpenIndexFromFlashcards}
+                onOpenGallery={() => setIsGalleryOpen(true)}
+                onOpenReadingPlans={() => setIsReadingPlansOpen(true)}
+                onOpenHistory={() => {
+                  setStudyLibraryTab(bookmarks.length > 0 && history.length === 0 ? 'bookmarks' : 'history');
+                  setIsHistoryOpen(true);
+                }}
+                libraryCount={bookmarks.length + notes.length}
+                isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
+              />
+            </Suspense>
           </main>
         ) : (
           <main
@@ -1764,35 +1753,43 @@ export default function App() {
                     </button>
                   </div>
                 ) : bundle && bundle.scripture.bookSlug === activeBookSlug ? (
-                  <PassageReader
-                    bundle={bundle}
-                    secondaryBundle={secondaryBundle}
-                    chineseScript={chineseScript}
-                    isBilingual={isBilingual}
-                    onToggleBilingual={() => setIsBilingual((v) => !v)}
-                    isLoading={isLoading}
-                    devotionalLength={devotionalLength}
-                    voice={activeVoiceLabel}
-                    highlightVerse={highlightVerse}
-                    activeSpokenVerse={spokenVerse}
-                    isPodcastPlaying={Boolean(activeAudio) && isAudioPlaying}
-                    selectedVoiceURI={selectedVoiceURI}
-                    playbackRate={playbackRate}
-                    fontSize={fontSize}
-                    onFontSizeChange={setFontSize}
-                    bookmarkedVerses={activeBookmarkedVerses}
-                    onToggleBookmarkVerse={handleToggleBookmarkVerse}
-                    verseHighlights={activeVerseHighlights}
-                    onSetVerseHighlight={handleSetVerseHighlight}
-                    verseNotes={activeVerseNotes}
-                    onSaveVerseNote={handleSaveVerseNote}
-                    onDeleteVerseNote={handleDeleteVerseNote}
-                    onCacheBookOffline={handleCacheBookOffline}
-                    isCachingBook={isCachingBook}
-                    onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
-                    onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
-                    onPlayLyrics={() => void handlePlayLyrics()}
-                  />
+                  <Suspense
+                    fallback={
+                      <div className="bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl p-12 text-center text-sm text-bible-500 dark:text-[#9c897c]">
+                        {ui.loadingArchive}
+                      </div>
+                    }
+                  >
+                    <PassageReader
+                      bundle={bundle}
+                      secondaryBundle={secondaryBundle}
+                      chineseScript={chineseScript}
+                      isBilingual={isBilingual}
+                      onToggleBilingual={() => setIsBilingual((v) => !v)}
+                      isLoading={isLoading}
+                      devotionalLength={devotionalLength}
+                      voice={activeVoiceLabel}
+                      highlightVerse={highlightVerse}
+                      activeSpokenVerse={spokenVerse}
+                      isPodcastPlaying={Boolean(activeAudio) && isAudioPlaying}
+                      selectedVoiceURI={selectedVoiceURI}
+                      playbackRate={playbackRate}
+                      fontSize={fontSize}
+                      onFontSizeChange={setFontSize}
+                      bookmarkedVerses={activeBookmarkedVerses}
+                      onToggleBookmarkVerse={handleToggleBookmarkVerse}
+                      verseHighlights={activeVerseHighlights}
+                      onSetVerseHighlight={handleSetVerseHighlight}
+                      verseNotes={activeVerseNotes}
+                      onSaveVerseNote={handleSaveVerseNote}
+                      onDeleteVerseNote={handleDeleteVerseNote}
+                      onCacheBookOffline={handleCacheBookOffline}
+                      isCachingBook={isCachingBook}
+                      onNavigateChapter={(slug, ch) => navigateToChapter(slug, ch)}
+                      onPlayPodcast={(startVerse) => void handlePlayPodcast(startVerse)}
+                      onPlayLyrics={() => void handlePlayLyrics()}
+                    />
+                  </Suspense>
                 ) : (
                   <div className="bg-white dark:bg-[#1c1917] border border-bible-200 dark:border-[#362e29] rounded-xl p-12 text-center text-sm text-bible-500 dark:text-[#9c897c]">
                     {ui.loadingBookLabel(

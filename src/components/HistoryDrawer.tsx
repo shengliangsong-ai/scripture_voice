@@ -10,9 +10,10 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import { getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
 import {
   ReadingHistoryItem,
   StudyDrawerTab,
@@ -82,17 +83,9 @@ export function HistoryDrawer({
   const [filterQuery, setFilterQuery] = useState('');
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  useAccessibleDialog(isOpen, onClose, drawerRef);
 
   const normalizedFilter = filterQuery.trim().toLowerCase();
 
@@ -176,6 +169,9 @@ export function HistoryDrawer({
         aria-hidden="true"
       />
       <aside
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
         aria-label={ui.historyTitle}
         className="relative z-10 w-84 sm:w-[410px] max-w-[94vw] h-full bg-white dark:bg-[#1c1917] border-l border-bible-200 dark:border-[#362e29] shadow-xl flex flex-col"
       >

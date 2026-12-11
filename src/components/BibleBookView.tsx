@@ -54,6 +54,8 @@ import {
   VerseHighlight,
   VerseNote,
 } from '../types/scripture';
+import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
+import { useArtworkCaptions } from '../utils/artworkCaptions';
 import { OS_AUTO_VOICE_ID, isAutoOsVoice } from '../utils/speechVoices';
 import { SearchBar } from './SearchBar';
 
@@ -350,6 +352,7 @@ export function BibleBookView({
   isModalOpen = false,
 }: BibleBookViewProps) {
   const ui = getUiStrings(lang);
+  const artworkCaptions = useArtworkCaptions(lang);
   const storedPrefs = useMemo(() => readBookPrefs(), []);
 
   const [paperTheme, setPaperTheme] = useState<BookPaperTheme>(() => {
@@ -401,7 +404,17 @@ export function BibleBookView({
   // Measurement state
   const bookRootRef = useRef<HTMLDivElement | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
+  const searchDialogRef = useRef<HTMLDivElement | null>(null);
+  const noteDialogRef = useRef<HTMLDivElement | null>(null);
   const enteredNativeFsRef = useRef<boolean>(false);
+
+  useAccessibleDialog(isSearchOpen, () => setIsSearchOpen(false), searchDialogRef);
+  useAccessibleDialog(
+    Boolean(editingNoteVerse),
+    () => setEditingNoteVerse(null),
+    noteDialogRef,
+    { autoFocus: false }
+  );
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageSlotRef = useRef<HTMLDivElement | null>(null);
   const measurerRef = useRef<HTMLDivElement | null>(null);
@@ -1213,7 +1226,7 @@ export function BibleBookView({
         ? `${bNextBook ? getBookName(bNextBook, lang) : bNext.bookSlug} ${bNext.chapter}`
         : undefined;
       const bArtKey = `${targetBundle.scripture.bookSlug}_${targetBundle.scripture.chapter}`;
-      const bCaption = ui.artworkCaptions[bArtKey] ?? `${ui.offlinePlateLabel} · ${bRef}`;
+      const bCaption = artworkCaptions[bArtKey] ?? `${ui.offlinePlateLabel} · ${bRef}`;
       const bIsCurrentChapter =
         targetBundle.scripture.bookSlug === activeBookSlug &&
         targetBundle.scripture.chapter === activeChapter;
@@ -2744,6 +2757,7 @@ export function BibleBookView({
           onClick={() => setIsSearchOpen(false)}
         >
           <div
+            ref={searchDialogRef}
             className="w-full max-w-2xl bg-[#fbf8f3] dark:bg-[#1b1714] border border-bible-200 dark:border-[#3c332d] rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
@@ -2786,6 +2800,7 @@ export function BibleBookView({
           onClick={() => setEditingNoteVerse(null)}
         >
           <div
+            ref={noteDialogRef}
             className={`w-full max-w-md rounded-2xl border ${theme.hairline} ${theme.pageBg} shadow-2xl p-5 space-y-3.5`}
             onClick={(e) => e.stopPropagation()}
           >
