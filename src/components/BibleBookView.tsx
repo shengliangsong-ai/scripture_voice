@@ -60,7 +60,22 @@ import {
   findFittingPrefixLength,
   getTextSplitBoundaries,
 } from '../utils/bookPagination';
-import { OS_AUTO_VOICE_ID, isAutoOsVoice } from '../utils/speechVoices';
+import {
+  OS_AUTO_VOICE_ID,
+  isAutoOsVoice,
+  isIosDevice,
+  isStandalonePwa,
+} from '../utils/speechVoices';
+import {
+  EXIT_REVEAL_CLICK_GUARD_MS,
+  canAttemptFullscreenToggle,
+  canRequestElementFullscreen,
+  exitDocumentFullscreen,
+  getFullscreenElement,
+  requestElementFullscreen,
+  shouldSyncNativeFullscreenExit,
+  shouldUseNativeFullscreen,
+} from '../utils/fullscreenState';
 import { SearchBar } from './SearchBar';
 
 export type BookPaperTheme = 'parchment' | 'linen' | 'night';
@@ -422,6 +437,13 @@ export function BibleBookView({
   const searchDialogRef = useRef<HTMLDivElement | null>(null);
   const noteDialogRef = useRef<HTMLDivElement | null>(null);
   const enteredNativeFsRef = useRef<boolean>(false);
+  const isFullScreenRef = useRef<boolean>(isFullScreen);
+  isFullScreenRef.current = isFullScreen;
+  const fsTransitionInFlightRef = useRef<boolean>(false);
+  const fsTransitionTimerRef = useRef<number | null>(null);
+  const lastFsToggleAtRef = useRef<number>(0);
+  const fsExitRevealedAtRef = useRef<number>(0);
+  const isMountedRef = useRef<boolean>(true);
   const fsHideTimerRef = useRef<number | null>(null);
 
   useAccessibleDialog(isSearchOpen, () => setIsSearchOpen(false), searchDialogRef);
@@ -497,16 +519,29 @@ export function BibleBookView({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    let rafId = 0;
+    const syncViewport = () => {
+      rafId = 0;
+      const nextW = window.innerWidth;
+      const nextH = window.visualViewport?.height
+        ? Math.round(window.visualViewport.height)
+        : window.innerHeight;
+      setViewportWidth((prev) => (prev === nextW ? prev : nextW));
+      setViewportHeight((prev) => (prev === nextH ? prev : nextH));
+    };
     const onResize = () => {
-      setViewportWidth(window.innerWidth);
-      setViewportHeight(window.innerHeight);
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(syncViewport);
     };
     window.addEventListener('resize', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onMq = () => setPrefersReducedMotion(mq.matches);
     mq.addEventListener?.('change', onMq);
     return () => {
+      if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
       mq.removeEventListener?.('change', onMq);
     };
   }, []);
@@ -515,17 +550,70 @@ export function BibleBookView({
   const isSpread = canShowSpread && preferSpread;
   const stepSize = isSpread ? 2 : 1;
 
-  // Sync if user exits native browser fullscreen via Esc/browser controls
+  // Sync if user exits native desktop fullscreen via Esc/browser controls without fighting transitions
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const onFullscreenChange = () => {
-      if (enteredNativeFsRef.current && !document.fullscreenElement) {
+      if (
+        shouldSyncNativeFullscreenExit({
+          currentIsFullScreen: isFullScreenRef.current,
+          enteredNativeFs: enteredNativeFsRef.current,
+          hasFullscreenElement: Boolean(getFullscreenElement(document)),
+          inFlight: fsTransitionInFlightRef.current,
+        })
+      ) {
         enteredNativeFsRef.current = false;
+        setFsExitVisible(false);
         setIsFullScreen(false);
       }
     };
+    const onFullscreenError = () => {
+      if (fsTransitionTimerRef.current !== null) {
+        window.clearTimeout(fsTransitionTimerRef.current);
+        fsTransitionTimerRef.current = null;
+      }
+      fsTransitionInFlightRef.current = false;
+      enteredNativeFsRef.current = false;
+    };
     document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+    document.addEventListener('fullscreenerror', onFullscreenError);
+    document.addEventListener('webkitfullscreenerror', onFullscreenError);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
+      document.removeEventListener('fullscreenerror', onFullscreenError);
+      document.removeEventListener('webkitfullscreenerror', onFullscreenError);
+    };
+  }, []);
+
+  // Lock background document scrolling while full-screen overlay is active on iOS / mobile
+  useEffect(() => {
+    if (!isFullScreen || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'contain';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.overscrollBehavior = prevOverscroll;
+    };
+  }, [isFullScreen]);
+
+  // Clean up native fullscreen and transition timers if BibleBookView unmounts while active
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (fsTransitionTimerRef.current !== null) {
+        window.clearTimeout(fsTransitionTimerRef.current);
+        fsTransitionTimerRef.current = null;
+      }
+      if (enteredNativeFsRef.current && typeof document !== 'undefined') {
+        enteredNativeFsRef.current = false;
+        void exitDocumentFullscreen(document);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -538,6 +626,8 @@ export function BibleBookView({
   }, [isSearchOpen]);
 
   const revealFsExit = useCallback(() => {
+    fsExitRevealedAtRef.current =
+      typeof performance !== 'undefined' ? performance.now() : Date.now();
     setFsExitVisible(true);
     if (fsHideTimerRef.current !== null) {
       window.clearTimeout(fsHideTimerRef.current);
@@ -564,31 +654,100 @@ export function BibleBookView({
     };
   }, [isFullScreen]);
 
-  const toggleFullScreen = useCallback(() => {
-    setIsFullScreen((prev) => {
-      const next = !prev;
-      setFsExitVisible(false);
-      if (next) {
-        const el = bookRootRef.current;
-        if (el?.requestFullscreen) {
-          void el
-            .requestFullscreen()
-            .then(() => {
-              enteredNativeFsRef.current = true;
-            })
-            .catch(() => {
-              enteredNativeFsRef.current = false;
-            });
-        }
-      } else {
-        enteredNativeFsRef.current = false;
-        if (typeof document !== 'undefined' && document.fullscreenElement) {
-          void document.exitFullscreen?.().catch(() => {});
-        }
-      }
-      return next;
+  const setFullScreenMode = useCallback((next: boolean) => {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (
+      !canAttemptFullscreenToggle({
+        now,
+        lastToggleAt: lastFsToggleAtRef.current,
+        inFlight: fsTransitionInFlightRef.current,
+      })
+    ) {
+      return;
+    }
+    if (next === isFullScreenRef.current) {
+      return;
+    }
+
+    lastFsToggleAtRef.current = now;
+    dragRef.current = null;
+    isFullScreenRef.current = next;
+    setFsExitVisible(false);
+    setIsFullScreen(next);
+
+    if (fsTransitionTimerRef.current !== null) {
+      window.clearTimeout(fsTransitionTimerRef.current);
+      fsTransitionTimerRef.current = null;
+    }
+
+    const rootEl = bookRootRef.current;
+    const allowNative = shouldUseNativeFullscreen({
+      isIos: isIosDevice(),
+      isStandalone: isStandalonePwa(),
+      hasNativeApi: canRequestElementFullscreen(rootEl),
     });
-  }, []);
+
+    if (next) {
+      const isTouchViewport =
+        isIosDevice() ||
+        (typeof window !== 'undefined' &&
+          window.matchMedia?.('(pointer: coarse)').matches === true);
+      if (isTouchViewport && typeof window !== 'undefined') {
+        window.setTimeout(() => {
+          if (isMountedRef.current && isFullScreenRef.current) {
+            revealFsExit();
+          }
+        }, 280);
+      }
+      if (!allowNative || !rootEl) {
+        enteredNativeFsRef.current = false;
+        return;
+      }
+      fsTransitionInFlightRef.current = true;
+      fsTransitionTimerRef.current = window.setTimeout(() => {
+        fsTransitionInFlightRef.current = false;
+        fsTransitionTimerRef.current = null;
+      }, 900);
+      void requestElementFullscreen(rootEl).then((ok) => {
+        if (fsTransitionTimerRef.current !== null) {
+          window.clearTimeout(fsTransitionTimerRef.current);
+          fsTransitionTimerRef.current = null;
+        }
+        fsTransitionInFlightRef.current = false;
+        if (!isMountedRef.current || !isFullScreenRef.current) {
+          enteredNativeFsRef.current = false;
+          if (ok && typeof document !== 'undefined') {
+            void exitDocumentFullscreen(document);
+          }
+          return;
+        }
+        enteredNativeFsRef.current = ok;
+      });
+    } else {
+      const hasNativeActive =
+        enteredNativeFsRef.current ||
+        (typeof document !== 'undefined' && Boolean(getFullscreenElement(document)));
+      enteredNativeFsRef.current = false;
+      if (hasNativeActive && typeof document !== 'undefined') {
+        fsTransitionInFlightRef.current = true;
+        fsTransitionTimerRef.current = window.setTimeout(() => {
+          fsTransitionInFlightRef.current = false;
+          fsTransitionTimerRef.current = null;
+        }, 900);
+        void exitDocumentFullscreen(document).finally(() => {
+          if (fsTransitionTimerRef.current !== null) {
+            window.clearTimeout(fsTransitionTimerRef.current);
+            fsTransitionTimerRef.current = null;
+          }
+          fsTransitionInFlightRef.current = false;
+        });
+      }
+    }
+  }, [revealFsExit]);
+
+  const toggleFullScreen = useCallback(() => {
+    setFullScreenMode(!isFullScreenRef.current);
+  }, [setFullScreenMode]);
 
   // Trigger repagination once custom web fonts (Cinzel / Merriweather / CJK fallback ranges) settle
   useEffect(() => {
@@ -650,14 +809,21 @@ export function BibleBookView({
     };
 
     updateSize();
-    const rafId =
+    let rafId =
       typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(updateSize) : 0;
     if (typeof ResizeObserver === 'undefined') {
       return () => {
         if (rafId) cancelAnimationFrame(rafId);
       };
     }
-    const ro = new ResizeObserver(updateSize);
+    const scheduleUpdate = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateSize();
+      });
+    };
+    const ro = new ResizeObserver(scheduleUpdate);
     if (bodyEl) ro.observe(bodyEl);
     if (outerEl && outerEl !== bodyEl) ro.observe(outerEl);
     return () => {
@@ -675,7 +841,6 @@ export function BibleBookView({
     fontSize,
     lang,
     chineseScript,
-    flipState,
   ]);
 
   // Close Views & Tools dropdown when clicking outside
@@ -693,10 +858,10 @@ export function BibleBookView({
   // Compute responsive book frame height optimized for iPad & desktop reading without scrolling
   const hasResumePill = Boolean(bookResumeNotice || resumeCandidate);
   const bookHeightPx = useMemo(() => {
-    const audioOffset = isAudioActive ? 80 : 0;
+    const audioOffset = isAudioActive ? 88 : 0;
     if (isFullScreen) {
-      const fsPad = viewportWidth >= 640 ? 16 : 12;
-      return Math.max(380, viewportHeight - fsPad - audioOffset);
+      const fsPad = viewportWidth >= 640 ? 20 : 16;
+      return Math.max(240, viewportHeight - fsPad - audioOffset);
     }
     const resumeOffset = hasResumePill ? 36 : 0;
     const chromeOffset =
@@ -1610,7 +1775,7 @@ export function BibleBookView({
     const stage = stageRef.current;
     if (!drag.startedFlip) {
       if (stage && Math.abs(e.clientX - drag.startX) < 10 && Math.abs(e.clientY - drag.startY) < 10) {
-        if (isFullScreen && e.clientY <= 48) {
+        if (isFullScreen && e.clientY <= 52) {
           revealFsExit();
           return;
         }
@@ -2391,8 +2556,10 @@ export function BibleBookView({
       }}
       className={`${
         isFullScreen
-          ? `fixed inset-0 z-[35] h-screen w-screen overflow-hidden px-1.5 sm:px-2.5 lg:px-3.5 py-1.5 sm:py-2 ${
-              isAudioActive ? 'pb-20 sm:pb-24' : ''
+          ? `fixed inset-0 z-[35] h-[100dvh] w-full overflow-hidden px-1.5 sm:px-2.5 lg:px-3.5 pt-[max(0.375rem,env(safe-area-inset-top))] ${
+              isAudioActive
+                ? 'pb-24 sm:pb-24'
+                : 'pb-[max(0.375rem,env(safe-area-inset-bottom))]'
             }`
           : 'min-h-[calc(100vh-56px)] px-3 sm:px-6 lg:px-10 py-3 sm:py-5'
       } ${theme.deskBg} transition-colors duration-200 flex flex-col justify-between select-none`}
@@ -2406,13 +2573,17 @@ export function BibleBookView({
       {isFullScreen && fsExitVisible && (
         <div
           data-no-flip="true"
-          className="fixed top-3 right-3 z-40 flex items-center gap-2"
+          className="fixed top-[max(0.75rem,env(safe-area-inset-top))] right-3 z-40 flex items-center gap-2"
         >
           <button
             type="button"
             onClick={() => {
+              const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+              if (now - fsExitRevealedAtRef.current < EXIT_REVEAL_CLICK_GUARD_MS) {
+                return;
+              }
               setFsExitVisible(false);
-              toggleFullScreen();
+              setFullScreenMode(false);
             }}
             aria-label={ui.bookView.exitFullScreenAria}
             className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#1d1713]/85 text-[#f6efe4] border border-amber-200/25 shadow-lg backdrop-blur-xs text-xs font-medium hover:bg-[#2c231d] cursor-pointer"
@@ -2434,7 +2605,7 @@ export function BibleBookView({
             type="button"
             onClick={() => {
               if (isFullScreen && viewportWidth >= 1024) {
-                toggleFullScreen();
+                setFullScreenMode(false);
               }
               onOpenIndex();
             }}
@@ -2706,7 +2877,7 @@ export function BibleBookView({
                     type="button"
                     onClick={() => {
                       setIsMoreMenuOpen(false);
-                      if (isFullScreen) toggleFullScreen();
+                      if (isFullScreen) setFullScreenMode(false);
                       onOpenStudyReader();
                     }}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
@@ -2718,7 +2889,7 @@ export function BibleBookView({
                     type="button"
                     onClick={() => {
                       setIsMoreMenuOpen(false);
-                      if (isFullScreen) toggleFullScreen();
+                      if (isFullScreen) setFullScreenMode(false);
                       onOpenFlashcards();
                     }}
                     className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-bible-50 dark:hover:bg-[#2b2420] text-left font-medium cursor-pointer"
@@ -2809,7 +2980,7 @@ export function BibleBookView({
 
           <button
             type="button"
-            onClick={toggleFullScreen}
+            onClick={() => setFullScreenMode(true)}
             aria-label={isFullScreen ? ui.bookView.exitFullScreenAria : ui.bookView.enterFullScreenAria}
             title={isFullScreen ? ui.bookView.exitFullScreenLabel : ui.bookView.enterFullScreenLabel}
             aria-pressed={isFullScreen}
@@ -2906,7 +3077,7 @@ export function BibleBookView({
       )}
 
       {/* Physical Bound Bible Stage (iPad-scale 2-page spread or 1-page volume) */}
-      <div className="flex-1 flex items-center justify-center my-auto">
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center my-auto">
         <div
           ref={stageRef}
           onPointerDown={handleStagePointerDown}
@@ -2914,7 +3085,10 @@ export function BibleBookView({
           onPointerUp={handleStagePointerUp}
           onPointerCancel={handleStagePointerUp}
           onPointerLeave={() => setCornerHoverSide(null)}
-          style={{ height: `${bookHeightPx}px` }}
+          style={{
+            height: `${bookHeightPx}px`,
+            maxHeight: isFullScreen ? '100%' : undefined,
+          }}
           className={`bible-book-scene relative w-full ${
             isSpread
               ? isFullScreen

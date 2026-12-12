@@ -24,6 +24,11 @@ import {
   splitTextForSpeech,
 } from '../src/utils/speechHandoff';
 import { findFittingPrefixLength, getTextSplitBoundaries } from '../src/utils/bookPagination';
+import {
+  canAttemptFullscreenToggle,
+  shouldSyncNativeFullscreenExit,
+  shouldUseNativeFullscreen,
+} from '../src/utils/fullscreenState';
 import { CurrentStudyState, mergeStudyBackup } from '../src/utils/studyBackup';
 
 test('parseBibleReferenceQuery resolves English, abbreviated, and CJK references', async () => {
@@ -321,4 +326,53 @@ test('continuous audiobook defaults autoNext to true unless explicitly disabled'
   assert.equal(resolveDefaultAutoNext(true), true);
   assert.equal(resolveDefaultAutoNext(false), false);
   assert.equal(getCachedChapterBundle('genesis', 1, 'en'), null);
+});
+
+test('fullscreen state avoids native WebKit loop on iOS/standalone PWA and guards rapid transitions', () => {
+  assert.equal(
+    shouldUseNativeFullscreen({ isIos: true, isStandalone: false, hasNativeApi: true }),
+    false
+  );
+  assert.equal(
+    shouldUseNativeFullscreen({ isIos: false, isStandalone: true, hasNativeApi: true }),
+    false
+  );
+  assert.equal(
+    shouldUseNativeFullscreen({ isIos: false, isStandalone: false, hasNativeApi: true }),
+    true
+  );
+
+  // Cooldown & in-flight transition lock prevent double-tap / ghost-click oscillation
+  assert.equal(
+    canAttemptFullscreenToggle({ now: 1200, lastToggleAt: 1000, inFlight: false }),
+    false
+  );
+  assert.equal(
+    canAttemptFullscreenToggle({ now: 1500, lastToggleAt: 1000, inFlight: true }),
+    false
+  );
+  assert.equal(
+    canAttemptFullscreenToggle({ now: 1500, lastToggleAt: 1000, inFlight: false }),
+    true
+  );
+
+  // Mid-transition fullscreenchange must not bounce state back to false
+  assert.equal(
+    shouldSyncNativeFullscreenExit({
+      currentIsFullScreen: true,
+      enteredNativeFs: true,
+      hasFullscreenElement: false,
+      inFlight: true,
+    }),
+    false
+  );
+  assert.equal(
+    shouldSyncNativeFullscreenExit({
+      currentIsFullScreen: true,
+      enteredNativeFs: true,
+      hasFullscreenElement: false,
+      inFlight: false,
+    }),
+    true
+  );
 });
