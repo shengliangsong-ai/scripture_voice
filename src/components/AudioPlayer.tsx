@@ -38,7 +38,11 @@ interface AudioPlayerProps {
   onAudioModeChange: (mode: 'full' | 'scripture') => void;
   autoNext: boolean;
   onAutoNextChange: (autoNext: boolean) => void;
-  onChapterFinishedNext?: () => void;
+  hasPrevChapter?: boolean;
+  hasNextChapter?: boolean;
+  onSkipPrevChapter?: () => void;
+  onSkipNextChapter?: () => void;
+  onChapterFinishedNext?: () => boolean | void;
   selectedVoiceURI?: string;
   onVoiceURIChange?: (voiceURI: string) => void;
   onClose: () => void;
@@ -81,6 +85,10 @@ export function AudioPlayer({
   onAudioModeChange,
   autoNext,
   onAutoNextChange,
+  hasPrevChapter = false,
+  hasNextChapter = false,
+  onSkipPrevChapter,
+  onSkipNextChapter,
   onChapterFinishedNext,
   selectedVoiceURI: propSelectedVoiceURI,
   onVoiceURIChange,
@@ -187,6 +195,14 @@ export function AudioPlayer({
   autoNextRef.current = autoNext;
   const sleepModeRef = useRef<SleepTimerMode>(sleepMode);
   sleepModeRef.current = sleepMode;
+  const hasPrevChapterRef = useRef(hasPrevChapter);
+  hasPrevChapterRef.current = hasPrevChapter;
+  const hasNextChapterRef = useRef(hasNextChapter);
+  hasNextChapterRef.current = hasNextChapter;
+  const onSkipPrevChapterRef = useRef(onSkipPrevChapter);
+  onSkipPrevChapterRef.current = onSkipPrevChapter;
+  const onSkipNextChapterRef = useRef(onSkipNextChapter);
+  onSkipNextChapterRef.current = onSkipNextChapter;
   const onChapterFinishedNextRef = useRef(onChapterFinishedNext);
   onChapterFinishedNextRef.current = onChapterFinishedNext;
   const queueItemsRef = useRef(queueItems);
@@ -232,7 +248,11 @@ export function AudioPlayer({
           setLineIndex(0);
           setSleepMode('off');
         } else if (autoNextRef.current && onChapterFinishedNextRef.current) {
-          onChapterFinishedNextRef.current();
+          const didAdvance = onChapterFinishedNextRef.current();
+          if (didAdvance === false) {
+            setIsPlaying(false);
+            setLineIndex(0);
+          }
         } else {
           setIsPlaying(false);
           setLineIndex(0);
@@ -349,9 +369,11 @@ export function AudioPlayer({
       currentVerseRef.current = undefined;
       setActiveIndex(0);
       setLineIndex(0);
-      setIsPlaying(true);
       setAudioError(null);
-      startQueueAt(0, 0, queueItems, flatIndexByPos, playRequestId);
+      if (isPlayingRef.current) {
+        setIsPlaying(true);
+        startQueueAt(0, 0, queueItems, flatIndexByPos, playRequestId);
+      }
       return;
     }
 
@@ -584,14 +606,34 @@ export function AudioPlayer({
       onClose();
     });
     ms.setActionHandler('previoustrack', () => {
-      const targetSeg = activeIndex > 0 ? activeIndex - 1 : 0;
-      cancelOngoingSpeech();
-      triggerSyncPositionPlayback(targetSeg, 0);
-      setActiveIndex(targetSeg);
-      setLineIndex(0);
-      setIsPlaying(true);
+      setAudioError(null);
+      if (activeIndex > 0) {
+        const targetSeg = activeIndex - 1;
+        cancelOngoingSpeech();
+        triggerSyncPositionPlayback(targetSeg, 0);
+        setActiveIndex(targetSeg);
+        setLineIndex(0);
+        setIsPlaying(true);
+      } else if (lineIndex > 2) {
+        cancelOngoingSpeech();
+        triggerSyncPositionPlayback(0, 0);
+        setActiveIndex(0);
+        setLineIndex(0);
+        setIsPlaying(true);
+      } else if (hasPrevChapterRef.current && onSkipPrevChapterRef.current) {
+        cancelOngoingSpeech();
+        setIsPlaying(true);
+        onSkipPrevChapterRef.current();
+      } else {
+        cancelOngoingSpeech();
+        triggerSyncPositionPlayback(0, 0);
+        setActiveIndex(0);
+        setLineIndex(0);
+        setIsPlaying(true);
+      }
     });
     ms.setActionHandler('nexttrack', () => {
+      setAudioError(null);
       if (activeIndex < segments.length - 1) {
         const targetSeg = activeIndex + 1;
         cancelOngoingSpeech();
@@ -599,6 +641,10 @@ export function AudioPlayer({
         setActiveIndex(targetSeg);
         setLineIndex(0);
         setIsPlaying(true);
+      } else if (hasNextChapterRef.current && onSkipNextChapterRef.current) {
+        cancelOngoingSpeech();
+        setIsPlaying(true);
+        onSkipNextChapterRef.current();
       }
     });
 
@@ -679,13 +725,32 @@ export function AudioPlayer({
   const handlePrevPart = () => {
     setAudioError(null);
     cancelOngoingSpeech();
-    const targetSeg = activeIndex > 0 ? activeIndex - 1 : 0;
-    if (activeSegment) {
-      triggerSyncPositionPlayback(targetSeg, 0);
+    if (activeIndex > 0) {
+      const targetSeg = activeIndex - 1;
+      if (activeSegment) {
+        triggerSyncPositionPlayback(targetSeg, 0);
+      }
+      setActiveIndex(targetSeg);
+      setLineIndex(0);
+      setIsPlaying(true);
+    } else if (lineIndex > 2) {
+      if (activeSegment) {
+        triggerSyncPositionPlayback(0, 0);
+      }
+      setActiveIndex(0);
+      setLineIndex(0);
+      setIsPlaying(true);
+    } else if (hasPrevChapter && onSkipPrevChapter) {
+      setIsPlaying(true);
+      onSkipPrevChapter();
+    } else {
+      if (activeSegment) {
+        triggerSyncPositionPlayback(0, 0);
+      }
+      setActiveIndex(0);
+      setLineIndex(0);
+      setIsPlaying(true);
     }
-    setActiveIndex(targetSeg);
-    setLineIndex(0);
-    setIsPlaying(true);
   };
 
   const handleNextPart = () => {
@@ -697,6 +762,9 @@ export function AudioPlayer({
       setActiveIndex(targetSeg);
       setLineIndex(0);
       setIsPlaying(true);
+    } else if (hasNextChapter && onSkipNextChapter) {
+      setIsPlaying(true);
+      onSkipNextChapter();
     }
   };
 
@@ -751,9 +819,9 @@ export function AudioPlayer({
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              disabled={activeIndex === 0 && lineIndex === 0}
+              disabled={activeIndex === 0 && lineIndex === 0 && !hasPrevChapter}
               onClick={handlePrevPart}
-              aria-label="Previous segment"
+              aria-label="Previous segment or chapter"
               className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] disabled:opacity-35 transition-colors"
             >
               <SkipBack className="w-4 h-4" />
@@ -774,9 +842,9 @@ export function AudioPlayer({
 
             <button
               type="button"
-              disabled={activeIndex >= segments.length - 1}
+              disabled={activeIndex >= segments.length - 1 && !hasNextChapter}
               onClick={handleNextPart}
-              aria-label="Next segment"
+              aria-label="Next segment or chapter"
               className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-700 dark:text-[#c7b5a8] hover:bg-bible-100 dark:hover:bg-[#2d2723] disabled:opacity-35 transition-colors"
             >
               <SkipForward className="w-4 h-4" />

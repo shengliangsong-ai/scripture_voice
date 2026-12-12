@@ -78,6 +78,7 @@ interface FlashcardFrontPageProps {
   selectedVoiceURI?: string;
   onVoiceURIChange?: (voiceURI: string) => void;
   playbackRate: number;
+  autoNext?: boolean;
   bookmarks: VerseBookmark[];
   isModalOpen: boolean;
   jumpRequest?: { bookSlug: string; chapter: number; nonce: number } | null;
@@ -139,6 +140,7 @@ export function FlashcardFrontPage({
   selectedVoiceURI = OS_AUTO_VOICE_ID,
   onVoiceURIChange,
   playbackRate,
+  autoNext = true,
   bookmarks,
   isModalOpen,
   jumpRequest = null,
@@ -215,6 +217,8 @@ export function FlashcardFrontPage({
   selectedVoiceURIRef.current = effectiveVoiceURI;
   const playbackRateRef = useRef<number>(playbackRate);
   playbackRateRef.current = playbackRate;
+  const autoNextRef = useRef<boolean>(autoNext);
+  autoNextRef.current = autoNext;
   const uiAudioUnavailableRef = useRef<(bcp47: string) => string>(ui.audioSynthUnavailable);
   uiAudioUnavailableRef.current = ui.audioSynthUnavailable;
 
@@ -563,6 +567,8 @@ export function FlashcardFrontPage({
     [deck.length]
   );
 
+  const playTargetCardRef = useRef<((card: ShortsCardItem) => void) | null>(null);
+
   const startCardSpeechQueue = useCallback(
     (
       chunks: ChapterSpeechChunk[],
@@ -615,6 +621,17 @@ export function FlashcardFrontPage({
             delete next[resumeKey];
             return next;
           });
+
+          if (autoNextRef.current) {
+            const currentIdx = deck.findIndex((c) => c.key === cardKey);
+            const nextCard = currentIdx >= 0 ? deck[currentIdx + 1] : undefined;
+            if (nextCard && playTargetCardRef.current) {
+              goToIndex(currentIdx + 1);
+              playTargetCardRef.current(nextCard);
+              return;
+            }
+          }
+
           setIsSpeaking(false);
           setSpeakingCardKey(null);
           setActiveSpokenVerse(undefined);
@@ -633,7 +650,7 @@ export function FlashcardFrontPage({
         cancelExisting,
       });
     },
-    [stopSpeech]
+    [deck, goToIndex, stopSpeech]
   );
 
   // Synchronous onClick entry point: starts inside iOS Safari / standalone PWA user gesture stack
@@ -850,6 +867,10 @@ export function FlashcardFrontPage({
     [activeCard, deck, isSpeaking, speakingCardKey, lang, startCardSpeechQueue, stopSpeech]
   );
 
+  playTargetCardRef.current = (nextCard: ShortsCardItem) => {
+    handleToggleAudio(nextCard);
+  };
+
   // Register Media Session lock-screen controls while a flashcard is speaking
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || !activeCard) {
@@ -887,17 +908,35 @@ export function FlashcardFrontPage({
     });
     ms.setActionHandler('pause', () => stopSpeech(true));
     ms.setActionHandler('stop', () => stopSpeech(false));
+    ms.setActionHandler('previoustrack', () => {
+      const idx = deck.findIndex((c) => c.key === activeCard.key);
+      if (idx > 0) {
+        const prevCard = deck[idx - 1];
+        goToIndex(idx - 1);
+        handleToggleAudio(prevCard);
+      }
+    });
+    ms.setActionHandler('nexttrack', () => {
+      const idx = deck.findIndex((c) => c.key === activeCard.key);
+      if (idx >= 0 && idx < deck.length - 1) {
+        const nextCard = deck[idx + 1];
+        goToIndex(idx + 1);
+        handleToggleAudio(nextCard);
+      }
+    });
 
     return () => {
       try {
         ms.setActionHandler('play', null);
         ms.setActionHandler('pause', null);
         ms.setActionHandler('stop', null);
+        ms.setActionHandler('previoustrack', null);
+        ms.setActionHandler('nexttrack', null);
       } catch {
         // Ignore cleanup errors
       }
     };
-  }, [isSpeaking, activeCard, lang, ui.appName, ui.flashcards.subtitle, handleToggleAudio, stopSpeech]);
+  }, [isSpeaking, activeCard, deck, goToIndex, lang, ui.appName, ui.flashcards.subtitle, handleToggleAudio, stopSpeech]);
 
   // Keyboard navigation for Shorts feed
   useEffect(() => {

@@ -112,6 +112,10 @@ export function findPositionForVerse(
   return { segIndex: 0, chunkIndex: 0 };
 }
 
+export function resolveDefaultAutoNext(storedAutoNext?: boolean): boolean {
+  return storedAutoNext ?? true;
+}
+
 export interface SpeechHandoffEntry {
   requestId: number;
   segIndex: number;

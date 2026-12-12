@@ -47,6 +47,7 @@ import {
   bibleDataService,
   clearContentCaches,
   getAvailableLanguagesFromManifest,
+  getCachedChapterBundle,
   hasAllBooksCachedForCurrentVersion,
   loadChapterBundle,
   precacheBookChapters,
@@ -88,6 +89,7 @@ import { mergeStudyBackup } from './utils/studyBackup';
 import {
   allocatePlayRequestId,
   findPositionForVerse,
+  resolveDefaultAutoNext,
   startSyncSpeechHandoff,
 } from './utils/speechHandoff';
 import {
@@ -249,7 +251,9 @@ export default function App() {
   const [audioMode, setAudioMode] = useState<'full' | 'scripture'>(() =>
     initialPrefs.audioMode === 'scripture' ? 'scripture' : 'full'
   );
-  const [autoNext, setAutoNext] = useState<boolean>(() => Boolean(initialPrefs.autoNext));
+  const [autoNext, setAutoNext] = useState<boolean>(() =>
+    resolveDefaultAutoNext(initialPrefs.autoNext)
+  );
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => initialPrefs.theme === 'dark');
   const { voices: allOsVoices } = useSpeechVoices();
   const [savedVoiceByLocale, setSavedVoiceByLocale] = useState<Record<string, string>>(() =>
@@ -583,6 +587,16 @@ export default function App() {
   );
 
   useEffect(() => {
+    const cached = getCachedChapterBundle(activeBookSlug, activeChapter, lang);
+    if (cached) {
+      setBundle(cached);
+      setIsLoading(false);
+      setLoadError(false);
+      setAudioNotice(null);
+      recordHistory(activeBookSlug, activeChapter, lang, highlightVerse);
+      return;
+    }
+
     let cancelled = false;
     setIsLoading(true);
     setLoadError(false);
@@ -611,13 +625,13 @@ export default function App() {
     };
   }, [activeBookSlug, activeChapter, lang, highlightVerse, reloadNonce, recordHistory]);
 
-  // Silently prefetch adjacent chapter artwork for instant page-turn transitions
+  // Silently prefetch adjacent chapter artwork and bundles for zero-gap audiobook & page transitions
   useEffect(() => {
-    const adjacent = [
-      getAdjacentChapter(activeBookSlug, activeChapter, 'next'),
-      getAdjacentChapter(activeBookSlug, activeChapter, 'prev'),
-    ];
-    for (const target of adjacent) {
+    const next1 = getAdjacentChapter(activeBookSlug, activeChapter, 'next');
+    const next2 = next1 ? getAdjacentChapter(next1.bookSlug, next1.chapter, 'next') : null;
+    const prev1 = getAdjacentChapter(activeBookSlug, activeChapter, 'prev');
+
+    for (const target of [next1, prev1]) {
       if (!target) continue;
       const art = getChapterArtwork(target.bookSlug, target.chapter);
       if (art?.url && !prefetchedArtUrlsRef.current.has(art.url)) {
@@ -626,8 +640,13 @@ export default function App() {
         img.decoding = 'async';
         img.src = art.url;
       }
+      void loadChapterBundle(target.bookSlug, target.chapter, lang).catch(() => undefined);
     }
-  }, [activeBookSlug, activeChapter]);
+
+    if (activeAudio && next2) {
+      void loadChapterBundle(next2.bookSlug, next2.chapter, lang).catch(() => undefined);
+    }
+  }, [activeBookSlug, activeChapter, lang, activeAudio]);
 
   // Idle-warm AudioPlayer chunk so iOS standalone Play taps mount synchronously without lag
   useEffect(() => {
@@ -995,11 +1014,118 @@ export default function App() {
     [lang, viewMode]
   );
 
-  const handleChapterFinishedNext = useCallback(() => {
-    const next = getAdjacentChapter(activeBookSlug, activeChapter, 'next');
-    if (!next) return;
-    navigateToChapter(next.bookSlug, next.chapter);
-  }, [activeBookSlug, activeChapter, navigateToChapter]);
+  const buildAudioPlaylistForBundle = useCallback(
+    (
+      loadedBundle: LoadedChapterBundle,
+      targetBookSlug: string,
+      targetChapter: number,
+      isLyricsMode: boolean
+    ): { chapterKey: string; title: string; segments: AudioSegment[] } => {
+      const uiStrings = getUiStrings(lang);
+      const langOpt = getLanguageOption(lang);
+      const bookMeta = getBookBySlug(targetBookSlug);
+      const ref = `${bookMeta ? getBookName(bookMeta, lang) : loadedBundle.scripture.bookName} ${targetChapter}`;
+      const voiceLabel = activeVoiceLabelRef.current;
+
+      if (isLyricsMode) {
+        const lyr = loadedBundle.lyrics;
+        const spokenLines = [lyr.title, ...lyr.verse1, ...lyr.chorus, ...lyr.verse2, ...lyr.bridge];
+        return {
+          chapterKey: `${targetBookSlug}_${targetChapter}_lyrics`,
+          title: `${ref} · ${uiStrings.lyricsModeLabel}`,
+          segments: [
+            {
+              part: 1,
+              totalParts: 1,
+              role: 'lyrics',
+              voice: voiceLabel,
+              label: uiStrings.lyricsReadingLabel(voiceLabel),
+              durationSec: Math.max(4, Math.round(spokenLines.join('').length / 10)),
+              bcp47: langOpt.bcp47,
+              lang,
+              spokenLines,
+            },
+          ],
+        };
+      }
+
+      return {
+        chapterKey: `${targetBookSlug}_${targetChapter}_podcast`,
+        title: `${ref} · ${uiStrings.podcastLabel}`,
+        segments: buildLiveSegments(loadedBundle, lang, voiceLabel, devotionalLength, audioMode),
+      };
+    },
+    [lang, devotionalLength, audioMode, buildLiveSegments]
+  );
+
+  const switchChapterForAudio = useCallback(
+    (direction: 'next' | 'prev'): boolean => {
+      const target = getAdjacentChapter(activeBookSlug, activeChapter, direction);
+      if (!target) return false;
+
+      if (activeAudio) {
+        const cachedNext = getCachedChapterBundle(target.bookSlug, target.chapter, lang);
+        if (cachedNext) {
+          const isLyricsMode =
+            activeAudio.segments.length === 1 && activeAudio.segments[0]?.role === 'lyrics';
+          const playlist = buildAudioPlaylistForBundle(
+            cachedNext,
+            target.bookSlug,
+            target.chapter,
+            isLyricsMode
+          );
+          const requestId = allocatePlayRequestId();
+          startSyncSpeechHandoff({
+            requestId,
+            segments: playlist.segments,
+            segIndex: 0,
+            chunkIndex: 0,
+            selectedVoiceURI,
+            playbackRate,
+            availableVoices: allOsVoices,
+          });
+          setBundle(cachedNext);
+          setActiveAudio({
+            chapterKey: playlist.chapterKey,
+            title: playlist.title,
+            segments: playlist.segments,
+            startVerse: undefined,
+            playRequestId: requestId,
+          });
+        }
+      }
+
+      navigateToChapter(target.bookSlug, target.chapter);
+      return true;
+    },
+    [
+      activeBookSlug,
+      activeChapter,
+      activeAudio,
+      lang,
+      buildAudioPlaylistForBundle,
+      selectedVoiceURI,
+      playbackRate,
+      allOsVoices,
+      navigateToChapter,
+    ]
+  );
+
+  const handleChapterFinishedNext = useCallback(
+    () => switchChapterForAudio('next'),
+    [switchChapterForAudio]
+  );
+
+  const handleSkipPrevChapter = useCallback(() => {
+    void switchChapterForAudio('prev');
+  }, [switchChapterForAudio]);
+
+  const handleSkipNextChapter = useCallback(() => {
+    void switchChapterForAudio('next');
+  }, [switchChapterForAudio]);
+
+  const hasPrevAdjacentChapter = Boolean(getAdjacentChapter(activeBookSlug, activeChapter, 'prev'));
+  const hasNextAdjacentChapter = Boolean(getAdjacentChapter(activeBookSlug, activeChapter, 'next'));
 
   const handlePlayPodcast = (startVerse?: number) => {
     setAudioNotice(null);
@@ -1561,6 +1687,7 @@ export default function App() {
                 selectedVoiceURI={selectedVoiceURI}
                 onVoiceURIChange={handleVoiceURIChange}
                 playbackRate={playbackRate}
+                autoNext={autoNext}
                 bookmarks={bookmarks}
                 isModalOpen={isHistoryOpen || isReadingPlansOpen || isHowItWorksOpen || isGalleryOpen}
                 jumpRequest={flashcardJumpRequest}
@@ -1860,6 +1987,10 @@ export default function App() {
             onAudioModeChange={setAudioMode}
             autoNext={autoNext}
             onAutoNextChange={setAutoNext}
+            hasPrevChapter={hasPrevAdjacentChapter}
+            hasNextChapter={hasNextAdjacentChapter}
+            onSkipPrevChapter={handleSkipPrevChapter}
+            onSkipNextChapter={handleSkipNextChapter}
             onChapterFinishedNext={handleChapterFinishedNext}
             selectedVoiceURI={selectedVoiceURI}
             onVoiceURIChange={handleVoiceURIChange}

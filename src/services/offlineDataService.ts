@@ -520,6 +520,35 @@ export async function searchLocalCorpus(
   return topCandidates.slice(0, 8);
 }
 
+export function getCachedChapterBundle(
+  bookSlug: string,
+  chapter: number,
+  lang: SupportedLang
+): LoadedChapterBundle | null {
+  const key = `${bookSlug}_${chapter}`;
+  const cacheKey = `${lang}:${key}`;
+  const cached = chapterBundleCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (lang !== 'zh') {
+    const bookContent = bookContentCache.get(`${lang}:${bookSlug}`);
+    const chapterData = bookContent?.chapters?.[String(chapter)];
+    if (chapterData?.scripture && chapterData?.devotional && chapterData?.lyrics) {
+      const artwork = getChapterArtwork(bookSlug, chapter);
+      const bundle: LoadedChapterBundle = {
+        scripture: chapterData.scripture,
+        devotional: chapterData.devotional,
+        lyrics: chapterData.lyrics,
+        artwork,
+      };
+      chapterBundleCache.set(cacheKey, bundle);
+      return bundle;
+    }
+  }
+
+  return null;
+}
+
 export async function loadChapterBundle(
   bookSlug: string,
   chapter: number,
@@ -527,7 +556,7 @@ export async function loadChapterBundle(
 ): Promise<LoadedChapterBundle> {
   const key = `${bookSlug}_${chapter}`;
   const cacheKey = `${lang}:${key}`;
-  const cached = chapterBundleCache.get(cacheKey);
+  const cached = getCachedChapterBundle(bookSlug, chapter, lang);
   if (cached) return cached;
 
   const existingInFlight = chapterBundleInFlight.get(cacheKey);

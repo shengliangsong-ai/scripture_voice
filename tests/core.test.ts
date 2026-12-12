@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getAdjacentChapter } from '../src/data/bibleBooks';
-import { parseBibleReferenceQuery } from '../src/services/offlineDataService';
+import {
+  getCachedChapterBundle,
+  parseBibleReferenceQuery,
+} from '../src/services/offlineDataService';
 import {
   DEFAULT_STREAK_STATE,
   getLocalDateKey,
@@ -17,6 +20,7 @@ import { buildPlainTextPassage } from '../src/utils/exportUtils';
 import {
   buildSpokenChunks,
   findPositionForVerse,
+  resolveDefaultAutoNext,
   splitTextForSpeech,
 } from '../src/utils/speechHandoff';
 import { findFittingPrefixLength, getTextSplitBoundaries } from '../src/utils/bookPagination';
@@ -310,4 +314,11 @@ test('bookPagination splits overflowing verses cleanly without breaking words or
   assert.ok(cjkBounds.includes(3)); // Keeps '，' attached to '起初'
   assert.ok(!cjkBounds.includes(8)); // Index 8 is right before '。'
   assert.equal(cjkBounds[cjkBounds.length - 1], chinese.length);
+});
+
+test('continuous audiobook defaults autoNext to true unless explicitly disabled', () => {
+  assert.equal(resolveDefaultAutoNext(undefined), true);
+  assert.equal(resolveDefaultAutoNext(true), true);
+  assert.equal(resolveDefaultAutoNext(false), false);
+  assert.equal(getCachedChapterBundle('genesis', 1, 'en'), null);
 });
