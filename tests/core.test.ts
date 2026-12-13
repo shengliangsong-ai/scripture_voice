@@ -30,6 +30,12 @@ import {
   shouldUseNativeFullscreen,
 } from '../src/utils/fullscreenState';
 import { CurrentStudyState, mergeStudyBackup } from '../src/utils/studyBackup';
+import {
+  SOURCE_GITHUB_REPO_URL,
+  buildCloningCertificate,
+  getCloneAiPlaybook,
+  suggestNextPatchVersion,
+} from '../src/data/cloneGuideData';
 
 test('parseBibleReferenceQuery resolves English, abbreviated, and CJK references', async () => {
   const john = parseBibleReferenceQuery('John 3:16');
@@ -375,4 +381,26 @@ test('fullscreen state avoids native WebKit loop on iOS/standalone PWA and guard
     }),
     true
   );
+});
+
+test('clone guide increments version and formats certificate and AI playbook cleanly', () => {
+  assert.equal(suggestNextPatchVersion('1.4.0'), '1.4.1');
+  assert.equal(suggestNextPatchVersion('v2.0.9'), '2.0.10');
+
+  const playbook = getCloneAiPlaybook('1.4.0');
+  assert.ok(playbook.includes(SOURCE_GITHUB_REPO_URL));
+  assert.ok(playbook.includes('1.4.1'));
+
+  const cert = buildCloningCertificate({
+    recipientName: 'Alex Rivera',
+    forkedRepoUrl: 'https://github.com/alex/scripture_voice',
+    liveAppUrl: 'https://alex-bible.run.app',
+    newVersion: '1.4.1',
+    issuedDate: '2026-12-13',
+  });
+  assert.match(cert, /CERTIFICATE OF WEB APP CLONING/);
+  assert.match(cert, /Alex Rivera/);
+  assert.match(cert, /v1\.4\.1/);
+  assert.ok(cert.includes(SOURCE_GITHUB_REPO_URL));
+  assert.ok(cert.includes('https://alex-bible.run.app'));
 });

@@ -277,3 +277,141 @@ Then commit your slot's `.jpg` assets and updated data files (`src/assets/images
 
 > **Repository Size Tip:** Classic `16:9` `.jpg` paintings average ~500–900 KB each (~0.8 GB for all 1,189 chapters). If deploying as a lightweight web bundle or committing 1,000+ images, consider optimizing `.jpg` quality (`82%` / `1280×720`) or using Git LFS / CDN hosting while keeping Workbox runtime caching enabled.
 
+---
+
+## Clone & Deploy Your Own Scripture Voice Website (Humans & AI)
+
+> **Built-In Website Access:** Visitors can also open this complete guide, copy the AI prompt, and generate a personalized certificate directly inside the live website by clicking the **`?` (How It Works)** button in the top navigation bar and switching to the **Clone This Website** tab.
+
+### Part A: Beginner-Friendly Guide for Humans (Zero Coding Experience Required)
+
+#### 1. Create a Free GitHub Account
+1. Open **[github.com](https://github.com)** in your browser and click **Sign up** in the top-right corner.
+2. Enter your email address, create a password, and choose a username (for example, `alex-reader`).
+3. Complete the human verification step, enter the verification code sent to your email, and choose the **Free** plan.
+
+#### 2. Fork (Copy) the GitHub Repository
+In GitHub, **Forking** means creating your own personal, independent copy of the project.
+1. While signed in to GitHub, open **[https://github.com/shengliangsong-ai/scripture_voice](https://github.com/shengliangsong-ai/scripture_voice)**.
+2. Click the **Fork** button near the top-right corner of the page.
+3. Keep the `main` branch option checked and click the green **Create fork** button.
+4. Confirm the URL bar now shows `https://github.com/<your-username>/scripture_voice`.
+
+#### 3. Open a Google AI Studio Account
+1. Open a new browser tab and go to **[aistudio.google.com](https://aistudio.google.com)**.
+2. Sign in with any Google / Gmail account and accept the terms of service if prompted.
+
+#### 4. Import From Your Cloned GitHub Repository
+1. In Google AI Studio, open the **Build** section.
+2. Click **Import from GitHub** and authorize Google AI Studio to access your GitHub repositories if asked.
+3. Select your forked repository (`<your-username>/scripture_voice`) and click **Import**.
+4. Wait 15–30 seconds until the live website preview appears.
+
+#### 5. Increase the Web App Version
+Give your personal edition its own incremented version number (for example, `1.4.0` → `1.4.1`). Type this in the Google AI Studio chat box:
+
+> *"Please increase the web app version in `package.json` from `1.4.0` to `1.4.1`, then verify lint, tests, and build pass cleanly."*
+
+*(Updating `"version"` in `package.json` automatically updates `__APP_VERSION__` and refreshes the PWA/offline data cache fingerprint in `vite.config.ts`.)*
+
+#### 6. Deploy and Test Your Web App Live
+1. Click **Deploy** / **Publish** in Google AI Studio to generate your public `https://...` live website URL.
+2. Open your live URL on your computer and phone and verify:
+   - **Initial Load**: Scripture Voice loads cleanly without error screens and shows your updated version in **`?` (How It Works)**.
+   - **Navigation**: Open the **Index**, select *Psalms 23* or *John 3*, and flip pages in **Book** view.
+   - **Audio Playback**: Tap **Listen** and confirm spoken narration plays and continues smoothly to the next chapter.
+   - **Full Screen Mode**: Enter and exit **Full Screen** cleanly in Book View on both desktop and mobile/iPhone Home Screen PWA.
+   - **Persistence**: Save a bookmark, reload the page, and confirm the bookmark remains saved.
+
+#### 7. Award Yourself the Certificate of Web App Cloning
+Once your live website passes all checks, fill in your details using the **Certificate Generator** inside the website (**`?` How It Works → Clone This Website**) or the template below!
+
+---
+
+### Part B: Playbook & Prompt for Claude (or Any AI Assistant)
+
+Copy and paste this prompt into **Claude** (or any AI assistant) to guide or execute all 7 steps:
+
+```markdown
+# AI Assistant Role & Goal (For Claude or Any AI Model)
+You are guiding a user with **zero software engineering experience** through cloning, versioning, deploying, testing, and certifying a personal copy of **Scripture Voice** (Vite + React 19 + TypeScript + Workbox PWA).
+Keep every instruction concrete, jargon-free, and focused on exact clicks or verification checks.
+
+## Project Context
+- **Source GitHub Repository**: https://github.com/shengliangsong-ai/scripture_voice
+- **Current Version File**: `package.json` -> `"version": "1.4.0"`
+- **Cache Coupling**: `vite.config.ts` automatically reads `pkg.version` from `package.json` to compute `__APP_VERSION__` and `__DATA_VERSION__` for Workbox & offline JSON cache busting (`src/utils/appRefresh.ts`).
+
+## 7-Step Execution Workflow
+
+### 1. Create a Free GitHub Account (User Action)
+- Direct the user to https://github.com -> **Sign up** -> enter email, password, username -> verify email code -> pick **Free** plan.
+
+### 2. Fork the GitHub Repository (User Action)
+- Direct the user to `https://github.com/shengliangsong-ai/scripture_voice`.
+- Click **Fork** (top-right) -> keep `main` branch -> click **Create fork**.
+- Confirm URL bar now reads `https://github.com/<THEIR_USERNAME>/scripture_voice`.
+
+### 3. Open a Google AI Studio Account (User Action)
+- Direct the user to https://aistudio.google.com and sign in with any Google account.
+
+### 4. Import From Their Cloned GitHub Repository (User Action)
+- In Google AI Studio, open **Build** -> **Import from GitHub** -> authorize GitHub -> select `<THEIR_USERNAME>/scripture_voice` -> **Import**.
+- Wait for the live dev preview to start cleanly.
+
+### 5. Increase the Web App Version (AI Action)
+- Update `package.json` `"version"` from `"1.4.0"` to `"1.4.1"` (or requested SemVer).
+- Run verification checks before deploying:
+  - `npm run lint` (`tsc --noEmit`)
+  - `npm test` (`tsx --test tests/*.test.ts`)
+  - `npm run build` (verify Vite + Workbox PWA precache build succeeds).
+
+### 6. Deploy and Test Live (User + AI Action)
+- Click **Deploy** / **Publish** in Google AI Studio to get the public `https://...` URL.
+- Open the live URL and verify 5 smoke checks:
+  1. App loads cleanly with zero console/runtime errors and displays the updated version in How It Works.
+  2. Chapter navigation works across Old & New Testament books (e.g., Psalms 23, John 3).
+  3. Audio playback (**Listen**) speaks chapters and continues smoothly to the next chapter.
+  4. Book View Full Screen enters and exits cleanly on desktop and iPhone/Android PWA.
+  5. Bookmarks/notes/preferences persist across page reload.
+
+### 7. Award the Certificate of Web App Cloning
+- Once live checks pass, collect **Builder Name**, **GitHub Fork URL**, **Live Deployed URL**, and **New Version** (`v1.4.1`), and output the filled **Official Certificate of Web App Cloning**.
+```
+
+---
+
+### Certificate of Web App Cloning Template
+
+```text
+========================================================================
+               ★  CERTIFICATE OF WEB APP CLONING  ★
+========================================================================
+
+                      This proudly certifies that
+
+                        [ FULL NAME / USERNAME ]
+
+       has successfully forked, versioned, deployed, and verified
+                 a live personal edition of the web app:
+
+                            SCRIPTURE VOICE
+         (Offline Bible Audio, Study, Book View & Devotional PWA)
+
+  --------------------------------------------------------------------
+   New App Version   : v1.4.1
+   Cloned From       : https://github.com/shengliangsong-ai/scripture_voice
+   Forked Repository : https://github.com/[username]/scripture_voice
+   Live Website URL  : https://[your-live-app-url]
+   Verification      : Build, Lint, Automated Tests & Live Smoke Check
+   Date Awarded      : [YYYY-MM-DD]
+  --------------------------------------------------------------------
+
+   Recognized for completing every stage of modern AI-assisted cloud
+   publishing—from GitHub repository ownership to live web deployment.
+
+   Issued by: Scripture Voice Project (Shengliang Song)
+========================================================================
+```
+
+
