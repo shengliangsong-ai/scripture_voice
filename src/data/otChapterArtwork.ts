@@ -3123,6 +3123,78 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/jeremiah_40_mizpah_harvest_1797267549365.jpg',
     caption: 'Classical Study — Golden Afternoon Over Terraced Mizpah Hillsides & Abundant Vineyards With Foreground Courtyard Bench Holding Unfastened Iron Chains Beside Basket of Grapes, Figs & Olives, Oil Jar, Blank Scroll, Lit Lamp & Olive Branch (Jeremiah 40)',
   },
+  jeremiah_37: {
+    url: '/src/assets/images/jeremiah_37_court_bread_1797348935586.jpg',
+    caption: 'Classical Study — Parting Morning Light Through Besieged Jerusalem Guard-Court Colonnade Overlooking Silent Judean Hills With Foreground Stone Bench Holding Fresh Hearth Barley Loaf, Earthen Water Pitcher, Blank Scroll, Lit Brass Lamp & Olive Branch (Jeremiah 37)',
+  },
+  jeremiah_39: {
+    url: '/src/assets/images/jeremiah_39_ebedmelech_deliverance_1797348935014.jpg',
+    caption: 'Classical Study — Crimson-and-Gold Dawn Breaking Over Jerusalem Middle Gate Masonry & Peaceful Distant Ridges With Foreground Parapet Holding Unfastened Bronze Guard Clasp, Clay Olive Oil Jar, Wooden Staff, Blank Scroll, Lit Brass Lamp & Olive Branch (Jeremiah 39)',
+  },
+  jeremiah_41: {
+    url: '/src/assets/images/jeremiah_41_gibeon_pilgrims_1797348938190.jpg',
+    caption: 'Classical Study — Serene Late-Morning Light Across Great Pool of Gibeon & Terraced Olive Hills Leading Toward Jerusalem With Foreground Ledge Holding Basket of Golden Grain Offerings, Frankincense Vessel, Pilgrim Staff, Blank Scroll, Lit Lamp & Olive Branch (Jeremiah 41)',
+  },
+  jeremiah_42: {
+    url: '/src/assets/images/jeremiah_42_remnant_way_1797348939655.jpg',
+    caption: 'Classical Study — Morning Sunbeams Along Straight Ancient Stone Path Between Judean Vineyards & Newly Planted Young Olive Sapling With Foreground Table Holding Mason Brass Plumb Line, Trowel, Blank Scroll, Bright Brass Oil Lamp & Olive Branch (Jeremiah 42)',
+  },
+  jeremiah_43: {
+    url: '/src/assets/images/jeremiah_43_tahpanhes_stones_1797348940362.jpg',
+    caption: 'Classical Study — Amber Afternoon Light Across Sun-Baked Brick Threshold of Tahpanhes Palace Courtyard & Nile Delta Reeds With Foreground Ledge Holding Unhewn Foundation Stones, Mortar Trowel, Traveler Pouch, Blank Scroll, Lit Brass Lamp & Olive Branch (Jeremiah 43)',
+  },
+  jeremiah_44: {
+    url: '/src/assets/images/jeremiah_44_nile_remnant_1797348941351.jpg',
+    caption: 'Classical Study — Golden-Indigo Twilight Over Calm Nile River & Mudbrick Terraces With Eastern Horizon Glowing Toward Judea & Foreground Parapet Holding Overturned Unlit Incense Dish, Steadfast Lit Sanctuary Lamp, Clay Water Jar, Blank Scroll & Olive Branch (Jeremiah 44)',
+  },
+  jeremiah_45: {
+    url: '/src/assets/images/jeremiah_45_baruch_scribe_1797349149558.jpg',
+    caption: 'Classical Study — Twilight Inside Arched Judean Scribe Chamber Opening Onto Dawn-Lit Jerusalem Hills With Foreground Cedar Desk Holding Bronze Inkhorn With Reed Pen, Tied Finished Scrolls, Loaf of Traveler Bread, Blank Scroll, Lit Lamp & Olive Branch (Jeremiah 45)',
+  },
+  jeremiah_46: {
+    url: '/src/assets/images/jeremiah_46_euphrates_calm_1797349150697.jpg',
+    caption: 'Classical Study — Golden Morning Sunbeams Breaking Through Receding Storm Clouds Over Broad Winding Euphrates & Distant Sunlit Judean Sheep Pastures With Foreground Parapet Holding Unstrung Bow, Quiet Shepherd Crook, Blank Scroll, Lit Brass Lamp & Olive Branch (Jeremiah 46)',
+  },
+  jeremiah_47: {
+    url: '/src/assets/images/jeremiah_47_coastal_scabbard_1797349150042.jpg',
+    caption: 'Classical Study — Tranquil Late-Afternoon Light Clearing Over Coastal Mediterranean Cliffs & Settling Waves With Foreground Stone Wall Holding Sheathed Bronze Sword in Leather Scabbard, Olive-Wood Staff, Blank Scroll, Lit Brass Lamp & Olive Branch (Jeremiah 47)',
+  },
+  jeremiah_48: {
+    url: '/src/assets/images/jeremiah_48_moab_vessels_1797349150793.jpg',
+    caption: 'Classical Study — Amber Evening Sun Over Terraced Sandstone Vineyards of Moab & Distant Sea Hills Under Clearing Skies With Foreground Stone Ledge Holding Two Tilted Clay Wine Vessels, Basket of Purple Grapes, Blank Scroll, Lit Lamp & Olive Branch (Jeremiah 48)',
+  },
+  jeremiah_49: {
+    url: '/src/assets/images/jeremiah_49_widows_shelter_1797349151397.jpg',
+    caption: 'Classical Study — Gentle Sunrise Across Crimson Sandstone Cliffs & Cedar-Lined Valleys Toward Quiet Homesteads With Foreground Sill Holding Folded Linen Shawl, Alabaster Oil Jar, Carved Bowl of Barley, Blank Scroll, Bright Brass Lamp & Olive Branch (Jeremiah 49)',
+  },
+  jeremiah_50: {
+    url: '/src/assets/images/jeremiah_50_zion_return_1797349152900.jpg',
+    caption: 'Classical Study — Radiant Sunrise Over Broad Stone Shepherd Road Leading Homeward Toward Green Judean Pastures & Distant Zion With Foreground Milepost Ledge Holding Shepherd Staff, Clay Covenant Cup, Blank Scroll, Lit Lamp & Olive Branch (Jeremiah 50)',
+  },
+  jeremiah_51: {
+    url: '/src/assets/images/jeremiah_51_euphrates_stone_1797349244391.jpg',
+    caption: 'Classical Study — Golden-Amber Dawn Breaking Over Broad Euphrates River & Distant Sunlit Peaks With Foreground Stone Ledge Holding Cord-Bound River Stone, Bronze Balance Weight, Blank Scroll, Glowing Brass Lamp & Olive Branch (Jeremiah 51)',
+  },
+  jeremiah_52: {
+    url: '/src/assets/images/jeremiah_52_lifted_garments_1797349244741.jpg',
+    caption: 'Classical Study — Golden Morning Light Through Arched Stone Chamber Overlooking Peaceful River Gardens With Foreground Carved Oak Table Holding Folded White Linen Garments, Unfastened Prison Shackles, Bread Loaf, Silver Chalice, Blank Scroll, Lamp & Olive Branch (Jeremiah 52)',
+  },
+  lamentations_1: {
+    url: '/src/assets/images/lamentations_1_solitary_city_1797349244794.jpg',
+    caption: 'Classical Study — Indigo-and-Silver Predawn Twilight Over Quiet Stone Gates of Jerusalem With Faint Ray of Hope Touching Eastern Wall & Foreground Parapet Holding Glass Tear Bottle, Sackcloth Ribbon, Blank Scroll, Lit Brass Lamp & Olive Sprig (Lamentations 1)',
+  },
+  lamentations_2: {
+    url: '/src/assets/images/lamentations_2_night_watch_1797349244682.jpg',
+    caption: 'Classical Study — Sapphire Night Watch Turning to Pale Amber Dawn Along Ancient Ramparts of Jerusalem With Foreground Sill Holding Poured-Out Earthen Water Vessel, Night-Watchman Lantern, Prayer Pillow, Blank Scroll, Lit Lamp & Olive Branch (Lamentations 2)',
+  },
+  lamentations_3: {
+    url: '/src/assets/images/lamentations_3_morning_mercies_1797349246887.jpg',
+    caption: 'Classical Study — Radiant Golden-Rose Sunrise Flooding Clearing Skies Over Verdant Judean Hills & Mount Zion With Foreground Terrace Table Holding Golden Honey Cup, Dew-Lit Almond Blossoms, Blank Scroll, Bright Brass Lamp & Flourishing Olive Branch (Lamentations 3)',
+  },
+  lamentations_4: {
+    url: '/src/assets/images/lamentations_4_purified_gold_1797349245504.jpg',
+    caption: 'Classical Study — Amber Late-Afternoon Sunbeams Over Weathered Temple Stones & Terraced Zion Vineyards With Foreground Ledge Holding Sanctuary Stones Beside Gleaming Purified Gold Goblet, Polished Sapphire, Blank Scroll, Lit Lamp & Olive Branch (Lamentations 4)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -3911,6 +3983,24 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   jeremiah_36: '古典油畫研經圖版 — 冬日暮色映襯拱石密室中微燃火盆暖光前景香柏木桌安放麻繩繫緊的新寫書卷軸、銅墨壺與蘆葦筆、展開書卷、明亮銅油燈與橄欖枝見證被焚書卷重寫且神話語永不消滅（耶利米書 36）',
   jeremiah_38: '古典油畫研經圖版 — 晨曦照亮聖殿第三門旁石砌井口搭放粗麻救人繩索與柔軟舊細麻布巾前景石凳擺設展開書卷、明亮銅油燈與青翠橄欖枝見證以伯米勒以仁慈柔和搭救泥坑中的先知（耶利米書 38）',
   jeremiah_40: '古典油畫研經圖版 — 夏末金暉照耀米斯巴梯田葡萄園與橄欖山坡前景石凳擺設解開棄置的鐵鏈旁置滿籃紫葡萄、夏果與橄欖及油罐、展開書卷、明亮銅油燈與橄欖枝見證脫離鎖鏈與劫後餘民收穫之安息（耶利米書 40）',
+  jeremiah_37: '古典油畫研經圖版 — 破雲晨光照入被圍困耶路撒冷護衛院石柱長廊俯瞰靜謐猶大群山前景石凳陳列烘焙大麥餅與陶製水罐旁置展開書卷、明亮銅油燈與橄欖枝見證艱難圍困中每日餅水不絕的看顧（耶利米書 37）',
+  jeremiah_39: '古典油畫研經圖版 — 金紅破曉穿透雲層照耀耶路撒冷中門石垣與遠方寧靜山嶺前景石欄擺設解開的青銅衛士扣環、完好橄欖油陶罐、木杖、展開書卷、恆亮銅油燈與抽芽橄欖枝見證信靠神必蒙拯救保全（耶利米書 39）',
+  jeremiah_41: '古典油畫研經圖版 — 澄明陽光映照基遍大水池與層疊橄欖山坡通往聖城古道前景石欄陳列滿籃金黃素祭麥粒與青銅乳香器皿旁置朝聖木杖、展開書卷、明亮銅油燈與青翠橄欖枝見證劫後餘眾在基遍水旁獲救（耶利米書 41）',
+  jeremiah_42: '古典油畫研經圖版 — 清晨陽光映照猶大葡萄園間筆直古石道與石牆旁新栽小橄欖樹前景石桌擺設泥水匠黃銅準繩與泥刀、展開書卷、明亮銅油燈與青翠橄欖枝見證尋求並順服主所指示的正路與栽植建造應許（耶利米書 42）',
+  jeremiah_43: '古典油畫研經圖版 — 琥珀午後陽光照耀埃及答比匿王宮門前磚砌庭院與遠處尼羅河三角洲蘆葦前景石欄陳列鑿存大石塊與灰泥抹刀旁置旅人皮囊、展開書卷、明亮銅油燈與橄欖枝見證藏大石於灰泥中的先知記號（耶利米書 43）',
+  jeremiah_44: '古典油畫研經圖版 — 金靛暮色映照寬闊寧靜的尼羅河與泥磚聚落遠方東方天際微泛朝向猶大的柔光前景石欄擺設傾覆熄滅的石香碟對照恆亮聖所銅油燈、清水陶罐、展開書卷與橄欖枝見證勸戒寄居埃及餘民離棄偶像歸向真神（耶利米書 44）',
+  jeremiah_45: '古典油畫研經圖版 — 猶大石拱書記室暮色窗外望見晨曦初照的耶路撒冷群山前景香柏木書桌陳列青銅墨壺與蘆葦筆、束緊的書卷軸、旅人圓餅、展開書卷、明亮銅油燈與青翠橄欖枝見證主賜巴錄無論往何處去必以自己的性命為掠物（耶利米書 45）',
+  jeremiah_46: '古典油畫研經圖版 — 金色晨曦穿破散去風雲照耀寬廣蜿蜒的幼發拉底河與遠處陽光羊群草場前景石欄擺設鬆弦戰弓與安靜牧羊木杖、展開書卷、恆亮銅油燈與抽芽橄欖枝見證雅各不要懼怕因主必同在拯救歸回安息（耶利米書 46）',
+  jeremiah_47: '古典油畫研經圖版 — 寧靜午後天光照耀非利士海岸崖壁與漸趨平靜的海浪前景石牆擺設收入皮鞘安息的青銅刀劍、沿海橄欖木杖、展開書卷、明亮銅油燈與橄欖枝見證耶和華的刀入鞘安息止息（耶利米書 47）',
+  jeremiah_48: '古典油畫研經圖版 — 琥珀晚暉照耀摩押梯田砂岩葡萄園與晴朗遠海群山前景榨酒石欄擺設兩只傾倒的陶土酒器與滿籃紫葡萄、展開書卷、溫暖銅油燈與橄欖枝見證器皿傾倒卻在末後仍有被擄歸回之盼望（耶利米書 48）',
+  jeremiah_49: '古典油畫研經圖版 — 柔和朝陽照亮紅砂岩峭壁與香柏翠谷中的安居鄉舍前景石欄陳列摺疊柔暖細麻披肩、玉石膏油罐、雕木大麥碗、展開書卷、明亮銅油燈與橄欖枝見證撇下孤兒主必保全且寡婦當倚靠主（耶利米書 49）',
+  jeremiah_50: '古典油畫研經圖版 — 燦爛朝陽照亮通往猶大青翠草場與錫安聖城的歸回石道前景路標石臺擺設牧羊木杖、陶土立約杯、展開書卷、明亮銅油燈與開花橄欖枝見證迷失羊群尋求耶和華並以永遠之約歸回錫安（耶利米書 50）',
+  jeremiah_51: '古典油畫研經圖版 — 金琥珀破曉天光照耀寬闊幼發拉底河與遠處向陽山峰前景河岸石臺擺設麻繩輕繫的光滑河石、青銅法碼、展開書卷、明亮銅油燈與青翠橄欖枝見證天地齊聲歌唱且巴比倫權勢消逝（耶利米書 51）',
+  jeremiah_52: '古典油畫研經圖版 — 晨光照入拱石窗臺遠眺寧靜河畔園林前景雕花橡木桌陳列摺疊潔白細麻禮服、解開的鐵鐐銬、暖麥餅配銀杯、展開書卷、明亮銅油燈與橄欖枝見證約雅斤獲釋脫去囚衣終身蒙恩同席吃飯（耶利米書 52）',
+  lamentations_1: '古典油畫研經圖版 — 靛藍銀灰拂曉照耀寂靜耶路撒冷石門與東方城牆初現的微曦希望前景石欄擺設透明玻璃淚瓶、摺疊麻布帶、展開書卷、恆亮銅油燈與孤清橄欖枝見證寂寞聖城仰望主慈悲垂看（耶利米哀歌 1）',
+  lamentations_2: '古典油畫研經圖版 — 深藍夜更轉向淡金黎明沿耶路撒冷古老城垛與汲淪谷展延前景窗臺擺設傾倒清水的陶水瓶、守夜銅提燈、祈禱石枕、展開書卷、明亮銅油燈與橄欖枝見證每逢夜更初起在主面前傾心如水（耶利米哀歌 2）',
+  lamentations_3: '古典油畫研經圖版 — 金紅晨曦破雲普照猶大青翠群山與錫安聖城前景向陽石桌擺設金黃蜂蜜杯、帶露綻放杏花、展開書卷、璀璨銅油燈與茂盛橄欖枝見證主的慈愛永不消逝且每早晨都是新的並充滿極大信實（耶利米哀歌 3）',
+  lamentations_4: '古典油畫研經圖版 — 琥珀晚照穿雲映照錫安聖所古石與山坡葡萄園前景石欄陳列聖殿古石塊對照精煉發光的純金爵杯與打磨藍寶石旁置展開書卷、明亮銅油燈與橄欖枝見證煉淨之後的復興盼望（耶利米哀歌 4）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -4695,4 +4785,22 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   jeremiah_36: '古典油画研经图版 — 冬日暮色映衬拱石密室中微燃火盆暖光前景香柏木桌安放麻绳系紧的新写书卷轴、铜墨壶与芦苇笔、展开书卷、明亮铜油灯与橄榄枝见证被焚书卷重写且神话语永不消灭（耶利米书 36）',
   jeremiah_38: '古典油画研经图版 — 晨曦照亮圣殿第三门旁石砌井口搭放粗麻救人绳索与柔软旧细麻布巾前景石凳摆设展开书卷、明亮铜油灯与青翠橄榄枝见证以伯米勒以仁慈柔和搭救泥坑中的先知（耶利米书 38）',
   jeremiah_40: '古典油画研经图版 — 夏末金晖照耀米斯巴梯田葡萄园与橄榄山坡前景石凳摆设解开弃置的铁链旁置满篮紫葡萄、夏果与橄榄及油罐、展开书卷、明亮铜油灯与橄榄枝见证脱离锁链与劫后余民收获之安息（耶利米书 40）',
+  jeremiah_37: '古典油画研经图版 — 破云晨光照入被围困耶路撒冷护卫院石柱长廊俯瞰静谧犹大群山前景石凳陈列烘焙大麦饼与陶制水罐旁置展开书卷、明亮铜油灯与橄榄枝见证艰难围困中每日饼水不绝的看顾（耶利米书 37）',
+  jeremiah_39: '古典油画研经图版 — 金红破晓穿透云层照耀耶路撒冷中门石垣与远方宁静山岭前景石栏摆设解开的青铜卫士扣环、完好橄榄油陶罐、木杖、展开书卷、恒亮铜油灯与抽芽橄榄枝见证信靠神必蒙拯救保全（耶利米书 39）',
+  jeremiah_41: '古典油画研经图版 — 澄明阳光映照基遍大水池与层叠橄榄山坡通往圣城古道前景石栏陈列满篮金黄素祭麦粒与青铜乳香器皿旁置朝圣木杖、展开书卷、明亮铜油灯与青翠橄榄枝见证劫后余众在基遍水旁获救（耶利米书 41）',
+  jeremiah_42: '古典油画研经图版 — 清晨阳光映照犹大葡萄园间笔直古石道与石墙旁新栽小橄榄树前景石桌摆设泥水匠黄铜准绳与泥刀、展开书卷、明亮铜油灯与青翠橄榄枝见证寻求并顺服主所指示的正路与栽植建造应许（耶利米书 42）',
+  jeremiah_43: '古典油画研经图版 — 琥珀午后阳光照耀埃及答比匿王宫门前砖砌庭院与远处尼罗河三角洲芦苇前景石栏陈列凿存大石块与灰泥抹刀旁置旅人皮囊、展开书卷、明亮铜油灯与橄榄枝见证藏大石于灰泥中的先知记号（耶利米书 43）',
+  jeremiah_44: '古典油画研经图版 — 金靛暮色映照宽阔宁静的尼罗河与泥砖聚落远方东方天际微泛朝向犹大的柔光前景石栏摆设倾覆熄灭的石香碟对照恒亮圣所铜油灯、清水陶罐、展开书卷与橄榄枝见证劝戒寄居埃及余民离弃偶像归向真神（耶利米书 44）',
+  jeremiah_45: '古典油画研经图版 — 犹大石拱书记室暮色窗外望见晨曦初照的耶路撒冷群山前景香柏木书桌陈列青铜墨壶与芦苇笔、束紧的书卷轴、旅人圆饼、展开书卷、明亮铜油灯与青翠橄榄枝见证主赐巴录无论往何处去必以自己的性命为掠物（耶利米书 45）',
+  jeremiah_46: '古典油画研经图版 — 金色晨曦穿破散去风云照耀宽广蜿蜒的幼发拉底河与远处阳光羊群草场前景石栏摆设松弦战弓与安静牧羊木杖、展开书卷、恒亮铜油灯与抽芽橄榄枝见证雅各不要惧怕因主必同在拯救归回安息（耶利米书 46）',
+  jeremiah_47: '古典油画研经图版 — 宁静午后天光照耀非利士海岸崖壁与渐趋平静的海浪前景石墙摆设收入皮鞘安息的青铜刀剑、沿海橄榄木杖、展开书卷、明亮铜油灯与橄榄枝见证耶和华的刀入鞘安息止息（耶利米书 47）',
+  jeremiah_48: '古典油画研经图版 — 琥珀晚晖照耀摩押梯田砂岩葡萄园与晴朗远海群山前景榨酒石栏摆设两只倾倒的陶土酒器与满篮紫葡萄、展开书卷、温暖铜油灯与橄榄枝见证器皿倾倒却在末后仍有被掳归回之盼望（耶利米书 48）',
+  jeremiah_49: '古典油画研经图版 — 柔和朝阳照亮红砂岩峭壁与香柏翠谷中的安居乡舍前景石栏陈列折叠柔暖细麻披肩、玉石膏油罐、雕木大麦碗、展开书卷、明亮铜油灯与橄榄枝见证撇下孤儿主必保全且寡妇当倚靠主（耶利米书 49）',
+  jeremiah_50: '古典油画研经图版 — 灿烂朝阳照亮通往犹大青翠草场与锡安圣城的归回石道前景路标石台摆设牧羊木杖、陶土立约杯、展开书卷、明亮铜油灯与开花橄榄枝见证迷失羊群寻求耶和华并以永远之约归回锡安（耶利米书 50）',
+  jeremiah_51: '古典油画研经图版 — 金琥珀破晓天光照耀宽阔幼发拉底河与远处向阳山峰前景河岸石台摆设麻绳轻系的光滑河石、青铜法码、展开书卷、明亮铜油灯与青翠橄榄枝见证天地齐声歌唱且巴比伦权势消逝（耶利米书 51）',
+  jeremiah_52: '古典油画研经图版 — 晨光照入拱石窗台远眺宁静河畔园林前景雕花橡木桌陈列折叠洁白细麻礼服、解开的铁镣铐、暖麦饼配银杯、展开书卷、明亮铜油灯与橄榄枝见证约雅斤获释脱去囚衣终身蒙恩同席吃饭（耶利米书 52）',
+  lamentations_1: '古典油画研经图版 — 靛蓝银灰拂晓照耀寂静耶路撒冷石门与东方城墙初现的微曦希望前景石栏摆设透明玻璃泪瓶、折叠麻布带、展开书卷、恒亮铜油灯与孤清橄榄枝见证寂寞圣城仰望主慈悲垂看（耶利米哀歌 1）',
+  lamentations_2: '古典油画研经图版 — 深蓝夜更转向淡金黎明沿耶路撒冷古老城垛与汲沦谷展延前景窗台摆设倾倒清水的陶水瓶、守夜铜提灯、祈祷石枕、展开书卷、明亮铜油灯与橄榄枝见证每逢夜更初起在主面前倾心如水（耶利米哀歌 2）',
+  lamentations_3: '古典油画研经图版 — 金红晨曦破云普照犹大青翠群山与锡安圣城前景向阳石桌摆设金黄蜂蜜杯、带露绽放杏花、展开书卷、璀璨铜油灯与茂盛橄榄枝见证主的慈爱永不消逝且每早晨都是新的并充满极大信实（耶利米哀歌 3）',
+  lamentations_4: '古典油画研经图版 — 琥珀晚照穿云映照锡安圣所古石与山坡葡萄园前景石栏陈列圣殿古石块对照精炼发光的纯金爵杯与打磨蓝宝石旁置展开书卷、明亮铜油灯与橄榄枝见证炼净之后的复兴盼望（耶利米哀歌 4）',
 };
