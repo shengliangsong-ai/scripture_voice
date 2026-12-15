@@ -3195,6 +3195,126 @@ export const OT_CHAPTER_ARTWORK_MAP: Record<string, { url: string; caption: stri
     url: '/src/assets/images/lamentations_4_purified_gold_1797349245504.jpg',
     caption: 'Classical Study — Amber Late-Afternoon Sunbeams Over Weathered Temple Stones & Terraced Zion Vineyards With Foreground Ledge Holding Sanctuary Stones Beside Gleaming Purified Gold Goblet, Polished Sapphire, Blank Scroll, Lit Lamp & Olive Branch (Lamentations 4)',
   },
+  lamentations_5: {
+    url: '/src/assets/images/lamentations_5_renew_days_1797353261995.jpg',
+    caption: 'Classical Study — Radiant Golden Sunrise Over Walled Jerusalem, Olive Groves & Ancient Stone Ruins With Foreground Ledge Holding Shepherd Crook, Clear Water Bowl, Blank Scroll, Lit Brass Lamp & Olive Branch (Lamentations 5)',
+  },
+  ezekiel_1: {
+    url: '/src/assets/images/ezekiel_1_chebar_radiance_1797353260341.jpg',
+    caption: 'Classical Study — Luminous Rainbow Piercing Clearing Storm Clouds Into Golden Horizon Above Winding Chebar River With Foreground Stone Ledge Holding Burnished Bronze Disc, Cut Sapphire Crystal, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 1)',
+  },
+  ezekiel_2: {
+    url: '/src/assets/images/ezekiel_2_commission_scroll_1797353264237.jpg',
+    caption: 'Classical Study — Sunbeams Streaming Through Arched Stone Chamber Overlooking Willow-Lined River With Foreground Desk Holding Crimson-Corded Unrolling Blank Scroll, Bronze Seal, Lit Brass Lamp & Olive Branch (Ezekiel 2)',
+  },
+  ezekiel_3: {
+    url: '/src/assets/images/ezekiel_3_honey_scroll_1797353263463.jpg',
+    caption: 'Classical Study — Golden Dawn Over Stone Watchtower & Winding River Valley With Foreground Parapet Holding Dripping Golden Honeycomb, Watchman Brass Horn, Blank Scroll, Lit Brass Lamp & Olive Branch (Ezekiel 3)',
+  },
+  ezekiel_4: {
+    url: '/src/assets/images/ezekiel_4_measured_bread_1797353264091.jpg',
+    caption: 'Classical Study — Arched Stone Room Window Overlooking Hillside City & Olive Road With Foreground Table Holding Iron Griddle, Clay City-Tablet, Measured Coarse Bread Loaf, Ceramic Water Cup, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 4)',
+  },
+  ezekiel_5: {
+    url: '/src/assets/images/ezekiel_5_remnant_hem_1797353264283.jpg',
+    caption: 'Classical Study — Golden Morning Light Across Terraced Judean Hills From Stone Terrace Balustrade With Foreground Ledge Holding Brass Balance Scales, Iron Razor Blade, Folded White Linen Hem Garment, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 5)',
+  },
+  ezekiel_6: {
+    url: '/src/assets/images/ezekiel_6_hills_remnant_1797353443130.jpg',
+    caption: 'Classical Study — Sunbeams Breaking Over Terraced Hills of Israel, Distant Ruined Ridges & Vineyard Cottage With Foreground Parapet Holding Broken Clay Vessel Shard, Intact Oil Flask, Shepherd Staff, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 6)',
+  },
+  ezekiel_7: {
+    url: '/src/assets/images/ezekiel_7_watchman_end_1797353442884.jpg',
+    caption: 'Classical Study — Amber-Gold Horizon Breaking Through Dusk Clouds Over Walled Judean Hilltops & Watchtower With Foreground Sill Holding Bronze Sundial, Untied Silver Coin Pouch, Hourglass, Sackcloth, Blank Scroll, Lit Lamp & Olive Sprig (Ezekiel 7)',
+  },
+  ezekiel_8: {
+    url: '/src/assets/images/ezekiel_8_sanctuary_sunlight_1797353442868.jpg',
+    caption: 'Classical Study — Morning Light Streaming Through Arched Limestone Jerusalem Sanctuary Gateway Framed by Olive & Cedar Trees With Foreground Ledge Holding Overturned Clay Censer, Pure Gold Chalice, Bronze Key, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 8)',
+  },
+  ezekiel_9: {
+    url: '/src/assets/images/ezekiel_9_linen_inkhorn_1797353444274.jpg',
+    caption: 'Classical Study — Quiet Silver-Blue Twilight Across Lantern-Lit Jerusalem Temple Colonnade With Foreground Stone Study Table Holding Folded Pure White Linen Garment, Bronze Scribe Inkhorn, Reed Stylus, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 9)',
+  },
+  ezekiel_10: {
+    url: '/src/assets/images/ezekiel_10_sapphire_coals_1797353444534.jpg',
+    caption: 'Classical Study — Luminous Golden-Amber Glory Cloud & Sapphire Light Ascending Above Jerusalem Eastern Gate Toward Mount of Olives With Foreground Ledge Holding Blank Scroll, Lit Lamp, Bronze Censer Shovel With Glowing Coals, Olive Branch, Sapphire & Beryl (Ezekiel 10)',
+  },
+  ezekiel_11: {
+    url: '/src/assets/images/ezekiel_11_heart_flesh_1797353444537.jpg',
+    caption: 'Classical Study — Radiant Sunrise Over Jerusalem Eastern Gate, Mount of Olives & Distant River Valleys With Foreground Stone Sill Holding Cold Gray Stone, Rose-Alabaster Vessel, Clay Water Pitcher, Rolled Scroll, Lit Lamp & Blossoming Olive Branch (Ezekiel 11)',
+  },
+  ezekiel_12: {
+    url: '/src/assets/images/ezekiel_12_exile_baggage_1797353569521.jpg',
+    caption: 'Classical Study — Warm Dusk Twilight Over Walled Judean Town & Winding Desert Road With Foreground Limestone Ledge Holding Tied Traveler Pack, Pilgrim Staff, Leather Sandals, Water Flask, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 12)',
+  },
+  ezekiel_13: {
+    url: '/src/assets/images/ezekiel_13_untempered_wall_1797353570357.jpg',
+    caption: 'Classical Study — Rainstorm Parting Into Golden Dawn Over Judean Hills Where Crumbling Plaster Wall Contrasts Firm Stone Watchtower With Foreground Sill Holding Brass Plumb Bob, Mortar Shards, Trowel, Dressed Cornerstone, Blank Scroll, Lit Lamp & Olive Sprig (Ezekiel 13)',
+  },
+  ezekiel_14: {
+    url: '/src/assets/images/ezekiel_14_faithful_remnant_1797353571744.jpg',
+    caption: 'Classical Study — Afternoon Light Over Sunlit Valley Road & Returning Travelers Toward Hillside Town With Foreground Stone Ledge Holding Miniature Cedar Ark, Clay Dish, Shepherd Cup, Blank Scroll, Lit Lamp & Fruiting Olive Branch (Ezekiel 14)',
+  },
+  ezekiel_15: {
+    url: '/src/assets/images/ezekiel_15_vine_wood_1797353571225.jpg',
+    caption: 'Classical Study — Autumn Afternoon Sunbeams Across Misty River Valley & Stony Pruned Vineyard With Foreground Ledge Holding Charred Gnarled Vine Wood, Iron Peg, Fresh Leafy Grape Cluster, Olive Branch, Blank Scroll & Lit Lamp (Ezekiel 15)',
+  },
+  ezekiel_16: {
+    url: '/src/assets/images/ezekiel_16_everlasting_covenant_1797353573471.jpg',
+    caption: 'Classical Study — Golden Morning Light Filling Arched Marble Courtyard Overlooking Ancient Jerusalem & Verdant Valleys With Foreground Table Holding Embroidered White Robes, Golden Coronet, Fine Flour, Honey, Olive Oil, Clear Water Basin, Blank Scroll, Lit Lamp & Blooming Olive Branch (Ezekiel 16)',
+  },
+  ezekiel_17: {
+    url: '/src/assets/images/ezekiel_17_mountain_cedar_1797353573371.jpg',
+    caption: 'Classical Study — Sunlit Snow-Rimmed Peaks Above Winding River Valley With Young Thriving Cedar Tree Sheltering Birds & Foreground Parapet Holding Potted Cedar Shoot, Golden Grain Sheaves, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 17)',
+  },
+  ezekiel_18: {
+    url: '/src/assets/images/ezekiel_18_turn_live_1797353680848.jpg',
+    caption: 'Classical Study — Golden Dawn Sunbeams Parting Mist Over Curved Judean Vineyards With Foreground Limestone Sill Holding Small Sour Green Grapes Set Aside Beside Sweet Dark Ripe Grapes, Balanced Justice Scales, Clear Water Flask, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 18)',
+  },
+  ezekiel_19: {
+    url: '/src/assets/images/ezekiel_19_scepter_lament_1797353681829.jpg',
+    caption: 'Classical Study — Amber & Indigo Late-Afternoon Sky Over Terraced Ruins & Distant Winding River With Foreground Stone Parapet Holding Broken Gilded Cedar Scepter, Bronze Lion Medallion, Withered Vine Branch, Blank Scroll, Lit Lamp & Olive Sprig (Ezekiel 19)',
+  },
+  ezekiel_20: {
+    url: '/src/assets/images/ezekiel_20_sabbath_restoration_1797353682755.jpg',
+    caption: 'Classical Study — Golden Sunset Glow Over Peaceful Cedar-Crowned Holy Mountain & Winding River With Foreground Limestone Altar-Ledge Holding Twin Smoking Sanctuary Censers, Folded White Sabbath Linen, Golden Oil Cruet, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 20)',
+  },
+  ezekiel_21: {
+    url: '/src/assets/images/ezekiel_21_crossroads_sword_1797353681757.jpg',
+    caption: 'Classical Study — Clearing Twilight Clouds Over Ancient Stone Crossroads Branching Toward Walled Jerusalem & Judean Hills With Foreground Milestone Table Holding Sheathed Bronze Sword Beside Gleaming Golden Royal Diadem, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 21)',
+  },
+  ezekiel_22: {
+    url: '/src/assets/images/ezekiel_22_stand_gap_1797353684036.jpg',
+    caption: 'Classical Study — Warm Dusk Over Ancient Jerusalem Stone Rampart Gap Freshly Mended With Hewn Limestone Overlooking Judean Olive Valleys With Foreground Ledge Holding Iron Mason Trowel, Glowing Lamp, Refined Silver Nuggets, Refining Crucible Over Coals, Clean Dressed Stone, Blank Scroll & Olive Branch (Ezekiel 22)',
+  },
+  ezekiel_23: {
+    url: '/src/assets/images/ezekiel_23_two_sister_cities_1797353683600.jpg',
+    caption: 'Classical Study — Moonlit Silver-Blue Twilight Breaking Toward Amber Dawn Over Two Walled Hillside Towns Separated by Quiet River Valley With Foreground Parapet Holding Two Tarnished Bronze Goblets Beside Folded White Linen Veil, Clear Water Vessel, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 23)',
+  },
+  ezekiel_24: {
+    url: '/src/assets/images/ezekiel_24_cauldron_sign_1797353784644.jpg',
+    caption: 'Classical Study — Winter Twilight Clearing Above Walled Jerusalem & Winding Stone Road With Foreground Stone Hearth Ledge Holding Dark Wool Shawl, Blank Scroll, Lit Brass Lamp, Olive Branch, Heavy Bronze Cauldron & Split Cedar Wood (Ezekiel 24)',
+  },
+  ezekiel_25: {
+    url: '/src/assets/images/ezekiel_25_surrounding_nations_1797353785313.jpg',
+    caption: 'Classical Study — Sunlit Eastern Sandstone Ridges & Terraced Valleys Descending Toward Calm Mediterranean Coast With Foreground Limestone Watch-Ledge Holding Leather Caravan Bridle, Stone Boundary Pillar, White Seashell, Oil Flask, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 25)',
+  },
+  ezekiel_26: {
+    url: '/src/assets/images/ezekiel_26_tyre_rock_1797353785717.jpg',
+    caption: 'Classical Study — Parting Storm Clouds & Amber Sunlight Across Mediterranean Sea Waves Washing Bare Island Rock With Drying Nets With Foreground Sea-Wall Holding Coiled Hemp Fishing Nets, Broken Marble Capital, Iron Anchor, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 26)',
+  },
+  ezekiel_27: {
+    url: '/src/assets/images/ezekiel_27_ship_of_tyre_1797353786092.jpg',
+    caption: 'Classical Study — Twilight Ocean Swells Framing Phoenician Harbor Cliffs & Lone Sailing Galley With Foreground Harbor Ledge Holding Carved Cedar Ship Oar, Glowing Lamp, Folded Linen Sailcloth, Spice Amphorae, Purple Silk Sash, Blank Scroll & Olive Sprig (Ezekiel 27)',
+  },
+  ezekiel_28: {
+    url: '/src/assets/images/ezekiel_28_tyre_eden_security_1797353784995.jpg',
+    caption: 'Classical Study — Golden Morning Light Illuminating Peaceful Stone Cottages & Thriving Green Vineyards Overlooking Calm Sea Coast With Foreground Limestone Sill Holding Glittering Carnelian, Topaz, Emerald, Sapphire, Beryl & Jasper Gems Beside Pruning Knife, Blank Scroll, Lit Lamp & Olive Branch (Ezekiel 28)',
+  },
+  ezekiel_29: {
+    url: '/src/assets/images/ezekiel_29_nile_horn_bud_1797353785395.jpg',
+    caption: 'Classical Study — Golden Sunrise Over Calm Nile River Lined With Papyrus Reeds, Palms & Sandstone Cliffs With Foreground Stone Ledge Holding Snapped Dry River Reed Staffs Beside Horned Brass Oil Lamp, Tender Sprouting Shoot in Clay Pot, Blank Scroll & Olive Branch (Ezekiel 29)',
+  },
 };
 
 export const OT_CAPTIONS_EN: Record<string, string> = Object.fromEntries(
@@ -4001,6 +4121,36 @@ export const OT_CAPTIONS_ZH_TW: Record<string, string> = {
   lamentations_2: '古典油畫研經圖版 — 深藍夜更轉向淡金黎明沿耶路撒冷古老城垛與汲淪谷展延前景窗臺擺設傾倒清水的陶水瓶、守夜銅提燈、祈禱石枕、展開書卷、明亮銅油燈與橄欖枝見證每逢夜更初起在主面前傾心如水（耶利米哀歌 2）',
   lamentations_3: '古典油畫研經圖版 — 金紅晨曦破雲普照猶大青翠群山與錫安聖城前景向陽石桌擺設金黃蜂蜜杯、帶露綻放杏花、展開書卷、璀璨銅油燈與茂盛橄欖枝見證主的慈愛永不消逝且每早晨都是新的並充滿極大信實（耶利米哀歌 3）',
   lamentations_4: '古典油畫研經圖版 — 琥珀晚照穿雲映照錫安聖所古石與山坡葡萄園前景石欄陳列聖殿古石塊對照精煉發光的純金爵杯與打磨藍寶石旁置展開書卷、明亮銅油燈與橄欖枝見證煉淨之後的復興盼望（耶利米哀歌 4）',
+  lamentations_5: '古典油畫研經圖版 — 金色朝陽照耀耶路撒冷城牆、橄欖園與古老石垣遺址前景石欄擺設木製牧羊杖、盛滿清水的木碗、展開書卷、明亮銅油燈與青翠橄欖枝見證祈求主使我們回轉並復興如古時之日（耶利米哀歌 5）',
+  ezekiel_1: '古典油畫研經圖版 — 絢麗彩虹穿破雲雨映照迦巴魯河金色水波前景石欄陳列光亮磨光青銅圓盤與晶瑩藍寶石旁置展開書卷、明亮銅油燈與橄欖枝見證先知在迦巴魯河邊看見天開與耶和華榮耀虹光異象（以西結書 1）',
+  ezekiel_2: '古典油畫研經圖版 — 金光穿透雙拱石室照亮室外柳樹河道前景石桌擺設繫著朱紅繩索展開的空白書卷、青銅印記、明亮銅油燈與橄欖枝見證主差遣先知並賜下書卷勉勵不要懼怕只管傳講（以西結書 2）',
+  ezekiel_3: '古典油畫研經圖版 — 破曉金暉照耀河谷石砌瞭望樓與遠處城鎮前景石欄擺設滴蜜的金色蜂房、守望者銅號角、展開書卷、明亮銅油燈與橄欖枝見證話語如蜜甘甜並立先知作以色列家的守望者（以西結書 3）',
+  ezekiel_4: '古典油畫研經圖版 — 拱窗石室俯瞰山城與橄欖古道前景石桌陳列鐵煎盤與刻畫聖城圖樣的泥磚旁置按分量稱取的粗麥餅與陶製水杯、展開書卷、明亮銅油燈與橄欖枝見證受命擔當以色列與猶大罪孽之記號（以西結書 4）',
+  ezekiel_5: '古典油畫研經圖版 — 晨光照耀猶大山谷梯田與石欄陽台前景石臺擺設黃銅天平砝碼、剃刀鐵刃與摺疊整齊的白色繡邊細麻衣襟旁置展開書卷、明亮銅油燈與青翠橄欖枝見證公義衡量與包在衣襟中的存留餘數（以西結書 5）',
+  ezekiel_6: '古典油畫研經圖版 — 晨光穿雲照耀以色列梯田山嶺、遠方傾圮邱壇廢墟與安靜葡萄園農舍前景石欄陳列破碎瓦器片旁置完好陶製油瓶、牧羊杖、展開書卷、明亮銅油燈與橄欖枝見證破除偶像並為猶大存留餘民（以西結書 6）',
+  ezekiel_7: '古典油畫研經圖版 — 暮雲破開透出金色地平線照耀猶大城垣與瞭望樓前景窗臺擺設靜止青銅日晷、解開散落的銀幣袋、沙漏與粗麻布旁置展開書卷、明亮銅油燈與橄欖枝見證結局臨近而金銀不能救贖人心（以西結書 7）',
+  ezekiel_8: '古典油畫研經圖版 — 黎明晨光照進橄欖與香柏樹環繞的耶路撒冷聖殿拱門庭院前景石欄陳列傾覆熄滅的黑陶香爐對照純金聖所爵杯與銅鑰匙旁置展開書卷、明亮銅油燈與橄欖枝見證潔淨聖殿並單單敬拜真神（以西結書 8）',
+  ezekiel_9: '古典油畫研經圖版 — 銀藍與暖金暮色照耀提燈靜謐的耶路撒冷聖殿柱廊前景石桌擺設摺疊潔白細麻衣袍、青銅書記墨壺與蘆葦筆、展開書卷、明亮銅油燈與橄欖枝見證穿細麻衣攜帶墨盒子者在義人額上畫記號保全（以西結書 9）',
+  ezekiel_10: '古典油畫研經圖版 — 金琥珀與藍寶石榮光雲彩從耶路撒冷東門與汲淪谷緩緩升往橄欖山前景石臺陳列展開書卷、明亮銅油燈、盛著紅火炭的銅鏟、橄欖枝、藍寶石與水蒼玉見證基路伯與耶和華榮耀的尊貴威嚴（以西結書 10）',
+  ezekiel_11: '古典油畫研經圖版 — 燦爛朝陽升越橄欖山與耶路撒冷東門照向遠方河谷前景石欄擺設冷灰頑石對照溫潤粉紅玉石油瓶與滿盛清水的陶罐旁置書卷、明亮銅油燈與開花橄欖枝見證主必除去石心並賜下順服的新心肉心（以西結書 11）',
+  ezekiel_12: '古典油畫研經圖版 — 暮色薄明映照猶大泥磚城門與蜿蜒曠野古道前景石灰岩臺階擺設綁緊的行旅背囊、木製朝聖杖、皮革涼鞋與陶水壺旁置展開書卷、明亮銅油燈與青翠橄欖枝見證預備擄去物件並信實應驗神言不至遲延（以西結書 12）',
+  ezekiel_13: '古典油畫研經圖版 — 暴雨雲霧散開露出猶大丘陵金色黎明遠景脆弱粉刷泥牆坍塌對照堅固整齊石砌瞭望臺前景石欄擺設黃銅準繩垂錘、碎泥塊、泥水抹刀與方正房角石旁置展開書卷、明亮銅油燈與橄欖枝見證棄絕虛假粉飾並站立真理根基（以西結書 13）',
+  ezekiel_14: '古典油畫研經圖版 — 溫煦午後陽光照亮山谷歸途與安居山城前景石欄陳列小巧香柏木約櫃模型、素陶祈禱盤與木製牧羊杯旁置展開書卷、明亮銅油燈與結實橄欖枝見證除盡心中偶像並因所存留的餘民得蒙安慰（以西結書 14）',
+  ezekiel_15: '古典油畫研經圖版 — 秋日午後斜陽照耀薄霧河谷與石坡葡萄園前景石臺陳列兩端焦枯扭曲的乾葡萄藤枝與鐵木釘對照鮮翠多果的活葡萄藤、橄欖枝、展開書卷與明亮銅油燈見證葡萄樹枝唯獨結果方顯尊貴（以西結書 15）',
+  ezekiel_16: '古典油畫研經圖版 — 金色晨光照滿俯瞰耶路撒冷與青翠山谷的拱門大理石陽台前景石桌擺設摺疊白細麻金線禮袍、精緻金冠冕、細麵、金蜜、橄欖油、清澈水盆、展開書卷、明亮銅油燈與開花橄欖枝見證主以慈愛遮蓋並立下永遠之約（以西結書 16）',
+  ezekiel_17: '古典油畫研經圖版 — 朝陽輝映雪嶺與蜿蜒大河山谷高崖上青翠嫩香柏木枝間群鳥棲息前景石欄擺設陶盆新栽香柏嫩梢、金黃麥穗、展開書卷、明亮銅油燈與橄欖枝見證主親自栽植高大香柏樹使枯樹發旺（以西結書 17）',
+  ezekiel_18: '古典油畫研經圖版 — 金色晨曦照耀猶大層疊葡萄園丘陵前景石窗臺擺設一旁酸青葡萄對照整碗甜美成熟紫葡萄與平衡黃銅公義天平旁置清水玻璃瓶、展開書卷、明亮銅油燈與橄欖枝見證各人按己心回轉便必存活（以西結書 18）',
+  ezekiel_19: '古典油畫研經圖版 — 琥珀靛藍晚霞映照古老石階廢墟與遠方蜿蜒河谷前景石欄陳列折斷的鎏金香柏王杖旁置青銅獅子徽章、乾枯葡萄藤枝、展開書卷、明亮銅油燈與橄欖枝見證為以色列諸王與傾覆葡萄樹哀悼的輓歌（以西結書 19）',
+  ezekiel_20: '古典油畫研經圖版 — 金色夕陽普照香柏翠繞的聖山與寧靜大河前景祭壇石臺擺設兩座升起馨香煙雲的聖所銅香爐旁置摺疊潔白安息日細麻布、金油瓶、展開書卷、明亮銅油燈與青翠橄欖枝見證分別為聖的安息日與聖山復興應許（以西結書 20）',
+  ezekiel_21: '古典油畫研經圖版 — 暮雲消散露出通往耶路撒冷聖城與猶大群山的古老石砌岔路前景界碑石臺擺設入鞘青銅古劍旁置璀璨金色王冠、展開書卷、明亮銅油燈與橄欖枝見證岔路審判直等到那當得位分之王降臨（以西結書 21）',
+  ezekiel_22: '古典油畫研經圖版 — 柔和暮光照耀正以新鑿白石修補重砌的耶路撒冷城牆破口俯瞰橄欖翠谷前景石臺陳列泥水抹刀、明亮銅油燈、提煉出的純銀塊與炭火陶坩堝及整齊新砌方石旁置展開書卷與橄欖枝見證主尋找重修牆垣並站在破口防堵的人（以西結書 22）',
+  ezekiel_23: '古典油畫研經圖版 — 銀藍月夜轉向金色黎明俯瞰大河兩岸兩座山坡古城前景石欄擺設兩隻失去光澤的銅酒杯對照摺疊素白細麻巾、清水玻璃瓶、展開書卷、明亮銅油燈與青翠橄欖枝見證兩姊妹背約的警戒與歸回潔淨之呼召（以西結書 23）',
+  ezekiel_24: '古典油畫研經圖版 — 冬日暮雲漸散露出遠方耶路撒冷城牆與蜿蜒石道前景爐石臺階擺設深色羊毛哀悼披巾、展開書卷、明亮銅油燈、青翠橄欖枝與冷卻的沉重青銅大鍋及劈開香柏木柴見證守默忍耐直等到逃脫報信之日開言作記號（以西結書 24）',
+  ezekiel_25: '古典油畫研經圖版 — 金色午後陽光照亮東方砂岩山嶺與梯田峽谷遠眺地中海濱前景石灰岩瞭望石欄擺設皮革商旅馬勒、石刻界碑、海邊白貝殼與陶製橄欖油瓶旁置展開書卷、明亮銅油燈與青翠橄欖枝見證四圍列邦受審主掌萬邦主權（以西結書 25）',
+  ezekiel_26: '古典油畫研經圖版 — 風雲散開透出琥珀天光照耀地中海浪拍打光禿海島磐石與岸邊曬網木架前景海堤石欄擺設盤繞粗麻漁網、殘破大理石柱頭與鐵錨旁置展開書卷、明亮銅油燈與橄欖枝見證昔日驕傲海港變為曬網淨石（以西結書 26）',
+  ezekiel_27: '古典油畫研經圖版 — 暮海波濤映襯腓尼基港口峭壁與遠海孤帆前景港口石欄擺設雕花香柏木船槳、明亮油燈、摺疊素白細麻船帆、香料陶罐與紫色絲巾旁置展開書卷與橄欖枝見證為華美商船推羅哀嘆的輓歌（以西結書 27）',
+  ezekiel_28: '古典油畫研經圖版 — 燦爛朝陽照耀海濱靜謐石砌農舍與翠綠層疊葡萄園前景石灰岩窗臺擺設紅玉髓、黃玉、綠寶石、藍寶石、水蒼玉與碧玉等寶石旁置修剪葡萄木刀、展開書卷、明亮銅油燈與結實橄欖枝見證神領以色列歸回建造栽種安居樂土（以西結書 28）',
+  ezekiel_29: '古典油畫研經圖版 — 金色朝陽照亮平靜尼羅河畔紙莎草葦叢、棕櫚與砂岩峭壁前景河岸石欄陳列折斷乾枯蘆葦杖對照角形銅油燈與陶盆中抽出的鮮翠嫩芽旁置展開書卷與青翠橄欖枝見證埃及蘆葦拐杖折斷而主為以色列生出昌盛之角（以西結書 29）',
 };
 
 export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
@@ -4803,4 +4953,34 @@ export const OT_CAPTIONS_ZH_CN: Record<string, string> = {
   lamentations_2: '古典油画研经图版 — 深蓝夜更转向淡金黎明沿耶路撒冷古老城垛与汲沦谷展延前景窗台摆设倾倒清水的陶水瓶、守夜铜提灯、祈祷石枕、展开书卷、明亮铜油灯与橄榄枝见证每逢夜更初起在主面前倾心如水（耶利米哀歌 2）',
   lamentations_3: '古典油画研经图版 — 金红晨曦破云普照犹大青翠群山与锡安圣城前景向阳石桌摆设金黄蜂蜜杯、带露绽放杏花、展开书卷、璀璨铜油灯与茂盛橄榄枝见证主的慈爱永不消逝且每早晨都是新的并充满极大信实（耶利米哀歌 3）',
   lamentations_4: '古典油画研经图版 — 琥珀晚照穿云映照锡安圣所古石与山坡葡萄园前景石栏陈列圣殿古石块对照精炼发光的纯金爵杯与打磨蓝宝石旁置展开书卷、明亮铜油灯与橄榄枝见证炼净之后的复兴盼望（耶利米哀歌 4）',
+  lamentations_5: '古典油画研经图版 — 金色朝阳照耀耶路撒冷城墙、橄榄园与古老石垣遗址前景石栏摆设木制牧羊杖、盛满清水的木碗、展开书卷、明亮铜油灯与青翠橄榄枝见证祈求主使我们回转并复兴如古时之日（耶利米哀歌 5）',
+  ezekiel_1: '古典油画研经图版 — 绚丽彩虹穿破云雨映照迦巴鲁河金色水波前景石栏陈列光亮磨光青铜圆盘与晶莹蓝宝石旁置展开书卷、明亮铜油灯与橄榄枝见证先知在迦巴鲁河边看见天开与耶和华荣耀虹光异象（以西结书 1）',
+  ezekiel_2: '古典油画研经图版 — 金光穿透双拱石室照亮室外柳树河道前景石桌摆设系着朱红绳索展开的空白书卷、青铜印记、明亮铜油灯与橄榄枝见证主差遣先知并赐下书卷勉励不要惧怕只管传讲（以西结书 2）',
+  ezekiel_3: '古典油画研经图版 — 破晓金晖照耀河谷石砌瞭望楼与远处城镇前景石栏摆设滴蜜的金色蜂房、守望者铜号角、展开书卷、明亮铜油灯与橄榄枝见证话语如蜜甘甜并立先知作以色列家的守望者（以西结书 3）',
+  ezekiel_4: '古典油画研经图版 — 拱窗石室俯瞰山城与橄榄古道前景石桌陈列铁煎盘与刻画圣城图样的泥砖旁置按分量称取的粗麦饼与陶制水杯、展开书卷、明亮铜油灯与橄榄枝见证受命担当以色列与犹大罪孽之记号（以西结书 4）',
+  ezekiel_5: '古典油画研经图版 — 晨光照耀犹大山谷梯田与石栏阳台前景石台摆设黄铜天平砝码、剃刀铁刃与折叠整齐的白色绣边细麻衣襟旁置展开书卷、明亮铜油灯与青翠橄榄枝见证公义衡量与包在衣襟中的存留余数（以西结书 5）',
+  ezekiel_6: '古典油画研经图版 — 晨光穿云照耀以色列梯田山岭、远方倾圮邱坛废墟与安静葡萄园农舍前景石栏陈列破碎瓦器片旁置完好陶制油瓶、牧羊杖、展开书卷、明亮铜油灯与橄榄枝见证破除偶像并为犹大存留余民（以西结书 6）',
+  ezekiel_7: '古典油画研经图版 — 暮云破开透出金色地平线照耀犹大城垣与瞭望楼前景窗台摆设静止青铜日晷、解开散落的银币袋、沙漏与粗麻布旁置展开书卷、明亮铜油灯与橄榄枝见证结局临近而金银不能救赎人心（以西结书 7）',
+  ezekiel_8: '古典油画研经图版 — 黎明晨光照进橄榄与香柏树环绕的耶路撒冷圣殿拱门庭院前景石栏陈列倾覆熄灭的黑陶香炉对照纯金圣所爵杯与铜钥匙旁置展开书卷、明亮铜油灯与橄榄枝见证洁净圣殿并单单敬拜真神（以西结书 8）',
+  ezekiel_9: '古典油画研经图版 — 银蓝与暖金暮色照耀提灯静谧的耶路撒冷圣殿柱廊前景石桌摆设折叠洁白细麻衣袍、青铜书记墨壶与芦苇笔、展开书卷、明亮铜油灯与橄榄枝见证穿细麻衣携带墨盒子者在义人额上画记号保全（以西结书 9）',
+  ezekiel_10: '古典油画研经图版 — 金琥珀与蓝宝石荣光云彩从耶路撒冷东门与汲沦谷缓缓升往橄榄山前景石台陈列展开书卷、明亮铜油灯、盛着红火炭的铜铲、橄榄枝、蓝宝石与水苍玉见证基路伯与耶和华荣耀的尊贵威严（以西结书 10）',
+  ezekiel_11: '古典油画研经图版 — 灿烂朝阳升越橄榄山与耶路撒冷东门照向远方河谷前景石栏摆设冷灰顽石对照温润粉红玉石油瓶与满盛清水的陶罐旁置书卷、明亮铜油灯与开花橄榄枝见证主必除去石心并赐下顺服的新心肉心（以西结书 11）',
+  ezekiel_12: '古典油画研经图版 — 暮色薄明映照犹大泥砖城门与蜿蜒旷野古道前景石灰岩台阶摆设绑紧的行旅背囊、木制朝圣杖、皮革凉鞋与陶水壶旁置展开书卷、明亮铜油灯与青翠橄榄枝见证预备掳去物件并信实应验神言不至迟延（以西结书 12）',
+  ezekiel_13: '古典油画研经图版 — 暴雨云雾散开露出犹大丘陵金色黎明远景脆弱粉刷泥墙坍塌对照坚固整齐石砌瞭望台前景石栏摆设黄铜准绳垂锤、碎泥块、泥水抹刀与方正房角石旁置展开书卷、明亮铜油灯与橄榄枝见证弃绝虚假粉饰并站立真理根基（以西结书 13）',
+  ezekiel_14: '古典油画研经图版 — 温煦午后阳光照亮山谷归途与安居山城前景石栏陈列小巧香柏木约柜模型、素陶祈祷盘与木制牧羊杯旁置展开书卷、明亮铜油灯与结实橄榄枝见证除尽心中偶像并因所存留的余民得蒙安慰（以西结书 14）',
+  ezekiel_15: '古典油画研经图版 — 秋日午后斜阳照耀薄雾河谷与石坡葡萄园前景石台陈列两端焦枯扭曲的干葡萄藤枝与铁木钉对照鲜翠多果的活葡萄藤、橄榄枝、展开书卷与明亮铜油灯见证葡萄树枝唯独结果方显尊贵（以西结书 15）',
+  ezekiel_16: '古典油画研经图版 — 金色晨光照满俯瞰耶路撒冷与青翠山谷的拱门大理石阳台前景石桌摆设折叠白细麻金线礼袍、精致金冠冕、细面、金蜜、橄榄油、清澈水盆、展开书卷、明亮铜油灯与开花橄榄枝见证主以慈爱遮盖并立下永远之约（以西结书 16）',
+  ezekiel_17: '古典油画研经图版 — 朝阳辉映雪岭与蜿蜒大河山谷高崖上青翠嫩香柏木枝间群鸟栖息前景石栏摆设陶盆新栽香柏嫩梢、金黄麦穗、展开书卷、明亮铜油灯与橄榄枝见证主亲自栽植高大香柏树使枯树发旺（以西结书 17）',
+  ezekiel_18: '古典油画研经图版 — 金色晨曦照耀犹大层叠葡萄园丘陵前景石窗台摆设一旁酸青葡萄对照整碗甜美成熟紫葡萄与平衡黄铜公义天平旁置清水玻璃瓶、展开书卷、明亮铜油灯与橄榄枝见证各人按己心回转便必存活（以西结书 18）',
+  ezekiel_19: '古典油画研经图版 — 琥珀靛蓝晚霞映照古老石阶废墟与远方蜿蜒河谷前景石栏陈列折断的鎏金香柏王杖旁置青铜狮子徽章、干枯葡萄藤枝、展开书卷、明亮铜油灯与橄榄枝见证为以色列诸王与倾覆葡萄树哀悼的挽歌（以西结书 19）',
+  ezekiel_20: '古典油画研经图版 — 金色夕阳普照香柏翠绕的圣山与宁静大河前景祭坛石台摆设两座升起馨香烟云的圣所铜香炉旁置折叠洁白安息日细麻布、金油瓶、展开书卷、明亮铜油灯与青翠橄榄枝见证分别为圣的安息日与圣山复兴应许（以西结书 20）',
+  ezekiel_21: '古典油画研经图版 — 暮云消散露出通往耶路撒冷圣城与犹大群山的古老石砌岔路前景界碑石台摆设入鞘青铜古剑旁置璀璨金色王冠、展开书卷、明亮铜油灯与橄榄枝见证岔路审判直等到那当得位分之王降临（以西结书 21）',
+  ezekiel_22: '古典油画研经图版 — 柔和暮光照耀正以新凿白石修补重砌的耶路撒冷城墙破口俯瞰橄榄翠谷前景石台陈列泥水抹刀、明亮铜油灯、提炼出的纯银块与炭火陶坩埚及整齐新砌方石旁置展开书卷与橄榄枝见证主寻找重修墙垣并站在破口防堵的人（以西结书 22）',
+  ezekiel_23: '古典油画研经图版 — 银蓝月夜转向金色黎明俯瞰大河两岸两座山坡古城前景石栏摆设两只失去光泽的铜酒杯对照折叠素白细麻巾、清水玻璃瓶、展开书卷、明亮铜油灯与青翠橄榄枝见证两姊妹背约的警戒与归回洁净之呼召（以西结书 23）',
+  ezekiel_24: '古典油画研经图版 — 冬日暮云渐散露出远方耶路撒冷城墙与蜿蜒石道前景炉石台阶摆设深色羊毛哀悼披巾、展开书卷、明亮铜油灯、青翠橄榄枝与冷却的沉重青铜大锅及劈开香柏木柴见证守默忍耐直等到逃脱报信之日开言作记号（以西结书 24）',
+  ezekiel_25: '古典油画研经图版 — 金色午后阳光照亮东方砂岩山岭与梯田峡谷远眺地中海滨前景石灰岩瞭望石栏摆设皮革商旅马勒、石刻界碑、海边白贝壳与陶制橄榄油瓶旁置展开书卷、明亮铜油灯与青翠橄榄枝见证四围列邦受审主掌万邦主权（以西结书 25）',
+  ezekiel_26: '古典油画研经图版 — 风云散开透出琥珀天光照耀地中海浪拍打光秃海岛磐石与岸边晒网木架前景海堤石栏摆设盘绕粗麻渔网、残破大理石柱头与铁锚旁置展开书卷、明亮铜油灯与橄榄枝见证昔日骄傲海港变为晒网净石（以西结书 26）',
+  ezekiel_27: '古典油画研经图版 — 暮海波涛映衬腓尼基港口峭壁与远海孤帆前景港口石栏摆设雕花香柏木船桨、明亮油灯、折叠素白细麻船帆、香料陶罐与紫色丝巾旁置展开书卷与橄榄枝见证为华美商船推罗哀叹的挽歌（以西结书 27）',
+  ezekiel_28: '古典油画研经图版 — 灿烂朝阳照耀海滨静谧石砌农舍与翠绿层叠葡萄园前景石灰岩窗台摆设红玉髓、黄玉、绿宝石、蓝宝石、水苍玉与碧玉等宝石旁置修剪葡萄木刀、展开书卷、明亮铜油灯与结实橄榄枝见证神领以色列归回建造栽种安居乐土（以西结书 28）',
+  ezekiel_29: '古典油画研经图版 — 金色朝阳照亮平静尼罗河畔纸莎草苇丛、棕榈与砂岩峭壁前景河岸石栏陈列折断干枯芦苇杖对照角形铜油灯与陶盆中抽出的鲜翠嫩芽旁置展开书卷与青翠橄榄枝见证埃及芦苇拐杖折断而主为以色列生出昌盛之角（以西结书 29）',
 };
