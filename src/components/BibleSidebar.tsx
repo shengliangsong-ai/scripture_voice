@@ -24,10 +24,10 @@ interface BibleSidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
   onOpenGallery?: () => void;
-  onCacheAllBooks?: () => Promise<void>;
+  onCacheAllBooks?: (includeArtwork: boolean) => Promise<void>;
   isCachingAllBooks?: boolean;
   cacheAllProgress?: { completed: number; total: number } | null;
-  allBooksCached?: boolean;
+  allBooksCacheStatus?: { cached: boolean; includeArtwork: boolean };
 }
 
 export function BibleSidebar({
@@ -43,7 +43,7 @@ export function BibleSidebar({
   onCacheAllBooks,
   isCachingAllBooks = false,
   cacheAllProgress = null,
-  allBooksCached = false,
+  allBooksCacheStatus,
 }: BibleSidebarProps) {
   const [filterText, setFilterText] = useState('');
   const [testamentFilter, setTestamentFilter] = useState<Testament>('NT');
@@ -53,10 +53,34 @@ export function BibleSidebar({
   const [loadedBooksMap, setLoadedBooksMap] = useState<Record<string, BibleChapter[]>>({});
   const [loadingBookSlug, setLoadingBookSlug] = useState<string | null>(null);
   const [bookErrorSlug, setBookErrorSlug] = useState<string | null>(null);
+  const [freeStorageLabel, setFreeStorageLabel] = useState<string | null>(null);
 
   const initialBookRef = useRef(activeBookSlug);
   const latestBookRequestRef = useRef(0);
   const ui = getUiStrings(lang);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof navigator === 'undefined' || !navigator.storage?.estimate) return;
+    void navigator.storage
+      .estimate()
+      .then(({ quota, usage }) => {
+        if (cancelled || typeof quota !== 'number') return;
+        const remaining = Math.max(0, quota - (usage ?? 0));
+        if (remaining <= 0) return;
+        const formatted =
+          remaining >= 1024 ** 3
+            ? `${(remaining / 1024 ** 3).toFixed(1)} GB`
+            : `${Math.round(remaining / 1024 ** 2)} MB`;
+        setFreeStorageLabel(formatted);
+      })
+      .catch(() => {
+        // Storage estimation not supported in this browser context
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [allBooksCacheStatus?.cached, allBooksCacheStatus?.includeArtwork]);
 
   // Startup: fetch ONLY lightweight books-manifest.json
   useEffect(() => {
@@ -381,46 +405,84 @@ export function BibleSidebar({
       </nav>
 
       <div className="px-4 py-3 border-t border-bible-200 dark:border-[#362e29] bg-[#FAFAF9] dark:bg-[#161412] space-y-2.5">
-        {onCacheAllBooks && (
-          <div className="space-y-1.5">
-            <button
-              type="button"
-              disabled={isCachingAllBooks}
-              onClick={() => void onCacheAllBooks()}
-              className={`w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors ${
-                allBooksCached && !isCachingAllBooks
-                  ? 'bg-white dark:bg-[#241f1c] border-bible-300 dark:border-[#493e37] text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
-                  : 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59] disabled:opacity-75'
-              }`}
-            >
-              {isCachingAllBooks ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : allBooksCached ? (
-                <Check className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] shrink-0" />
+        {onCacheAllBooks && (() => {
+          const isTextCached = Boolean(allBooksCacheStatus?.cached);
+          const isFullCached = Boolean(
+            allBooksCacheStatus?.cached && allBooksCacheStatus.includeArtwork
+          );
+          return (
+            <div className="space-y-1.5">
+              {isCachingAllBooks && cacheAllProgress ? (
+                <div className="space-y-1.5">
+                  <div className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    <span className="truncate tabular-nums">
+                      {ui.downloadingAllProgress(
+                        cacheAllProgress.completed,
+                        cacheAllProgress.total
+                      )}
+                    </span>
+                  </div>
+                  {cacheAllProgress.total > 0 && (
+                    <div className="w-full h-1.5 bg-bible-200 dark:bg-[#2d2723] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-bible-800 dark:bg-[#8e6a59] transition-all duration-150"
+                        style={{
+                          width: `${Math.min(
+                            100,
+                            Math.round((cacheAllProgress.completed / cacheAllProgress.total) * 100)
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                </div>
               ) : (
-                <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="truncate">
-                {isCachingAllBooks && cacheAllProgress
-                  ? ui.downloadingAllProgress(cacheAllProgress.completed, cacheAllProgress.total)
-                  : allBooksCached
-                  ? ui.allBooksCachedLabel
-                  : ui.downloadAllBooksButton}
-              </span>
-            </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void onCacheAllBooks(true)}
+                    className={`w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                      isFullCached
+                        ? 'bg-white dark:bg-[#241f1c] border-bible-300 dark:border-[#493e37] text-bible-900 dark:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
+                        : 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white hover:bg-bible-900 dark:hover:bg-[#8e6a59]'
+                    }`}
+                  >
+                    {isFullCached ? (
+                      <Check className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] shrink-0" />
+                    ) : (
+                      <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {isFullCached ? ui.allBooksCachedLabel : ui.downloadFullArchiveButton}
+                    </span>
+                  </button>
 
-            {isCachingAllBooks && cacheAllProgress && cacheAllProgress.total > 0 && (
-              <div className="w-full h-1.5 bg-bible-200 dark:bg-[#2d2723] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-bible-800 dark:bg-[#8e6a59] transition-all duration-150"
-                  style={{
-                    width: `${Math.min(100, Math.round((cacheAllProgress.completed / cacheAllProgress.total) * 100))}%`,
-                  }}
-                />
-              </div>
-            )}
-          </div>
-        )}
+                  <button
+                    type="button"
+                    onClick={() => void onCacheAllBooks(false)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-md border bg-white dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#2f2824] transition-colors cursor-pointer"
+                  >
+                    {isTextCached ? (
+                      <Check className="w-3.5 h-3.5 text-bible-700 dark:text-[#c7b5a8] shrink-0" />
+                    ) : (
+                      <HardDriveDownload className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {isTextCached ? ui.allBooksTextCachedLabel : ui.downloadTextOnlyButton}
+                    </span>
+                  </button>
+                </>
+              )}
+
+              {freeStorageLabel && (
+                <p className="text-[11px] text-bible-500 dark:text-[#9c897c] tabular-nums">
+                  {ui.storageAvailableLabel(freeStorageLabel)}
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         <p className="text-[11px] text-bible-500 dark:text-[#9c897c] leading-snug">{ui.sidebarFooterHint}</p>
       </div>

@@ -43,12 +43,13 @@ import {
 } from './data/bibleBooks';
 import { getUiStrings } from './data/uiStrings';
 import {
+  AllBooksCacheStatus,
   LoadedChapterBundle,
   bibleDataService,
   clearContentCaches,
+  getAllBooksCacheStatus,
   getAvailableLanguagesFromManifest,
   getCachedChapterBundle,
-  hasAllBooksCachedForCurrentVersion,
   loadChapterBundle,
   precacheBookChapters,
   precacheEntireBible,
@@ -436,8 +437,8 @@ export default function App() {
     completed: number;
     total: number;
   } | null>(null);
-  const [allBooksCached, setAllBooksCached] = useState<boolean>(() =>
-    hasAllBooksCachedForCurrentVersion()
+  const [allBooksCacheStatus, setAllBooksCacheStatus] = useState<AllBooksCacheStatus>(() =>
+    getAllBooksCacheStatus()
   );
   const [loadError, setLoadError] = useState<boolean>(false);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
@@ -1485,23 +1486,36 @@ export default function App() {
     }
   };
 
-  const handleCacheAllBooks = async () => {
+  const handleCacheAllBooks = async (includeArtwork = true) => {
     if (isCachingAllBooks) return;
     setIsCachingAllBooks(true);
     setAudioNotice(null);
     setCacheAllProgress({ completed: 0, total: 1 });
     try {
-      const result = await precacheEntireBible(availableLangs, (completed, total) => {
-        setCacheAllProgress({ completed, total });
-      });
+      const result = await precacheEntireBible(
+        availableLangs,
+        (completed, total) => {
+          setCacheAllProgress({ completed, total });
+        },
+        { includeArtwork }
+      );
       if (result.cachedFiles > 0) {
-        setAllBooksCached(true);
+        setAllBooksCacheStatus((prev) => ({
+          cached: true,
+          includeArtwork: prev.includeArtwork || result.includeArtwork,
+          cachedFiles: result.cachedFiles,
+        }));
         setAudioNotice(getUiStrings(lang).allBooksCachedNotice(result.cachedFiles));
       }
     } finally {
       setIsCachingAllBooks(false);
     }
   };
+
+  const bookmarkedChapterKeys = useMemo(
+    () => new Set(bookmarks.map((b) => `${b.bookSlug}_${b.chapter}`)),
+    [bookmarks]
+  );
 
   const activeBookmarkedVerses = new Set(
     bookmarks
@@ -1660,7 +1674,7 @@ export default function App() {
           onCacheAllBooks={handleCacheAllBooks}
           isCachingAllBooks={isCachingAllBooks}
           cacheAllProgress={cacheAllProgress}
-          allBooksCached={allBooksCached}
+          allBooksCacheStatus={allBooksCacheStatus}
         />
 
         {viewMode === 'flashcards' ? (
@@ -2071,6 +2085,7 @@ export default function App() {
             isOpen={isGalleryOpen}
             activeBookSlug={activeBookSlug}
             activeChapter={activeChapter}
+            bookmarkedKeys={bookmarkedChapterKeys}
             onSelectChapter={(slug, ch) => navigateToChapter(slug, ch)}
             onClose={() => setIsGalleryOpen(false)}
           />

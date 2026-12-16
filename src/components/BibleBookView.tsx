@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Book,
   BookOpen,
   BookOpenText,
   Bookmark,
@@ -38,6 +39,7 @@ import {
 } from 'react';
 import {
   BIBLE_BOOKS,
+  BIBLE_COVER_ARTWORK,
   getAdjacentChapter,
   getBookBySlug,
   getBookName,
@@ -421,6 +423,8 @@ export function BibleBookView({
   const [flipState, setFlipState] = useState<FlipAnimationState | null>(null);
   const [cornerHoverSide, setCornerHoverSide] = useState<'left' | 'right' | null>(null);
   const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
+  const [isCoverView, setIsCoverView] = useState<boolean>(false);
+  const [coverArtError, setCoverArtError] = useState<boolean>(false);
   const [artLoadErrorMap, setArtLoadErrorMap] = useState<Record<string, boolean>>({});
   const [isFullScreen, setIsFullScreen] = useState<boolean>(false);
   const [fsExitVisible, setFsExitVisible] = useState<boolean>(false);
@@ -1656,6 +1660,14 @@ export function BibleBookView({
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
         return;
       }
+      if (isCoverView) {
+        if (e.key === 'Enter' || e.key === 'ArrowRight' || e.key === ' ') {
+          e.preventDefault();
+          setIsCoverView(false);
+        }
+        return;
+      }
+
       if (e.key === '/') {
         e.preventDefault();
         setIsMoreMenuOpen(false);
@@ -1678,14 +1690,19 @@ export function BibleBookView({
     isSearchOpen,
     isMoreMenuOpen,
     editingNoteVerse,
+    isCoverView,
     triggerFlip,
     isFullScreen,
     toggleFullScreen,
   ]);
 
+  useEffect(() => {
+    setIsCoverView(false);
+  }, [activeBookSlug, activeChapter]);
+
   // Interactive finger / pointer drag-to-flip physics
   const handleStagePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (flipState || e.button > 0) return;
+    if (isCoverView || flipState || e.button > 0) return;
     const targetEl = e.target as HTMLElement;
     if (targetEl.closest('button, select, input, a, [data-no-flip="true"]')) {
       return;
@@ -1917,7 +1934,11 @@ export function BibleBookView({
                         onError={() =>
                           setArtLoadErrorMap((prev) => ({ ...prev, [bArtKey]: true }))
                         }
-                        className="w-full h-full object-cover"
+                        className={`w-full h-full object-cover ken-burns-image ${
+                          bIsCurrentChapter && isAudioActive && isAudioPlaying
+                            ? 'ken-burns-active'
+                            : ''
+                        }`}
                       />
                     </div>
                   </figure>
@@ -2217,6 +2238,7 @@ export function BibleBookView({
       verseHighlights,
       bookmarkedVerses,
       isAudioActive,
+      isAudioPlaying,
       activeSpokenVerse,
       selectedVerseNum,
       secondaryVerseMap,
@@ -2613,6 +2635,21 @@ export function BibleBookView({
           >
             <List className="w-3.5 h-3.5" />
             <span>{ui.bookView.indexButton}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsCoverView((v) => !v)}
+            aria-pressed={isCoverView}
+            title={ui.bookView.openBookCoverButton}
+            className={`inline-flex items-center gap-1.5 h-9 px-2.5 border rounded-lg transition-colors whitespace-nowrap shrink-0 font-medium cursor-pointer ${
+              isCoverView
+                ? 'bg-bible-800 dark:bg-[#7c5c4c] text-white border-bible-800 dark:border-[#7c5c4c]'
+                : 'bg-white/85 dark:bg-[#241f1c] text-bible-900 dark:text-[#f3ece6] border-bible-200 dark:border-[#3c332d] hover:border-bible-400 dark:hover:border-[#63544b]'
+            }`}
+          >
+            <Book className="w-3.5 h-3.5" />
+            <span>{ui.bookView.coverButton}</span>
           </button>
 
           <select
@@ -3090,16 +3127,76 @@ export function BibleBookView({
             maxHeight: isFullScreen ? '100%' : undefined,
           }}
           className={`bible-book-scene relative w-full ${
-            isSpread
+            isCoverView
               ? isFullScreen
-                ? 'max-w-none'
-                : 'max-w-[1140px]'
-              : isFullScreen
-                ? 'max-w-[920px]'
-                : 'max-w-[580px]'
+                ? 'max-w-[540px]'
+                : 'max-w-[460px]'
+              : isSpread
+                ? isFullScreen
+                  ? 'max-w-none'
+                  : 'max-w-[1140px]'
+                : isFullScreen
+                  ? 'max-w-[920px]'
+                  : 'max-w-[580px]'
           } mx-auto touch-pan-y`}
         >
-          {/* Hardbound Leather Cover Outer Shell */}
+          {isCoverView ? (
+            /* Closed Heirloom Leather Holy Bible Front Cover */
+            <button
+              type="button"
+              onClick={() => setIsCoverView(false)}
+              aria-label={ui.bookView.openBookCoverButton}
+              className={`group bible-book-leather relative w-full h-full rounded-[14px] ${
+                isFullScreen ? 'p-2.5 sm:p-3.5' : 'p-2.5 sm:p-3.5'
+              } flex items-stretch text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-amber-300`}
+            >
+              {/* Bound Left Spine Hinge */}
+              <div
+                aria-hidden="true"
+                className="w-3 sm:w-4 shrink-0 rounded-l-[8px] border-r border-amber-300/20 bg-gradient-to-r from-black/45 via-amber-900/15 to-black/35"
+              />
+
+              {/* Painted Leather Cover Plate */}
+              <div className="relative flex-1 min-w-0 rounded-r-[8px] rounded-l-[3px] overflow-hidden border border-[#c5963a]/55 bg-[#241610]">
+                {!coverArtError ? (
+                  <img
+                    src={BIBLE_COVER_ARTWORK.url}
+                    alt={ui.bookView.title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setCoverArtError(true)}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-8 text-center bg-gradient-to-b from-[#3c261c] to-[#1d120d]">
+                    <Book className="w-12 h-12 text-amber-300/80" />
+                    <span className="font-display text-xl font-semibold tracking-wide text-amber-100">
+                      {ui.bookView.title}
+                    </span>
+                  </div>
+                )}
+
+                {/* Bottom Scrim & Embossed Open Prompt */}
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 pt-16 pb-5 px-5 sm:px-6 bg-gradient-to-t from-black/88 via-black/58 to-transparent space-y-1.5">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-amber-200/90 tabular-nums">
+                    {ui.bookView.coverEditionKicker}
+                  </p>
+                  <h2 className="font-display text-lg sm:text-xl font-semibold text-white tracking-wide">
+                    {ui.bookView.title}
+                  </h2>
+                  <div className="pt-1 flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-100 group-hover:text-white">
+                      <span>{ui.bookView.openBookCoverButton}</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-white/75">
+                    {ui.bookView.coverOpenHint}
+                  </p>
+                </div>
+              </div>
+            </button>
+          ) : (
+          /* Hardbound Leather Cover Outer Shell */
           <div
             className={`bible-book-leather relative w-full h-full rounded-[14px] ${
               isFullScreen ? 'p-[5px] sm:p-[7px]' : 'p-[8px] sm:p-[11px]'
@@ -3435,9 +3532,10 @@ export function BibleBookView({
               }`}
             />
           </div>
+          )}
 
           {/* Floating Desktop / iPad Prev & Next Side Edge Buttons */}
-          {!isFullScreen && (
+          {!isFullScreen && !isCoverView && (
             <>
               <button
                 type="button"
@@ -3464,7 +3562,7 @@ export function BibleBookView({
       </div>
 
       {/* Bottom Book Scrubber & Tactile Navigation Bar */}
-      {!isFullScreen && (
+      {!isFullScreen && !isCoverView && (
       <div
         className="max-w-[1140px] w-full mx-auto mt-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
       >

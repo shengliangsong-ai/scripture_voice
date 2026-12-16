@@ -42,33 +42,35 @@ export async function loadArtworkCaptions(
   const existing = inFlightLoads.get(key);
   if (existing) return existing;
 
-  const promise = Promise.all([
-    import('../data/otChapterArtwork'),
-    import('../data/ntChapterArtwork'),
-    import('../data/otChapterSvgFallback'),
-  ])
-    .then(([otArt, ntArt, otSvg]) => {
-      const merged: Record<string, string> =
-        key === 'zh'
-          ? {
-              ...otSvg.OT_SVG_CAPTIONS_ZH_TW,
-              ...otArt.OT_CAPTIONS_ZH_TW,
-              ...ntArt.NT_CAPTIONS_ZH_TW,
-              ...FLAGSHIP_CAPTIONS.zh,
-            }
-          : key === 'zh-CN'
-            ? {
-                ...otSvg.OT_SVG_CAPTIONS_ZH_CN,
-                ...otArt.OT_CAPTIONS_ZH_CN,
-                ...ntArt.NT_CAPTIONS_ZH_CN,
-                ...FLAGSHIP_CAPTIONS['zh-CN'],
-              }
-            : {
-                ...otSvg.OT_SVG_CAPTIONS_EN,
-                ...otArt.OT_CAPTIONS_EN,
-                ...ntArt.NT_CAPTIONS_EN,
-                ...FLAGSHIP_CAPTIONS.en,
-              };
+  const loadPromise: Promise<Record<string, string>> = (
+    key === 'zh'
+      ? Promise.all([
+          import('../data/otChapterCaptionsTw'),
+          import('../data/ntChapterArtwork'),
+        ]).then(([otTw, ntArt]) => ({
+          ...otTw.OT_CAPTIONS_ZH_TW,
+          ...ntArt.NT_CAPTIONS_ZH_TW,
+          ...FLAGSHIP_CAPTIONS.zh,
+        }))
+      : key === 'zh-CN'
+        ? Promise.all([
+            import('../data/otChapterCaptionsCn'),
+            import('../data/ntChapterArtwork'),
+          ]).then(([otCn, ntArt]) => ({
+            ...otCn.OT_CAPTIONS_ZH_CN,
+            ...ntArt.NT_CAPTIONS_ZH_CN,
+            ...FLAGSHIP_CAPTIONS['zh-CN'],
+          }))
+        : Promise.all([
+            import('../data/otChapterArtwork'),
+            import('../data/ntChapterArtwork'),
+          ]).then(([otArt, ntArt]) => ({
+            ...otArt.OT_CAPTIONS_EN,
+            ...ntArt.NT_CAPTIONS_EN,
+            ...FLAGSHIP_CAPTIONS.en,
+          }))
+  )
+    .then((merged) => {
       captionCache.set(key, merged);
       return merged;
     })
@@ -76,8 +78,8 @@ export async function loadArtworkCaptions(
       inFlightLoads.delete(key);
     });
 
-  inFlightLoads.set(key, promise);
-  return promise;
+  inFlightLoads.set(key, loadPromise);
+  return loadPromise;
 }
 
 export function getCachedArtworkCaptions(lang: SupportedLang): Record<string, string> {

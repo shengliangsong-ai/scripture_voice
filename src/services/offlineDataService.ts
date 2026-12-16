@@ -1,5 +1,6 @@
 import {
   BIBLE_BOOKS,
+  BIBLE_COVER_ARTWORK,
   CHAPTER_ARTWORK_MAP,
   CHAPTER_VIDEO_MAP,
   getBookBySlug,
@@ -746,15 +747,12 @@ export async function precacheBookChapters(
     }
   }
 
-  // Cache every unique painting (and SVG fallback plate) across all chapters in the book
+  // Cache every unique painting across all chapters in the book
   const totalChapters = bookMeta?.chapters ?? chaptersToCache.length;
   const artUrls = new Set<string>();
   for (let ch = 1; ch <= totalChapters; ch++) {
     const art = getChapterArtwork(bookSlug, ch);
     if (art?.url && !art.url.startsWith('data:')) artUrls.add(art.url);
-  }
-  if (bookMeta) {
-    artUrls.add(`/data/images/books/${encodeURIComponent(bookMeta.slug)}.svg`);
   }
 
   const uniqueArtUrls = Array.from(artUrls);
@@ -822,15 +820,36 @@ export async function loadCompleteBookForExport(
 
 export const ALL_BOOKS_CACHED_STORAGE_KEY = 'scripture_voice_all_books_cached_v1';
 
-export function hasAllBooksCachedForCurrentVersion(): boolean {
+export interface AllBooksCacheStatus {
+  cached: boolean;
+  includeArtwork: boolean;
+  cachedFiles?: number;
+}
+
+export function getAllBooksCacheStatus(): AllBooksCacheStatus {
   try {
     const raw = localStorage.getItem(ALL_BOOKS_CACHED_STORAGE_KEY);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw) as { dataVersion?: string };
-    return parsed?.dataVersion === getDataVersion();
+    if (!raw) return { cached: false, includeArtwork: false };
+    const parsed = JSON.parse(raw) as {
+      dataVersion?: string;
+      includeArtwork?: boolean;
+      cachedFiles?: number;
+    };
+    if (parsed?.dataVersion !== getDataVersion()) {
+      return { cached: false, includeArtwork: false };
+    }
+    return {
+      cached: true,
+      includeArtwork: parsed.includeArtwork ?? true,
+      cachedFiles: parsed.cachedFiles,
+    };
   } catch {
-    return false;
+    return { cached: false, includeArtwork: false };
   }
+}
+
+export function hasAllBooksCachedForCurrentVersion(): boolean {
+  return getAllBooksCacheStatus().cached;
 }
 
 async function cacheFetchUrl(url: string, cacheName: string): Promise<boolean> {
@@ -849,9 +868,11 @@ async function cacheFetchUrl(url: string, cacheName: string): Promise<boolean> {
 
 export async function precacheEntireBible(
   langs: SupportedLang[],
-  onProgress?: (completed: number, total: number) => void
-): Promise<{ cachedFiles: number; totalFiles: number }> {
+  onProgress?: (completed: number, total: number) => void,
+  options?: { includeArtwork?: boolean }
+): Promise<{ cachedFiles: number; totalFiles: number; includeArtwork: boolean }> {
   void requestPersistentStorage();
+  const includeArtwork = options?.includeArtwork ?? true;
   const manifest = await loadManifest();
   const targetLangs = langs.length > 0 ? langs : (['en', 'zh', 'zh-CN'] as SupportedLang[]);
   const contentFetchLangs = Array.from(
@@ -862,16 +883,22 @@ export async function precacheEntireBible(
     { url: withDataVersion('/data/books-manifest.json'), cacheName: 'scripture-books-cache' },
   ];
 
-  const seenArtworkUrls = new Set<string>();
-  for (const art of Object.values(CHAPTER_ARTWORK_MAP)) {
-    if (!seenArtworkUrls.has(art.url)) {
-      seenArtworkUrls.add(art.url);
-      tasks.push({ url: art.url, cacheName: 'scripture-artwork-cache' });
+  if (includeArtwork) {
+    const seenArtworkUrls = new Set<string>();
+    tasks.push({ url: BIBLE_COVER_ARTWORK.url, cacheName: 'scripture-artwork-cache' });
+    seenArtworkUrls.add(BIBLE_COVER_ARTWORK.url);
+    for (const art of Object.values(CHAPTER_ARTWORK_MAP)) {
+      if (!seenArtworkUrls.has(art.url)) {
+        seenArtworkUrls.add(art.url);
+        tasks.push({ url: art.url, cacheName: 'scripture-artwork-cache' });
+      }
     }
   }
 
   for (const vid of Object.values(CHAPTER_VIDEO_MAP)) {
-    tasks.push({ url: vid.url, cacheName: 'scripture-videos-cache' });
+    if (includeArtwork) {
+      tasks.push({ url: vid.url, cacheName: 'scripture-videos-cache' });
+    }
     for (const lang of targetLangs) {
       const subUrl = vid.subtitles[lang];
       if (subUrl) {
@@ -886,7 +913,6 @@ export async function precacheEntireBible(
       url: withDataVersion(`/data/books/${slug}.json`),
       cacheName: 'scripture-books-cache',
     });
-    tasks.push({ url: `/data/images/books/${slug}.svg`, cacheName: 'scripture-data-cache' });
     for (const lang of contentFetchLangs) {
       tasks.push({
         url: withDataVersion(`/data/content/${encodeURIComponent(lang)}/${slug}.json`),
@@ -919,6 +945,7 @@ export async function precacheEntireBible(
           cachedAt: Date.now(),
           dataVersion: getDataVersion(),
           langs: targetLangs,
+          includeArtwork,
           cachedFiles,
         })
       );
@@ -927,5 +954,5 @@ export async function precacheEntireBible(
     }
   }
 
-  return { cachedFiles, totalFiles };
+  return { cachedFiles, totalFiles, includeArtwork };
 }

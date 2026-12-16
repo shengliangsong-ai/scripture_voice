@@ -81,6 +81,12 @@ export interface UiStrings {
   gallerySearchPlaceholder: string;
   galleryEmpty: string;
   closeGalleryAria: string;
+  galleryFilterFeatured: string;
+  galleryFilterBookmarked: string;
+  galleryBackToGrid: string;
+  galleryOpenChapter: string;
+  galleryPrevAria: string;
+  galleryNextAria: string;
   sidebarFooterHint: string;
   noMatchingBooks: (filter: string) => string;
   featuredChapterTooltip: (ref: string, isFeatured: boolean) => string;
@@ -199,9 +205,13 @@ export interface UiStrings {
   sleepTimerActive: (minutes: number) => string;
   sleepTimerAria: string;
   downloadAllBooksButton: string;
+  downloadTextOnlyButton: string;
+  downloadFullArchiveButton: string;
   downloadingAllProgress: (done: number, total: number) => string;
   allBooksCachedLabel: string;
+  allBooksTextCachedLabel: string;
   allBooksCachedNotice: (count: number) => string;
+  storageAvailableLabel: (freeLabel: string) => string;
   readingPlansButton: string;
   readingPlansTitle: string;
   readingPlansSubtitle: string;
@@ -336,6 +346,10 @@ export interface UiStrings {
     noteActionLabel: string;
     editNoteActionLabel: string;
     resumedFromBookmark: (ref: string, page?: number) => string;
+    coverButton: string;
+    openBookCoverButton: string;
+    coverEditionKicker: string;
+    coverOpenHint: string;
   };
   flashcards: {
     eyebrow: string;
@@ -437,16 +451,22 @@ const EN_STRINGS: UiStrings = {
   filterOld: 'Old',
   filterNew: 'New',
   filterIllustratedOnly: 'Illustrated',
-  illustratedTooltip: 'Filter to books & chapters with custom oil paintings',
+  illustratedTooltip: 'All 66 books & 1,189 chapters feature custom oil paintings',
   galleryButton: 'Gallery',
   galleryTitle: 'Classical Study Gallery',
   gallerySubtitle: (illustratedCount, totalChapters) =>
-    `${illustratedCount.toLocaleString()} of ${totalChapters.toLocaleString()} chapters illustrated`,
+    `${illustratedCount.toLocaleString()} of ${totalChapters.toLocaleString()} chapters · Complete Classical Collection`,
   galleryAllBooks: 'All Books',
   gallerySearchPlaceholder: 'Search paintings by book or scene...',
   galleryEmpty: 'No matching chapter paintings found.',
   closeGalleryAria: 'Close artwork gallery',
-  sidebarFooterHint: 'Underlined chapters include full pre-generated scripture, artwork, lyrics, and multi-length devotionals.',
+  galleryFilterFeatured: 'Featured',
+  galleryFilterBookmarked: 'Saved',
+  galleryBackToGrid: 'Back to Gallery',
+  galleryOpenChapter: 'Open Chapter',
+  galleryPrevAria: 'Previous painting',
+  galleryNextAria: 'Next painting',
+  sidebarFooterHint: 'All 66 books (1,189 chapters) include offline scripture, classical oil paintings, lyrics, and multi-length devotionals.',
   noMatchingBooks: (filter) => `No books match "${filter}".`,
   featuredChapterTooltip: (ref, isFeatured) =>
     isFeatured ? `${ref} (Full pre-generated bundle)` : ref,
@@ -579,9 +599,13 @@ const EN_STRINGS: UiStrings = {
   sleepTimerActive: (minutes) => `${minutes}m`,
   sleepTimerAria: 'Sleep timer',
   downloadAllBooksButton: 'Download All 66 Books Offline',
+  downloadTextOnlyButton: 'Text Only (~47 MB)',
+  downloadFullArchiveButton: 'Text + 1,189 Paintings (~175 MB)',
   downloadingAllProgress: (done, total) => `Caching ${done} / ${total}…`,
   allBooksCachedLabel: 'All 66 Books Saved Offline',
+  allBooksTextCachedLabel: 'All 66 Books Text Saved Offline',
   allBooksCachedNotice: (count) => `Cached ${count} offline archive files across all 66 books.`,
+  storageAvailableLabel: (freeLabel) => `${freeLabel} free on device`,
   readingPlansButton: 'Reading Plans',
   readingPlansTitle: 'Guided Reading Plans',
   readingPlansSubtitle: 'Follow a structured daily schedule across the offline archive. Progress stays private in your browser.',
@@ -813,20 +837,24 @@ const EN_STRINGS: UiStrings = {
     editNoteActionLabel: 'Edit Note',
     resumedFromBookmark: (ref, page) =>
       page && page > 1 ? `Picked up at ${ref} · p. ${page}` : `Picked up at ${ref}`,
+    coverButton: 'Cover',
+    openBookCoverButton: 'Open Holy Bible',
+    coverEditionKicker: '66 Books · 1,189 Illustrated Chapters',
+    coverOpenHint: 'Tap the cover to open to your current chapter',
   },
   flashcards: {
     eyebrow: 'Interactive Study Deck',
     headingNT: 'New Testament Flash Cards',
     headingOT: 'Old Testament Flash Cards',
-    headingAll: 'Illustrated Bible Flash Cards',
+    headingAll: 'Complete Illustrated Bible Deck',
     headingBookmarked: 'Bookmarked Chapter Cards',
-    subtitle: 'Visual plates, key scripture verses, and devotional takeaways arranged for focused daily recall.',
+    subtitle: 'All 1,189 chapter paintings, key scripture verses, and devotional takeaways arranged for daily recall.',
     scopeNew: 'New Testament',
     scopeOld: 'Old Testament',
-    scopeAll: 'All Illustrated',
+    scopeAll: 'All 66 Books',
     scopeBookmarked: 'Bookmarked',
     sectionAllNT: 'All 27 NT Books',
-    sectionAllOT: 'All Illustrated OT Books',
+    sectionAllOT: 'All 39 OT Books',
     sectionGospels: 'Gospels (Matthew – John)',
     sectionActs: 'Acts of the Apostles',
     sectionPaul: 'Paul’s Letters',
@@ -915,16 +943,22 @@ const ZH_TW_STRINGS: UiStrings = {
   filterOld: '舊約',
   filterNew: '新約',
   filterIllustratedOnly: '已繪插畫',
-  illustratedTooltip: '僅顯示已有專屬古典油畫的書卷與章節',
+  illustratedTooltip: '全本 66 卷共 1,189 章皆已繪製專屬古典油畫',
   galleryButton: '畫廊',
   galleryTitle: '聖經古典油畫畫廊',
   gallerySubtitle: (illustratedCount, totalChapters) =>
-    `已完成 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章專屬古典油畫`,
+    `全本 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章古典油畫完整典藏`,
   galleryAllBooks: '全部書卷',
   gallerySearchPlaceholder: '依書卷或畫面主題搜尋油畫...',
   galleryEmpty: '找不到符合條件的章節油畫。',
   closeGalleryAria: '關閉油畫畫廊',
-  sidebarFooterHint: '標有底線的章節包含完整預先產生的多語言經文、靈修解析、詩歌與插畫。',
+  galleryFilterFeatured: '精選',
+  galleryFilterBookmarked: '已收藏',
+  galleryBackToGrid: '返回畫廊',
+  galleryOpenChapter: '前往閱讀本章',
+  galleryPrevAria: '上一幅油畫',
+  galleryNextAria: '下一幅油畫',
+  sidebarFooterHint: '全本 66 卷（1,189 章）皆已完備離線經文、古典油畫、詩歌與多篇幅靈修解析。',
   noMatchingBooks: (filter) => `找不到符合「${filter}」的書卷。`,
   featuredChapterTooltip: (ref, isFeatured) => (isFeatured ? `${ref}（完整預製離線章節）` : ref),
   searchPlaceholder: '搜尋經文、主題或章節（例如：約翰福音 3:16、焦慮中的安慰）...',
@@ -1050,9 +1084,13 @@ const ZH_TW_STRINGS: UiStrings = {
   sleepTimerActive: (minutes) => `${minutes}分`,
   sleepTimerAria: '睡眠定時器',
   downloadAllBooksButton: '下載全本 66 卷離線',
+  downloadTextOnlyButton: '僅文字 (~47 MB)',
+  downloadFullArchiveButton: '含 1,189 幅油畫 (~175 MB)',
   downloadingAllProgress: (done, total) => `正在快取 ${done} / ${total}…`,
   allBooksCachedLabel: '全本 66 卷已離線儲存',
+  allBooksTextCachedLabel: '全本 66 卷經文已離線儲存',
   allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份離線檔案快取。`,
+  storageAvailableLabel: (freeLabel) => `裝置可用空間 ${freeLabel}`,
   readingPlansButton: '讀經計畫',
   readingPlansTitle: '每日讀經計畫',
   readingPlansSubtitle: '依照系統化進度離線研讀聖經，所有打卡進度皆私密儲存在您的瀏覽器本機。',
@@ -1283,20 +1321,24 @@ const ZH_TW_STRINGS: UiStrings = {
     editNoteActionLabel: '編輯筆記',
     resumedFromBookmark: (ref, page) =>
       page && page > 1 ? `接續書籤位置：${ref} · 第 ${page} 頁` : `接續書籤位置：${ref}`,
+    coverButton: '封面',
+    openBookCoverButton: '翻開典藏聖經',
+    coverEditionKicker: '全本 66 卷 · 1,189 章古典油畫典藏版',
+    coverOpenHint: '輕觸聖經封面即可翻開至目前章節',
   },
   flashcards: {
     eyebrow: '互動式研經閃卡',
     headingNT: '新約聖經閃卡',
     headingOT: '舊約聖經閃卡',
-    headingAll: '典藏油畫聖經閃卡',
+    headingAll: '全本 66 卷典藏油畫閃卡',
     headingBookmarked: '書籤收藏閃卡',
-    subtitle: '結合章節古典油畫、核心金句與靈修精華，隨時翻卡默想或自我測驗。',
+    subtitle: '匯集全本 1,189 章古典油畫、核心金句與靈修精華，隨時翻卡默想或自我測驗。',
     scopeNew: '新約聖經',
     scopeOld: '舊約聖經',
-    scopeAll: '全部插畫',
+    scopeAll: '全本 66 卷',
     scopeBookmarked: '書籤章節',
     sectionAllNT: '新約全 27 卷',
-    sectionAllOT: '舊約已繪插畫書卷',
+    sectionAllOT: '舊約全 39 卷',
     sectionGospels: '四福音書（馬太至約翰）',
     sectionActs: '使徒行傳',
     sectionPaul: '保羅書信',
@@ -1385,16 +1427,22 @@ const ZH_CN_STRINGS: UiStrings = {
   filterOld: '旧约',
   filterNew: '新约',
   filterIllustratedOnly: '已绘插画',
-  illustratedTooltip: '仅显示已有专属古典油画的书卷与章节',
+  illustratedTooltip: '全本 66 卷共 1,189 章皆已绘制专属古典油画',
   galleryButton: '画廊',
   galleryTitle: '圣经古典油画画廊',
   gallerySubtitle: (illustratedCount, totalChapters) =>
-    `已完成 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章专属古典油画`,
+    `全本 ${illustratedCount.toLocaleString()} / ${totalChapters.toLocaleString()} 章古典油画完整典藏`,
   galleryAllBooks: '全部书卷',
   gallerySearchPlaceholder: '依书卷或画面主题搜索油画...',
   galleryEmpty: '找不到符合条件的章节油画。',
   closeGalleryAria: '关闭油画画廊',
-  sidebarFooterHint: '标有下划线的章节包含完整预先生成的多语言经文、灵修解析、诗歌与插画。',
+  galleryFilterFeatured: '精选',
+  galleryFilterBookmarked: '已收藏',
+  galleryBackToGrid: '返回画廊',
+  galleryOpenChapter: '前往阅读本章',
+  galleryPrevAria: '上一幅油画',
+  galleryNextAria: '下一幅油画',
+  sidebarFooterHint: '全本 66 卷（1,189 章）皆已完备离线经文、古典油画、诗歌与多篇幅灵修解析。',
   noMatchingBooks: (filter) => `找不到符合「${filter}」的书卷。`,
   featuredChapterTooltip: (ref, isFeatured) => (isFeatured ? `${ref}（完整预制离线章节）` : ref),
   searchPlaceholder: '搜索经文、主题或章节（例如：约翰福音 3:16、焦虑中的安慰）...',
@@ -1520,9 +1568,13 @@ const ZH_CN_STRINGS: UiStrings = {
   sleepTimerActive: (minutes) => `${minutes}分`,
   sleepTimerAria: '睡眠定时器',
   downloadAllBooksButton: '下载全本 66 卷离线',
+  downloadTextOnlyButton: '仅文字 (~47 MB)',
+  downloadFullArchiveButton: '含 1,189 幅油画 (~175 MB)',
   downloadingAllProgress: (done, total) => `正在缓存 ${done} / ${total}…`,
   allBooksCachedLabel: '全本 66 卷已离线缓存',
+  allBooksTextCachedLabel: '全本 66 卷经文已离线缓存',
   allBooksCachedNotice: (count) => `已完成全本 66 卷共 ${count} 份离线文件缓存。`,
+  storageAvailableLabel: (freeLabel) => `设备可用空间 ${freeLabel}`,
   readingPlansButton: '读经计划',
   readingPlansTitle: '每日读经计划',
   readingPlansSubtitle: '按照系统化进度离线研读圣经，所有打卡进度均私密保存在您的浏览器本地。',
@@ -1753,20 +1805,24 @@ const ZH_CN_STRINGS: UiStrings = {
     editNoteActionLabel: '编辑笔记',
     resumedFromBookmark: (ref, page) =>
       page && page > 1 ? `接续书签位置：${ref} · 第 ${page} 页` : `接续书签位置：${ref}`,
+    coverButton: '封面',
+    openBookCoverButton: '翻开典藏圣经',
+    coverEditionKicker: '全本 66 卷 · 1,189 章古典油画典藏版',
+    coverOpenHint: '轻触圣经封面即可翻开至当前章节',
   },
   flashcards: {
     eyebrow: '互动式研经闪卡',
     headingNT: '新约圣经闪卡',
     headingOT: '旧约圣经闪卡',
-    headingAll: '典藏油画圣经闪卡',
+    headingAll: '全本 66 卷典藏油画闪卡',
     headingBookmarked: '书签收藏闪卡',
-    subtitle: '结合章节古典油画、核心金句与灵修精华，随时翻卡默想或自我测验。',
+    subtitle: '汇集全本 1,189 章古典油画、核心金句与灵修精华，随时翻卡默想或自我测验。',
     scopeNew: '新约圣经',
     scopeOld: '旧约圣经',
-    scopeAll: '全部插画',
+    scopeAll: '全本 66 卷',
     scopeBookmarked: '书签章节',
     sectionAllNT: '新约全 27 卷',
-    sectionAllOT: '旧约已绘插画书卷',
+    sectionAllOT: '旧约全 39 卷',
     sectionGospels: '四福音书（马太至约翰）',
     sectionActs: '使徒行传',
     sectionPaul: '保罗书信',
