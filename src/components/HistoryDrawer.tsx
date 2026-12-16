@@ -10,7 +10,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { ChangeEvent, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getLanguageOption } from '../data/bibleBooks';
 import { getUiStrings } from '../data/uiStrings';
 import { useAccessibleDialog } from '../hooks/useAccessibleDialog';
@@ -82,10 +82,15 @@ export function HistoryDrawer({
 }: HistoryDrawerProps) {
   const [filterQuery, setFilterQuery] = useState('');
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
+  const [confirmingClearTab, setConfirmingClearTab] = useState<StudyDrawerTab | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
 
   useAccessibleDialog(isOpen, onClose, drawerRef);
+
+  useEffect(() => {
+    setConfirmingClearTab(null);
+  }, [activeTab, isOpen]);
 
   const normalizedFilter = filterQuery.trim().toLowerCase();
 
@@ -135,6 +140,7 @@ export function HistoryDrawer({
     else if (activeTab === 'bookmarks') onClearBookmarks();
     else if (activeTab === 'highlights') onClearHighlights();
     else onClearNotes();
+    setConfirmingClearTab(null);
   };
 
   const clearAria =
@@ -145,6 +151,15 @@ export function HistoryDrawer({
       : activeTab === 'highlights'
       ? ui.clearHighlightsAria
       : ui.clearNotesAria;
+
+  const activeTabLabel =
+    activeTab === 'history'
+      ? ui.historyTab
+      : activeTab === 'bookmarks'
+      ? ui.bookmarksTab
+      : activeTab === 'highlights'
+      ? ui.highlightsTab
+      : ui.notesTab;
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -195,10 +210,17 @@ export function HistoryDrawer({
             {showClear && (
               <button
                 type="button"
-                onClick={handleClearActive}
+                onClick={() =>
+                  setConfirmingClearTab((prev) => (prev === activeTab ? null : activeTab))
+                }
+                aria-expanded={confirmingClearTab === activeTab}
                 aria-label={clearAria}
                 title={clearAria}
-                className="inline-flex items-center justify-center w-9 h-9 rounded-md text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723] transition-colors"
+                className={`inline-flex items-center justify-center w-9 h-9 rounded-md transition-colors cursor-pointer ${
+                  confirmingClearTab === activeTab
+                    ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
+                    : 'text-bible-500 dark:text-[#9c897c] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-100 dark:hover:bg-[#2d2723]'
+                }`}
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -213,6 +235,34 @@ export function HistoryDrawer({
             </button>
           </div>
         </div>
+
+        {showClear && confirmingClearTab === activeTab && (
+          <div
+            role="alertdialog"
+            aria-label={ui.confirmClearPrompt(activeTabLabel)}
+            className="px-5 py-2.5 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900/60 flex items-center justify-between gap-2"
+          >
+            <span className="text-xs font-medium text-red-900 dark:text-red-200 truncate">
+              {ui.confirmClearPrompt(activeTabLabel)}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setConfirmingClearTab(null)}
+                className="h-7 px-2.5 text-xs font-medium rounded border border-red-200 dark:border-red-800/70 bg-white dark:bg-[#1c1917] text-bible-800 dark:text-[#e3d7cd] hover:bg-bible-50 dark:hover:bg-[#241f1c] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {ui.cancelNoteButton}
+              </button>
+              <button
+                type="button"
+                onClick={handleClearActive}
+                className="h-7 px-2.5 text-xs font-semibold rounded bg-red-700 hover:bg-red-800 dark:bg-red-700 dark:hover:bg-red-600 text-white transition-colors whitespace-nowrap cursor-pointer"
+              >
+                {ui.confirmClearButton}
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* History / Bookmarks / Highlights / Notes segmented tabs + filter */}
         <div className="px-4 py-2.5 border-b border-bible-200 dark:border-[#362e29] bg-[#FAFAF9] dark:bg-[#161412] space-y-2">

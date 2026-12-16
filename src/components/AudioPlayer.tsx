@@ -118,6 +118,11 @@ export function AudioPlayer({
     readSavedOsVoices()
   );
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [thumbError, setThumbError] = useState<boolean>(false);
+
+  useEffect(() => {
+    setThumbError(false);
+  }, [artworkUrl]);
 
   const activeSegment = segments[activeIndex];
   const isControlledVoice =
@@ -556,11 +561,10 @@ export function AudioPlayer({
     const artworkList: MediaImage[] = [];
     if (artworkUrl) {
       const resolvedSrc = artworkUrl.startsWith('http') ? artworkUrl : `${origin}${artworkUrl}`;
-      const isSvg = artworkUrl.toLowerCase().endsWith('.svg');
       artworkList.push({
         src: resolvedSrc,
-        sizes: isSvg ? '512x512' : '960x540',
-        type: isSvg ? 'image/svg+xml' : 'image/jpeg',
+        sizes: '960x540',
+        type: 'image/jpeg',
       });
     }
     artworkList.push(
@@ -797,8 +801,18 @@ export function AudioPlayer({
       <div className="max-w-[1440px] mx-auto px-4 lg:px-6 py-3 flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
         {/* Track Info + Live Spoken Line */}
         <div className="flex items-center gap-3 min-w-0 w-full sm:w-80 shrink-0">
-          <div className="w-9 h-9 rounded-md bg-bible-100 dark:bg-[#2a2420] flex items-center justify-center shrink-0 text-bible-800 dark:text-[#e3d7cd]">
-            <Volume2 className="w-4 h-4" />
+          <div className="w-10 h-10 rounded-md overflow-hidden border border-bible-200 dark:border-[#362e29] bg-bible-100 dark:bg-[#2a2420] flex items-center justify-center shrink-0 text-bible-800 dark:text-[#e3d7cd]">
+            {artworkUrl && !thumbError ? (
+              <img
+                src={artworkUrl}
+                alt={title}
+                referrerPolicy="no-referrer"
+                onError={() => setThumbError(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Volume2 className="w-4 h-4" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-display text-xs font-semibold text-bible-900 dark:text-[#f3ece6] truncate">

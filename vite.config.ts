@@ -113,8 +113,30 @@ export default defineConfig(() => {
             '**/*.{js,css,html,ico,png,svg,woff,woff2}',
             'data/images/**/*.json',
           ],
+          globIgnores: [
+            '**/cn2t-*.js',
+            '**/t2cn-*.js',
+            '**/jspdf*.js',
+            '**/html2canvas*.js',
+            '**/purify*.js',
+            '**/otChapterCaptions*.js',
+          ],
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/.*\.js(\?.*)?$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'scripture-lazy-chunks-cache',
+                expiration: {
+                  maxEntries: 80,
+                  maxAgeSeconds: 60 * 60 * 24 * 90,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/data\/books-manifest\.json(\?.*)?$/i,
               handler: 'StaleWhileRevalidate',

@@ -1,8 +1,7 @@
-import { AlertCircle, Check, ChevronDown, ChevronRight, HardDriveDownload, Image as ImageIcon, Loader2, RotateCcw, Search, X } from 'lucide-react';
+import { AlertCircle, Bookmark, Check, ChevronDown, ChevronRight, HardDriveDownload, Image as ImageIcon, Loader2, RotateCcw, Search, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BIBLE_BOOKS,
-  CHAPTER_ARTWORK_MAP,
   FEATURED_CHAPTER_KEYS,
   getBookBySlug,
   getBookName,
@@ -24,6 +23,7 @@ interface BibleSidebarProps {
   isMobileOpen: boolean;
   onCloseMobile: () => void;
   onOpenGallery?: () => void;
+  savedChapterKeys?: Set<string>;
   onCacheAllBooks?: (includeArtwork: boolean) => Promise<void>;
   isCachingAllBooks?: boolean;
   cacheAllProgress?: { completed: number; total: number } | null;
@@ -40,6 +40,7 @@ export function BibleSidebar({
   isMobileOpen,
   onCloseMobile,
   onOpenGallery,
+  savedChapterKeys,
   onCacheAllBooks,
   isCachingAllBooks = false,
   cacheAllProgress = null,
@@ -47,7 +48,7 @@ export function BibleSidebar({
 }: BibleSidebarProps) {
   const [filterText, setFilterText] = useState('');
   const [testamentFilter, setTestamentFilter] = useState<Testament>('NT');
-  const [illustratedOnly, setIllustratedOnly] = useState<boolean>(false);
+  const [savedOnly, setSavedOnly] = useState<boolean>(false);
   const [expandedBook, setExpandedBook] = useState<string>(activeBookSlug);
   const [manifest, setManifest] = useState<BibleManifest | null>(null);
   const [loadedBooksMap, setLoadedBooksMap] = useState<Record<string, BibleChapter[]>>({});
@@ -168,25 +169,28 @@ export function BibleSidebar({
     return merged;
   }, [manifest, loadedBooksMap, lang]);
 
-  const illustratedCountByBook = useMemo(() => {
+  const savedCountByBook = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const key of Object.keys(CHAPTER_ARTWORK_MAP)) {
+    if (!savedChapterKeys) return counts;
+    for (const key of savedChapterKeys) {
       const idx = key.lastIndexOf('_');
       if (idx <= 0) continue;
       const slug = key.slice(0, idx);
       counts[slug] = (counts[slug] ?? 0) + 1;
     }
     return counts;
-  }, []);
+  }, [savedChapterKeys]);
+
+  const savedBooksTotal = savedChapterKeys?.size ?? 0;
 
   const filteredBooks = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return BIBLE_BOOKS.filter((b) => {
-      if (illustratedOnly && !(illustratedCountByBook[b.slug] > 0)) {
+      if (savedOnly && !(savedCountByBook[b.slug] > 0)) {
         return false;
       }
-      // Search across both Testaments whenever the user types a filter query
-      if (!q && b.testament !== testamentFilter) return false;
+      // Show all saved chapters across both testaments when Saved or text search is active
+      if (!q && !savedOnly && b.testament !== testamentFilter) return false;
       if (!q) return true;
       const localized = getBookName(b, lang).toLowerCase();
       return (
@@ -196,7 +200,7 @@ export function BibleSidebar({
         b.aliases.some((alias) => alias.toLowerCase().includes(q))
       );
     });
-  }, [filterText, testamentFilter, illustratedOnly, illustratedCountByBook, lang]);
+  }, [filterText, testamentFilter, savedOnly, savedCountByBook, lang]);
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white dark:bg-[#1c1917] border-r border-bible-200 dark:border-[#362e29]">
@@ -267,10 +271,11 @@ export function BibleSidebar({
                 type="button"
                 onClick={() => {
                   setTestamentFilter(tab);
+                  setSavedOnly(false);
                   if (filterText) setFilterText('');
                 }}
                 className={`h-7 text-xs font-medium rounded transition-colors whitespace-nowrap ${
-                  !filterText.trim() && testamentFilter === tab
+                  !filterText.trim() && !savedOnly && testamentFilter === tab
                     ? 'bg-white dark:bg-[#161412] text-bible-900 dark:text-[#f3ece6] shadow-xs'
                     : 'text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6]'
                 }`}
@@ -281,17 +286,17 @@ export function BibleSidebar({
           </div>
           <button
             type="button"
-            aria-pressed={illustratedOnly}
-            title={ui.illustratedTooltip}
-            onClick={() => setIllustratedOnly((v) => !v)}
-            className={`inline-flex items-center gap-1 h-9 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
-              illustratedOnly
+            aria-pressed={savedOnly}
+            title={ui.savedFilterTooltip}
+            onClick={() => setSavedOnly((v) => !v)}
+            className={`inline-flex items-center gap-1 h-9 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 tabular-nums cursor-pointer ${
+              savedOnly
                 ? 'bg-bible-800 border-bible-800 dark:bg-[#7c5c4c] dark:border-[#7c5c4c] text-white'
                 : 'bg-[#FAFAF9] dark:bg-[#241f1c] border-bible-200 dark:border-[#362e29] text-bible-700 dark:text-[#c7b5a8] hover:text-bible-900 dark:hover:text-[#f3ece6] hover:bg-bible-50 dark:hover:bg-[#2f2824]'
             }`}
           >
-            <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-            <span>{ui.filterIllustratedOnly}</span>
+            <Bookmark className={`w-3.5 h-3.5 shrink-0 ${savedOnly ? 'fill-current' : ''}`} />
+            <span>{savedBooksTotal > 0 ? `${ui.filterSavedOnly} (${savedBooksTotal})` : ui.filterSavedOnly}</span>
           </button>
         </div>
       </div>
@@ -365,7 +370,7 @@ export function BibleSidebar({
 
                   <div className="grid grid-cols-5 gap-1 px-2 py-2">
                     {Array.from({ length: book.chapters }, (_, i) => i + 1)
-                      .filter((ch) => !illustratedOnly || Boolean(CHAPTER_ARTWORK_MAP[`${book.slug}_${ch}`]))
+                      .filter((ch) => !savedOnly || Boolean(savedChapterKeys?.has(`${book.slug}_${ch}`)))
                       .map((ch) => {
                         const isCurrent = isActiveBook && activeChapter === ch;
                         const isFeatured = availableKeys.has(`${book.slug}_${ch}`);
@@ -398,8 +403,10 @@ export function BibleSidebar({
         })}
 
         {filteredBooks.length === 0 && (
-          <p className="text-xs text-bible-500 dark:text-[#9c897c] text-center py-8 px-4">
-            {ui.noMatchingBooks(filterText)}
+          <p className="text-xs text-bible-500 dark:text-[#9c897c] text-center py-8 px-4 leading-relaxed">
+            {savedOnly && !filterText.trim()
+              ? ui.noSavedChaptersHint
+              : ui.noMatchingBooks(filterText)}
           </p>
         )}
       </nav>

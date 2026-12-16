@@ -74,6 +74,9 @@ export interface UiStrings {
   filterNew: string;
   filterIllustratedOnly: string;
   illustratedTooltip: string;
+  filterSavedOnly: string;
+  savedFilterTooltip: string;
+  noSavedChaptersHint: string;
   galleryButton: string;
   galleryTitle: string;
   gallerySubtitle: (illustratedCount: number, totalChapters: number) => string;
@@ -85,6 +88,10 @@ export interface UiStrings {
   galleryFilterBookmarked: string;
   galleryBackToGrid: string;
   galleryOpenChapter: string;
+  galleryOpenBookButton: string;
+  galleryDownloadPlate: string;
+  galleryBookmarkButton: string;
+  galleryBookmarkedButton: string;
   galleryPrevAria: string;
   galleryNextAria: string;
   sidebarFooterHint: string;
@@ -267,6 +274,8 @@ export interface UiStrings {
   historyTitle: string;
   emptyHistory: string;
   clearHistoryAria: string;
+  confirmClearPrompt: (tabLabel: string) => string;
+  confirmClearButton: string;
   closeHistoryAria: string;
   closeDialogAria: string;
   offlineBanner: string;
@@ -452,6 +461,9 @@ const EN_STRINGS: UiStrings = {
   filterNew: 'New',
   filterIllustratedOnly: 'Illustrated',
   illustratedTooltip: 'All 66 books & 1,189 chapters feature custom oil paintings',
+  filterSavedOnly: 'Saved',
+  savedFilterTooltip: 'Filter to chapters with bookmarks, highlights, or study notes',
+  noSavedChaptersHint: 'No saved chapters yet. Bookmark a verse, highlight text, or add a study note while reading.',
   galleryButton: 'Gallery',
   galleryTitle: 'Classical Study Gallery',
   gallerySubtitle: (illustratedCount, totalChapters) =>
@@ -464,6 +476,10 @@ const EN_STRINGS: UiStrings = {
   galleryFilterBookmarked: 'Saved',
   galleryBackToGrid: 'Back to Gallery',
   galleryOpenChapter: 'Open Chapter',
+  galleryOpenBookButton: 'Bible Book',
+  galleryDownloadPlate: 'Download',
+  galleryBookmarkButton: 'Save',
+  galleryBookmarkedButton: 'Saved',
   galleryPrevAria: 'Previous painting',
   galleryNextAria: 'Next painting',
   sidebarFooterHint: 'All 66 books (1,189 chapters) include offline scripture, classical oil paintings, lyrics, and multi-length devotionals.',
@@ -671,6 +687,8 @@ const EN_STRINGS: UiStrings = {
   historyTitle: 'Study Library',
   emptyHistory: 'Your reading history will appear here as you explore chapters, saved locally in IndexedDB.',
   clearHistoryAria: 'Clear reading history',
+  confirmClearPrompt: (tabLabel) => `Clear all ${tabLabel}?`,
+  confirmClearButton: 'Clear All',
   closeHistoryAria: 'Close study library drawer',
   closeDialogAria: 'Close dialog',
   offlineBanner: 'Offline Mode · Using local cached scripture',
@@ -944,6 +962,9 @@ const ZH_TW_STRINGS: UiStrings = {
   filterNew: '新約',
   filterIllustratedOnly: '已繪插畫',
   illustratedTooltip: '全本 66 卷共 1,189 章皆已繪製專屬古典油畫',
+  filterSavedOnly: '已收藏',
+  savedFilterTooltip: '僅顯示含書籤、高光標註或研經筆記的書卷與章節',
+  noSavedChaptersHint: '尚無已收藏章節。閱讀時為經文加入書籤、標註或寫下筆記，即可在此快速篩選。',
   galleryButton: '畫廊',
   galleryTitle: '聖經古典油畫畫廊',
   gallerySubtitle: (illustratedCount, totalChapters) =>
@@ -956,6 +977,10 @@ const ZH_TW_STRINGS: UiStrings = {
   galleryFilterBookmarked: '已收藏',
   galleryBackToGrid: '返回畫廊',
   galleryOpenChapter: '前往閱讀本章',
+  galleryOpenBookButton: '翻頁聖經',
+  galleryDownloadPlate: '下載油畫',
+  galleryBookmarkButton: '收藏',
+  galleryBookmarkedButton: '已收藏',
   galleryPrevAria: '上一幅油畫',
   galleryNextAria: '下一幅油畫',
   sidebarFooterHint: '全本 66 卷（1,189 章）皆已完備離線經文、古典油畫、詩歌與多篇幅靈修解析。',
@@ -1156,6 +1181,8 @@ const ZH_TW_STRINGS: UiStrings = {
   historyTitle: '研經紀錄與書籤',
   emptyHistory: '瀏覽過的章節將會儲存在瀏覽器 IndexedDB 本地資料庫中，完全離線私密保存。',
   clearHistoryAria: '清除閱讀紀錄',
+  confirmClearPrompt: (tabLabel) => `確定清除全部「${tabLabel}」？`,
+  confirmClearButton: '確認清除',
   closeHistoryAria: '關閉研經抽屜',
   closeDialogAria: '關閉視窗',
   offlineBanner: '離線模式 · 正在使用本地快取經文',
@@ -1428,6 +1455,9 @@ const ZH_CN_STRINGS: UiStrings = {
   filterNew: '新约',
   filterIllustratedOnly: '已绘插画',
   illustratedTooltip: '全本 66 卷共 1,189 章皆已绘制专属古典油画',
+  filterSavedOnly: '已收藏',
+  savedFilterTooltip: '仅显示含书签、高亮划线或研经笔记的书卷与章节',
+  noSavedChaptersHint: '暂无已收藏章节。阅读时为经文加入书签、高亮或写下笔记，即可在此快速筛选。',
   galleryButton: '画廊',
   galleryTitle: '圣经古典油画画廊',
   gallerySubtitle: (illustratedCount, totalChapters) =>
@@ -1440,6 +1470,10 @@ const ZH_CN_STRINGS: UiStrings = {
   galleryFilterBookmarked: '已收藏',
   galleryBackToGrid: '返回画廊',
   galleryOpenChapter: '前往阅读本章',
+  galleryOpenBookButton: '翻页圣经',
+  galleryDownloadPlate: '下载油画',
+  galleryBookmarkButton: '收藏',
+  galleryBookmarkedButton: '已收藏',
   galleryPrevAria: '上一幅油画',
   galleryNextAria: '下一幅油画',
   sidebarFooterHint: '全本 66 卷（1,189 章）皆已完备离线经文、古典油画、诗歌与多篇幅灵修解析。',
@@ -1640,6 +1674,8 @@ const ZH_CN_STRINGS: UiStrings = {
   historyTitle: '研经记录与书签',
   emptyHistory: '浏览过的章节将会保存在浏览器 IndexedDB 本地数据库中，完全离线私密保存。',
   clearHistoryAria: '清除阅读记录',
+  confirmClearPrompt: (tabLabel) => `确定清除全部「${tabLabel}」？`,
+  confirmClearButton: '确认清除',
   closeHistoryAria: '关闭研经抽屉',
   closeDialogAria: '关闭窗口',
   offlineBanner: '离线模式 · 正在使用本地缓存经文',

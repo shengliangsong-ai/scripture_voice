@@ -1517,6 +1517,14 @@ export default function App() {
     [bookmarks]
   );
 
+  const savedChapterKeys = useMemo(() => {
+    const merged = new Set<string>();
+    for (const b of bookmarks) merged.add(`${b.bookSlug}_${b.chapter}`);
+    for (const h of highlights) merged.add(`${h.bookSlug}_${h.chapter}`);
+    for (const n of notes) merged.add(`${n.bookSlug}_${n.chapter}`);
+    return merged;
+  }, [bookmarks, highlights, notes]);
+
   const activeBookmarkedVerses = new Set(
     bookmarks
       .filter((b) => b.bookSlug === activeBookSlug && b.chapter === activeChapter && b.lang === lang)
@@ -1671,6 +1679,7 @@ export default function App() {
           isMobileOpen={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
           onOpenGallery={() => setIsGalleryOpen(true)}
+          savedChapterKeys={savedChapterKeys}
           onCacheAllBooks={handleCacheAllBooks}
           isCachingAllBooks={isCachingAllBooks}
           cacheAllProgress={cacheAllProgress}
@@ -2086,7 +2095,9 @@ export default function App() {
             activeBookSlug={activeBookSlug}
             activeChapter={activeChapter}
             bookmarkedKeys={bookmarkedChapterKeys}
-            onSelectChapter={(slug, ch) => navigateToChapter(slug, ch)}
+            onSelectChapter={(slug, ch) => navigateToChapter(slug, ch, undefined, 'reader')}
+            onOpenInBook={(slug, ch) => navigateToChapter(slug, ch, undefined, 'book')}
+            onToggleBookmark={(slug, ch) => void handleToggleChapterBookmark(slug, ch)}
             onClose={() => setIsGalleryOpen(false)}
           />
         )}

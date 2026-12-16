@@ -2,8 +2,10 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  Download,
   Image as ImageIcon,
   Search,
   X,
@@ -27,6 +29,8 @@ interface ArtworkGalleryModalProps {
   activeChapter: number;
   bookmarkedKeys?: Set<string>;
   onSelectChapter: (bookSlug: string, chapter: number) => void;
+  onOpenInBook?: (bookSlug: string, chapter: number) => void;
+  onToggleBookmark?: (bookSlug: string, chapter: number) => void;
   onClose: () => void;
 }
 
@@ -52,6 +56,8 @@ export function ArtworkGalleryModal({
   activeChapter,
   bookmarkedKeys,
   onSelectChapter,
+  onOpenInBook,
+  onToggleBookmark,
   onClose,
 }: ArtworkGalleryModalProps) {
   const [galleryFilter, setGalleryFilter] = useState<GalleryFilter>('ALL');
@@ -284,31 +290,86 @@ export function ArtworkGalleryModal({
           /* Museum Lightbox Stage */
           <div className="flex-1 overflow-y-auto parchment-scrollbar flex flex-col bg-[#14110f] text-[#f3ece6]">
             {/* Lightbox Action Bar */}
-            <div className="px-4 sm:px-6 py-3 border-b border-white/10 bg-[#1a1613] flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(null)}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium text-[#e3d7cd] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{ui.galleryBackToGrid}</span>
-              </button>
+            <div className="px-4 sm:px-6 py-3 border-b border-white/10 bg-[#1a1613] flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(null)}
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium text-[#e3d7cd] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{ui.galleryBackToGrid}</span>
+                </button>
 
-              <span className="text-xs text-[#b8a597] tabular-nums whitespace-nowrap">
-                {lightboxIndex + 1} / {filteredItems.length}
-              </span>
+                <span className="text-xs text-[#b8a597] tabular-nums whitespace-nowrap">
+                  {lightboxIndex + 1} / {filteredItems.length}
+                </span>
+              </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  onSelectChapter(activeLightboxItem.bookSlug, activeLightboxItem.chapter);
-                  onClose();
-                }}
-                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold bg-bible-800 hover:bg-bible-700 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <span>{ui.galleryOpenChapter}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                {onToggleBookmark && (() => {
+                  const isSaved = bookmarkedKeys?.has(activeLightboxItem.key) ?? false;
+                  const label = isSaved ? ui.galleryBookmarkedButton : ui.galleryBookmarkButton;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onToggleBookmark(activeLightboxItem.bookSlug, activeLightboxItem.chapter)
+                      }
+                      aria-pressed={isSaved}
+                      aria-label={label}
+                      title={label}
+                      className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        isSaved
+                          ? 'bg-[#7c5c4c]/30 border-[#b8927c] text-[#f3ece6]'
+                          : 'bg-white/5 border-white/15 text-[#e3d7cd] hover:text-white hover:bg-white/10'
+                      }`}
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+                      <span className="hidden sm:inline">{label}</span>
+                    </button>
+                  );
+                })()}
+
+                <a
+                  href={activeLightboxItem.url}
+                  download={`${activeLightboxItem.bookSlug}_${activeLightboxItem.chapter}.jpg`}
+                  aria-label={ui.galleryDownloadPlate}
+                  title={ui.galleryDownloadPlate}
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-white/15 bg-white/5 text-[#e3d7cd] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">{ui.galleryDownloadPlate}</span>
+                </a>
+
+                {onOpenInBook && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenInBook(activeLightboxItem.bookSlug, activeLightboxItem.chapter);
+                      onClose();
+                    }}
+                    aria-label={ui.galleryOpenBookButton}
+                    title={ui.galleryOpenBookButton}
+                    className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium border border-white/15 bg-white/5 text-[#e3d7cd] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{ui.galleryOpenBookButton}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectChapter(activeLightboxItem.bookSlug, activeLightboxItem.chapter);
+                    onClose();
+                  }}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold bg-bible-800 hover:bg-bible-700 dark:bg-[#7c5c4c] dark:hover:bg-[#8e6a59] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <span>{ui.galleryOpenChapter}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {/* Framed Artwork + Prev/Next Chevrons */}
